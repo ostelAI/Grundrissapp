@@ -403,8 +403,9 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.16';
+const APP_VERSION = '1.2.17';
 const CHANGELOG = [
+  { v: '1.2.17', items: ['Wand-Werkzeug: Auswahlfeld „Form“ deutlich beschriftet (Einzelne Wand, Rechteck, Quadrat, L-Form)'] },
   { v: '1.2.16', items: ['Formen sind jetzt beim Werkzeug „Wand“: Rechteck, Quadrat und L-Form als Außenwände aufziehen', '„Raum“ ist wieder einfach: in eine geschlossene Fläche tippen (oder frei zeichnen) – Räume entstehen sonst automatisch aus den Wänden'] },
   { v: '1.2.15', items: ['Ablauf wie in SolidWorks: Wand → „Außenwände (Rechteck)“ aufziehen, Außenmaß antippen, Innenwände einziehen – Räume entstehen automatisch', 'Wand ziehen = parallel verschieben (ganze Wandflucht); Ecke ziehen = beide Wandfluchten rücken parallel, nichts wird schräg', 'Raumecke ziehen: Nachbarkanten bleiben waagrecht/senkrecht'] },
   { v: '1.2.14', items: ['Raumformen wie in SolidWorks: Form wählen, mit zwei Punkten aufziehen (Kreis: Mitte und Rand), dann Maß antippen und genauen Wert eingeben', 'Fang einstellbar (🧲 am Plan): Ecken & Wände, Raster mit Rasterweite, Ortho 90°'] },
@@ -619,7 +620,7 @@ let libKey = 'sofa';
 let draft = null;
 // Raum-Werkzeug: Form und Maße (A, B in m; beim Kreis ist A der Durchmesser)
 let roomShape = 'free', wallShape = 'line';
-const WALL_SHAPES = [['line', '╱ Einzelne Wände'], ['rect', '▭ Rechteck'], ['square', '◻ Quadrat'], ['L', '⌐ L-Form']];
+const WALL_SHAPES = [['line', '╱ Einzelne Wand'], ['rect', '▭ Rechteck (Haus)'], ['square', '◻ Quadrat (Haus)'], ['L', '⌐ L-Form (Haus)']];
 /* Außenumriss eines Hauses aus den Klicks: a, b = gegenüberliegende Außenecken; c = Innenecke der L-Form (dritter Klick).
    Die Ecke des umschließenden Rechtecks, die c am nächsten liegt, wird ausgeschnitten. */
 function houseOutline(type, a, b, c) {
@@ -2419,7 +2420,7 @@ function renderToolOpts() {
     sel.onchange = () => { project.settings.wallThickness = parseFloat(sel.value); commit(); requestDraw(); };
     const shp = h('select', { title: 'Form', style: 'padding:5px 6px' }, WALL_SHAPES.map(([v, l]) => h('option', { value: v }, l)));
     shp.value = wallShape; shp.onchange = () => { wallShape = shp.value; draft = null; if (wallShape !== 'line' && project.settings.wallThickness < 0.3) project.settings.wallThickness = 0.365; renderToolOpts(); requestDraw(); };
-    el.append(shp, h('span', { class: 'muted', style: 'font-size:12.5px' }, 'Stärke'), sel);
+    el.append(h('span', { class: 'muted', style: 'font-size:12.5px' }, 'Form'), shp, h('span', { class: 'muted', style: 'font-size:12.5px' }, 'Stärke'), sel);
     if (wallShape !== 'line') {
       const step = !draft || !draft.p0 ? '1. Außenecke antippen' : wallShape === 'L' && !draft.p1 ? '2. gegenüberliegende Außenecke' : wallShape === 'L' ? '3. Innenecke der L-Form antippen' : '2. gegenüberliegende Außenecke';
       el.append(h('span', { class: 'muted', style: 'font-size:12.5px' }, step));
