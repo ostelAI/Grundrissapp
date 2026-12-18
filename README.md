@@ -103,3 +103,7 @@ Einstellbar unter „Bemaßung“ (`settings.dimRoom`, `dimOuter`, `dimThick`, `
 - **Außenmaße**: auf allen vier Seiten Maßkette der Öffnungen in den Außenwänden und Gesamtmaß (Begrenzungsrechteck).
 - **Wandstärken** in cm in der Wand, **Wandlängen (Wandmitte)** = alte Achsmaße (seit 1.2.7 standardmäßig aus).
 - Werkzeug „Messen“ fängt an Raumecken, Wandecken, Knoten und Wandoberflächen.
+- **Maße ändern**: lichtes Maß, Gesamtmaß außen oder Wandstärke antippen → Wert eingeben. `moveWallLine` verschiebt die
+  ganze gerade Wandflucht; angrenzende Öffnungen behalten ihre Lage, Räume (auto) passen sich an.
+- **Eigene Maße** (`f.dims`): Messpunkte `a`, `b` fest, Maßlinie um `off` (m) versetzt, `mode` = `al` | `h` | `v`;
+  Ziehen der Maßlinie ändert nur `off` (Hilfslinien bleiben an den Punkten), Punkte fangen per `snapMeasure`.
