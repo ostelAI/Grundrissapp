@@ -385,8 +385,9 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.8';
+const APP_VERSION = '1.2.9';
 const CHANGELOG = [
+  { v: '1.2.9', items: ['Maße sehen jetzt aus wie in einer SolidWorks-Zeichnung: dünne graue Linien, kleine Kreise an Messpunkten und Maßlinienenden, Zahl frei über der Linie'] },
   { v: '1.2.8', items: ['Maße ändern wie in CAD: lichtes Raummaß, Gesamtmaß außen oder Wandstärke antippen, neuen Wert eingeben – die Wand rückt nach, Räume und Fenster gehen mit',
     'Eigene Maße wie in SolidWorks: Punkte rasten an Ecken und Wandoberflächen ein, Maßlinie lässt sich parallel wegziehen (Hilfslinien führen zu den Messpunkten), wahlweise waagrecht, senkrecht oder ausgerichtet'] },
   { v: '1.2.7', items: ['Bemaßung wie in einer Bauzeichnung: lichte Raummaße in jedem Raum, Außenmaße als Maßketten ums Haus (Gesamtmaß und Fenster-/Türöffnungen), Wandstärken in cm in der Wand', 'Messen fängt jetzt auch an Wandoberflächen und Raumecken, z. B. für lichte Maße', 'Einstellbar unter „Bemaßung“ in der Seitenleiste'] },
@@ -942,7 +943,7 @@ function linksOf(kind, id) { return project.links.filter(l => (l.a.kind === kind
 const cv = $('#cv'), ctx = cv.getContext('2d');
 let CW = 0, CH = 0, dpr = 1, drawQueued = false;
 const C = { paper: '#fbfbf8', grid: '#eceee9', grid2: '#dcdfd8', wall: '#3a404c', wallEdge: '#1f232b', ghost: 'rgba(90,110,140,.25)',
-  sel: '#5b5bf0', hov: 'rgba(91,91,240,.45)', link: '#d6487e', dim: '#56607a', text: '#1d2330', measure: '#e8590c' };
+  sel: '#5b5bf0', hov: 'rgba(91,91,240,.45)', link: '#d6487e', dim: '#6b7280', text: '#1d2330', measure: '#5f6675' };
 // Beschriftung mit Hintergrund (Pille), optional entlang einer Richtung gedreht
 function canvasLabel(x, y, text, o = {}) {
   ctx.save(); ctx.translate(x, y);
@@ -970,24 +971,27 @@ function dimOffsetAt(d, p) {   // Versatz so, dass die Maßlinie durch p geht
 }
 function drawDim(d, color = C.measure, live = false) {
   const g = dimGeom(d), a = w2s(d.a), b = w2s(d.b), P = w2s(g.P), Q = w2s(g.Q);
-  ctx.strokeStyle = color; ctx.lineWidth = 1.2;
-  // Hilfslinien: kleine Lücke am Messpunkt, etwas über die Maßlinie hinaus
+  const sel = color === C.sel, lw = sel ? 1.4 : 1;
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw;
+  // Hilfslinien vom Messpunkt bis knapp über die Maßlinie
   ctx.beginPath();
   for (const [s0, e0] of [[a, P], [b, Q]]) {
     const dx = e0.x - s0.x, dy = e0.y - s0.y, l = Math.hypot(dx, dy); if (l < 3) continue;
-    ctx.moveTo(s0.x + dx / l * 3, s0.y + dy / l * 3); ctx.lineTo(e0.x + dx / l * 5, e0.y + dy / l * 5);
+    ctx.moveTo(s0.x, s0.y); ctx.lineTo(e0.x + dx / l * 5, e0.y + dy / l * 5);
   }
   ctx.stroke();
-  const ang = Math.atan2(Q.y - P.y, Q.x - P.x), ux = Math.cos(ang), uy = Math.sin(ang);
-  ctx.lineWidth = 2; ctx.setLineDash(live ? [6, 4] : []);
-  ctx.beginPath(); ctx.moveTo(P.x, P.y); ctx.lineTo(Q.x, Q.y); ctx.stroke(); ctx.setLineDash([]);
-  // Pfeilspitzen nach innen
-  ctx.fillStyle = color;
-  for (const [p, s] of [[P, 1], [Q, -1]]) { ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + s * ux * 9 - uy * 3.5, p.y + s * uy * 9 + ux * 3.5); ctx.lineTo(p.x + s * ux * 9 + uy * 3.5, p.y + s * uy * 9 - ux * 3.5); ctx.closePath(); ctx.fill(); }
-  // Messpunkte
-  for (const p of [a, b]) { ctx.beginPath(); ctx.arc(p.x, p.y, 2.5, 0, 7); ctx.fill(); }
-  const txt = fmt(g.L) + ' m' + (d.label ? ' · ' + d.label : '');
-  canvasLabel((P.x + Q.x) / 2, (P.y + Q.y) / 2, txt, { angle: ang, bg: color });
+  let ang = Math.atan2(Q.y - P.y, Q.x - P.x);
+  ctx.setLineDash(live ? [6, 4] : []);
+  ctx.beginPath(); ctx.moveTo(P.x, P.y); ctx.lineTo(Q.x, Q.y); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+  dimDots([a, b, P, Q], color, sel ? 3.2 : 2.8);
+  // Zahl über der Maßlinie (lesbar gedreht)
+  if (ang > Math.PI / 2 + 1e-3 || ang < -Math.PI / 2 - 1e-3) ang += Math.PI;
+  const txt = fmt(g.L) + (d.label ? '  ' + d.label : '');
+  ctx.save(); ctx.translate((P.x + Q.x) / 2, (P.y + Q.y) / 2); ctx.rotate(ang);
+  ctx.font = `${sel ? 700 : 500} 13px Inter, system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+  const tw = ctx.measureText(txt).width;
+  ctx.fillStyle = 'rgba(251,251,248,.75)'; ctx.fillRect(-tw / 2 - 2, -17, tw + 4, 14);
+  ctx.fillStyle = color; ctx.fillText(txt, 0, -4); ctx.restore();
 }
 const w2s = p => ({ x: p.x * view.s + view.ox, y: p.y * view.s + view.oy });
 const s2w = (x, y) => ({ x: (x - view.ox) / view.s, y: (y - view.oy) / view.s });
@@ -1116,30 +1120,33 @@ function drawWallDim(f, w) {
 
 /* ---------- Bemaßung wie in der Bauzeichnung ----------
    Maßlinie mit Hilfslinien und Schrägstrichen; Zahl in m über der Linie (wie auf Bauplänen). */
+function dimDots(pts, col, r = 2.6) {
+  ctx.save(); ctx.lineWidth = 0.9; ctx.strokeStyle = col; ctx.fillStyle = C.paper;
+  for (const p of pts) { ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fill(); ctx.stroke(); }
+  ctx.restore();
+}
 function dimLine(a, b, off, text, o = {}) {   // a, b in Welt-Koordinaten; off = Abstand in Bildschirm-Pixeln (Vorzeichen = Seite)
   const A = w2s(a), B = w2s(b), dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy); if (L < 4) return;
   const ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
   const P = { x: A.x + nx * off, y: A.y + ny * off }, Q = { x: B.x + nx * off, y: B.y + ny * off };
   const col = o.color || C.dim;
-  ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 1;
+  ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 0.9;
   ctx.beginPath();
-  if (o.ext !== false) {   // Hilfslinien von der Kante bis etwas über die Maßlinie
-    const sg = Math.sign(off) || 1, e0 = o.extFrom ?? 3;
-    ctx.moveTo(A.x + nx * sg * e0, A.y + ny * sg * e0); ctx.lineTo(P.x + nx * sg * 4, P.y + ny * sg * 4);
-    ctx.moveTo(B.x + nx * sg * e0, B.y + ny * sg * e0); ctx.lineTo(Q.x + nx * sg * 4, Q.y + ny * sg * 4);
+  if (o.ext !== false) {   // Hilfslinien vom Messpunkt bis knapp über die Maßlinie
+    const sg = Math.sign(off) || 1;
+    ctx.moveTo(A.x, A.y); ctx.lineTo(P.x + nx * sg * 4, P.y + ny * sg * 4);
+    ctx.moveTo(B.x, B.y); ctx.lineTo(Q.x + nx * sg * 4, Q.y + ny * sg * 4);
   }
-  ctx.moveTo(P.x - ux * 4, P.y - uy * 4); ctx.lineTo(Q.x + ux * 4, Q.y + uy * 4);
+  ctx.moveTo(P.x, P.y); ctx.lineTo(Q.x, Q.y);
   ctx.stroke();
-  ctx.lineWidth = 1.6; ctx.beginPath();   // Schrägstriche (Architektur-Stil)
-  for (const p of [P, Q]) { ctx.moveTo(p.x - (ux + nx) * 3.5, p.y - (uy + ny) * 3.5); ctx.lineTo(p.x + (ux + nx) * 3.5, p.y + (uy + ny) * 3.5); }
-  ctx.stroke();
+  dimDots(o.ext !== false ? [A, B, P, Q] : [P, Q], col);   // kleine offene Kreise wie in der SolidWorks-Zeichnung
   let ang = Math.atan2(uy, ux); if (ang > Math.PI / 2 + 1e-3 || ang < -Math.PI / 2 - 1e-3) ang += Math.PI;
-  ctx.font = o.font || '600 11px Inter, system-ui'; const tw = ctx.measureText(text).width;
+  ctx.font = o.font || '500 11.5px Inter, system-ui'; const tw = ctx.measureText(text).width;
   if (tw + 6 > L && !o.force) { ctx.restore(); return; }
   const ts = Math.sign(off) || 1;   // Zahl auf der von der Kante abgewandten Seite der Maßlinie
   ctx.translate((P.x + Q.x) / 2 + nx * ts * 7.5, (P.y + Q.y) / 2 + ny * ts * 7.5); ctx.rotate(ang);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = o.bg || 'rgba(251,251,248,.9)'; ctx.fillRect(-tw / 2 - 2, -5.5, tw + 4, 11);
+  ctx.fillStyle = 'rgba(251,251,248,.75)'; ctx.fillRect(-tw / 2 - 1, -5, tw + 2, 10);   // nur leicht freistellen
   ctx.fillStyle = col; ctx.fillText(text, 0, 0);
   if (o.act) {   // änderbar: dezent unterstreichen und merken
     ctx.strokeStyle = col; ctx.globalAlpha = 0.45; ctx.lineWidth = 1; ctx.setLineDash([2, 2]);
@@ -1163,7 +1170,7 @@ function drawRoomDims(r) {
     if (e.L * view.s < 40) continue;
     // nach innen versetzen: prüfen, auf welcher Seite der Kante der Raum liegt
     const k = 0.04 / e.L, inside = pointInPoly({ x: e.mx - e.dy * k, y: e.my + e.dx * k }, P);
-    dimLine(e.a, e.b, (inside ? 1 : -1) * 12, fmt(e.L), { ext: false, color: '#3d5a80', act: { type: 'room', roomId: r.id, i: e.i } });
+    dimLine(e.a, e.b, (inside ? 1 : -1) * 12, fmt(e.L), { ext: false, color: '#5b6b85', act: { type: 'room', roomId: r.id, i: e.i } });
   }
 }
 // Außenmaße: Maßketten um das Haus (Öffnungen in den Außenwänden + Gesamtmaß), auf allen vier Seiten
@@ -1195,7 +1202,7 @@ function drawOuterDims(f, quads) {
       for (let i = 0; i < stops.length - 1; i++) dimLine(sd.pt(stops[i]), sd.pt(stops[i + 1]), sd.off * base, fmt(stops[i + 1] - stops[i]), { extFrom: 4 });
       lvl = 2;
     }
-    dimLine(sd.pt(sd.a), sd.pt(sd.b), sd.off * (base + step * (lvl - 1)), fmt(sd.b - sd.a), { extFrom: 4, font: '700 11.5px Inter, system-ui', color: '#2b3245', act: { type: 'outer', side: sides.indexOf(sd) } });
+    dimLine(sd.pt(sd.a), sd.pt(sd.b), sd.off * (base + step * (lvl - 1)), fmt(sd.b - sd.a), { extFrom: 4, font: '600 12px Inter, system-ui', color: '#4b5263', act: { type: 'outer', side: sides.indexOf(sd) } });
   }
 }
 // Wandstärke in cm mitten in die Wand (an der längsten Stelle ohne Öffnung)
@@ -2352,9 +2359,9 @@ function drawUnderlay(f) {
 function drawUnderlayTool() {
   if (tool !== 'bgscale' || !draft || !draft.a) return;
   const a = w2s(draft.a), b = w2s(mouseW);
-  ctx.save(); ctx.strokeStyle = C.measure; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+  ctx.save(); ctx.strokeStyle = "#e8590c"; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
   ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
-  for (const q of [a, b]) { ctx.beginPath(); ctx.arc(q.x, q.y, 5, 0, Math.PI * 2); ctx.fillStyle = C.measure; ctx.fill(); }
+  for (const q of [a, b]) { ctx.beginPath(); ctx.arc(q.x, q.y, 5, 0, Math.PI * 2); ctx.fillStyle = "#e8590c"; ctx.fill(); }
   ctx.restore();
 }
 async function underlayDown(f, p) {
