@@ -81,3 +81,9 @@ und meldet angetippte Räume an den Bauablaufplan. Die Nachrichten (`postMessage
 Pro Stockwerk lässt sich ein Foto oder PDF des echten Grundrisses unterlegen (Seitenleiste → Stockwerk →
 Planvorlage). Mit „Maßstab setzen“ (zwei Punkte + echte Länge) wird sie maßstäblich, danach zeichnet man die
 Wände darauf nach. Daten: `floor.underlay = { photo, x, y, w, h, opacity, show }`, Bild im Store `photos`.
+
+## Abgleich (Supabase)
+
+Wer im Bauablaufplan/Haushaltsbuch angemeldet ist (gleiche Domain, gleiche Sitzung), dessen Projekte gleichen sich
+zwischen Geräten ab: Tabellen `bau_grundriss` und `bau_grundriss_bilder` (SQL: Nachtrag 1.0.9 in `schema.sql` des
+Bauablaufplans). Ohne Anmeldung bleibt alles auf dem Gerät. Code: Abschnitt „Abgleich über Supabase“ (`Sync`).

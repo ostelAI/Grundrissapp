@@ -244,6 +244,7 @@ footer#statusbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #home #toast{bottom:24px}
 }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
@@ -336,7 +337,7 @@ footer#statusbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   <div class="proj-grid" id="projGrid"></div>
   <div class="home-foot">
     <span>Grundrissplaner <b class="app-ver"></b></span><span>·</span>
-    <span>Deine Daten bleiben auf diesem Gerät. Sichere wichtige Projekte als Datei.</span>
+    <span class="sync-info">Deine Daten bleiben auf diesem Gerät. Sichere wichtige Projekte als Datei.</span>
     <span class="spacer"></span>
     <button class="install-btn primary" style="display:none" data-act="install"><span data-icon="phone"></span>Als App installieren</button>
   </div>
@@ -378,8 +379,9 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.3';
+const APP_VERSION = '1.2.4';
 const CHANGELOG = [
+  { v: '1.2.4', items: ['Abgleich zwischen Geräten: Wer im Bauablaufplan angemeldet ist, hat seine Grundrisse (mit Planvorlagen und Fotos) auf Handy und Rechner gleich'] },
   { v: '1.2.3', items: ['Planvorlage: echten Grundriss als Foto oder PDF unter den Plan legen, Maßstab setzen und nachzeichnen (Seitenleiste → Stockwerk → Planvorlage)'] },
   { v: '1.2.2', items: ['Läuft auch eingebettet im Bauablaufplan (Reiter „Grundriss“): Räume zeigen farbig den Fortschritt ihrer Aufgaben'] },
   { v: '1.2.1', items: ['Wand-Werkzeug: neuer 90°-Schalter für gerade Wände (standardmäßig an, auch am Handy)'] },
@@ -598,7 +600,7 @@ function projectStats(p) {
 async function saveNow() {
   clearTimeout(saveTimer); saveTimer = null;
   if (!projectOpen) return;
-  try { await Store.put('projects', { id: project.id, name: project.name, updated: Date.now(), thumb: makeThumb(project), stats: projectStats(project), data: project }); }
+  try { await Store.put('projects', { id: project.id, name: project.name, updated: Date.now(), thumb: makeThumb(project), stats: projectStats(project), data: project }); Sync.soon(); }
   catch (e) { console.error(e); toast('⚠️ Speichern fehlgeschlagen: ' + e.message, 5000); }
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && saveTimer) saveNow(); });
@@ -1872,6 +1874,158 @@ async function viewPhoto(el, id) {
   if (r === 'dl') { const a = h('a', { href: u, download: 'foto.jpg' }); document.body.append(a); a.click(); a.remove(); }
 }
 
+/* ---------- Abgleich über Supabase ----------
+   Gleiches Supabase-Projekt und gleicher Login wie Bauablaufplan/Haushaltsbuch (gleiche Domain → gleiche Sitzung,
+   Haushalt aus 'haushaltsbuch.household'). Ohne Anmeldung bleibt alles nur auf dem Gerät.
+   Tabellen (Nachtrag 1.0.9 in schema.sql des Bauablaufplans):
+     bau_grundriss         (household_id, id, name, data jsonb, updated_at)   eine Zeile je Projekt
+     bau_grundriss_bilder  (household_id, id, project_id, data)               Planvorlagen und Fotos (data:-URL)
+   Merker je Gerät (localStorage 'grundrissplaner.sync'): known[id] = Cloud-Stand (ms) beim letzten Abgleich,
+   hash[id] = Inhalt dazu (lokal geändert = Inhalt weicht ab), up = schon hochgeladene Bilder, del = offene Löschungen.
+   Haben beide Seiten geändert, gewinnt die jüngere Änderung. */
+const SB_URL = 'https://hdmcflojfeoruhqbpppy.supabase.co', SB_KEY = 'sb_publishable_5UdjmwVF1kpIAc_r8N2RyQ_Nkvb-yde';
+const Sync = {
+  sb: null, hid: null, state: 'local', timer: null, busy: false, again: false, chan: null,
+  meta: { hid: null, known: {}, hash: {}, up: {}, del: [] },
+  loadMeta() { try { Object.assign(this.meta, JSON.parse(localStorage.getItem('grundrissplaner.sync')) || {}); } catch (e) { } },
+  saveMeta() { try { localStorage.setItem('grundrissplaner.sync', JSON.stringify(this.meta)); } catch (e) { } },
+  set(st, err) { this.state = st; this.err = err || null; document.querySelectorAll('.sync-info').forEach(e => e.textContent = syncText()); },
+  async start() {
+    this.loadMeta();
+    if (!window.supabase || !window.supabase.createClient) return;
+    if (!this.sb) {
+      this.sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+      // An- oder Abmelden im Bauablaufplan (gleiche Sitzung) kommt hier auch an
+      this.sb.auth.onAuthStateChange(ev => {
+        if (ev === 'SIGNED_IN' && !this.hid) setTimeout(() => this.start(), 0);
+        if (ev === 'SIGNED_OUT' && this.hid) { if (this.chan) this.sb.removeChannel(this.chan); this.chan = null; this.hid = null; this.set('local'); }
+      });
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.soon(200); });
+      window.addEventListener('online', () => this.soon(200));
+      setInterval(() => this.soon(0), 60000);
+    }
+    let session = null;
+    try { session = (await this.sb.auth.getSession()).data.session; } catch (e) { }
+    if (!session) { this.set('local'); return; }
+    try {
+      const r = await this.sb.from('household_members').select('household_id, joined_at').order('joined_at');
+      if (r.error) throw r.error;
+      const ids = r.data.map(x => x.household_id), pick = localStorage.getItem('haushaltsbuch.household');
+      if (!ids.length) { this.set('nohh'); return; }
+      this.hid = ids.includes(pick) ? pick : ids[0];
+    } catch (e) { if (this.meta.hid) this.hid = this.meta.hid; else { this.set('error', e); return; } }
+    if (this.meta.hid !== this.hid) { this.meta = { hid: this.hid, known: {}, hash: {}, up: {}, del: [] }; this.saveMeta(); }  // anderer Haushalt: alles neu abgleichen
+    if (this.chan) this.sb.removeChannel(this.chan);
+    this.chan = this.sb.channel('grundriss-' + this.hid)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bau_grundriss', filter: 'household_id=eq.' + this.hid }, () => this.soon(400))
+      .subscribe();
+    this.run();
+  },
+  soon(ms = 1500) { if (!this.hid) return; clearTimeout(this.timer); this.timer = setTimeout(() => this.run(), ms); },
+  deleted(id) { if (!this.meta.del.includes(id)) this.meta.del.push(id); this.saveMeta(); this.soon(300); },
+  hashOf(data) { const s = JSON.stringify(data); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return s.length + ':' + h; },
+  photoIds(p) {
+    const ids = new Set();
+    for (const f of p.floors || []) {
+      if (f.underlay && f.underlay.photo) ids.add(f.underlay.photo);
+      for (const k of ['rooms', 'items', 'openings', 'walls', 'dims']) for (const el of f[k] || []) for (const id of el.photos || []) ids.add(id);
+    }
+    return [...ids];
+  },
+  chk(r) { if (r.error) throw r.error; return r.data; },
+  async run() {
+    if (!this.hid) return;
+    if (this.busy) { this.again = true; return; }
+    if (saveTimer) { this.soon(800); return; }   // erst lokal fertig speichern
+    this.busy = true; this.set('syncing');
+    try {
+      const sb = this.sb, hid = this.hid, M = this.meta;
+      // 1. Löschungen hochschicken
+      for (const id of [...M.del]) {
+        this.chk(await sb.from('bau_grundriss').delete().eq('household_id', hid).eq('id', id));
+        this.chk(await sb.from('bau_grundriss_bilder').delete().eq('household_id', hid).eq('project_id', id));
+        M.del = M.del.filter(x => x !== id); delete M.known[id]; delete M.hash[id]; this.saveMeta();
+      }
+      // 2. Stand vergleichen
+      const rows = this.chk(await sb.from('bau_grundriss').select('id, updated_at').eq('household_id', hid));
+      const cloud = new Map(rows.map(r => [r.id, Date.parse(r.updated_at)]));
+      const locals = await Store.all('projects'), byId = new Map(locals.map(r => [r.id, r]));
+      for (const [id, c] of cloud) {
+        const rec = byId.get(id), known = M.known[id] || 0;
+        const dirty = rec && this.hashOf(rec.data) !== M.hash[id];
+        if (!rec) await this.download(id);
+        else if (c > known && (!dirty || c > (rec.updated || 0))) await this.download(id);
+        else if (dirty) await this.upload(rec);
+      }
+      for (const rec of locals) if (!cloud.has(rec.id)) {
+        if (M.known[rec.id]) await this.removeLocal(rec.id);   // auf einem anderen Gerät gelöscht
+        else await this.upload(rec);                            // neu auf diesem Gerät
+      }
+      this.set('ok');
+    } catch (e) {
+      console.warn('Abgleich', e);
+      const m = String(e && e.message || e);
+      this.set(/bau_grundriss/.test(m) && /(does not exist|could not find|schema cache)/i.test(m) ? 'missing' : navigator.onLine === false ? 'offline' : 'error', e);
+    }
+    this.busy = false;
+    if (this.again) { this.again = false; this.soon(300); }
+  },
+  async upload(rec) {
+    const sb = this.sb, hid = this.hid, M = this.meta;
+    for (const pid of this.photoIds(rec.data)) {   // Bilder zuerst, nur einmal
+      if (M.up[pid]) continue;
+      const ph = await Store.get('photos', pid); if (!ph) continue;
+      this.chk(await sb.from('bau_grundriss_bilder').upsert({ household_id: hid, id: pid, project_id: rec.id, data: ph.data }, { onConflict: 'household_id,id', ignoreDuplicates: true }));
+      M.up[pid] = 1; this.saveMeta();
+    }
+    const when = new Date().toISOString();
+    const r = this.chk(await sb.from('bau_grundriss').upsert({ household_id: hid, id: rec.id, name: rec.name || '', data: rec.data, updated_at: when }, { onConflict: 'household_id,id' }).select('updated_at'));
+    M.known[rec.id] = Date.parse((r && r[0] && r[0].updated_at) || when); M.hash[rec.id] = this.hashOf(rec.data); this.saveMeta();
+  },
+  async download(id) {
+    const sb = this.sb, hid = this.hid, M = this.meta;
+    const r = this.chk(await sb.from('bau_grundriss').select('*').eq('household_id', hid).eq('id', id).maybeSingle());
+    if (!r) return;
+    const p = normalize(r.data); p.id = id;
+    const need = [];
+    for (const pid of this.photoIds(p)) if (!await Store.get('photos', pid)) need.push(pid);
+    if (need.length) {
+      const imgs = this.chk(await sb.from('bau_grundriss_bilder').select('id, data').eq('household_id', hid).in('id', need));
+      for (const im of imgs) { await Store.put('photos', { id: im.id, projectId: id, data: im.data }); M.up[im.id] = 1; }
+    }
+    const c = Date.parse(r.updated_at);
+    await Store.put('projects', { id, name: r.name || p.name, updated: c, thumb: makeThumb(p), stats: projectStats(p), data: p });
+    M.known[id] = c; M.hash[id] = this.hashOf(p); this.saveMeta();
+    if (projectOpen && project.id === id) applyRemote(p);
+    else if (!projectOpen) renderHome();
+  },
+  async removeLocal(id) {
+    await Store.del('projects', id);
+    for (const ph of await Store.all('photos')) if (ph.projectId === id) await Store.del('photos', ph.id);
+    delete this.meta.known[id]; delete this.meta.hash[id]; this.saveMeta();
+    if (projectOpen && project.id === id) { toast('Dieses Projekt wurde auf einem anderen Gerät gelöscht.', 4000); projectOpen = false; goHome(); }
+    else if (!projectOpen) renderHome();
+  },
+};
+function syncText() {
+  const st = Sync.state;
+  if (st === 'ok') return '☁️ Mit deinen anderen Geräten abgeglichen.';
+  if (st === 'syncing') return '☁️ Wird abgeglichen …';
+  if (st === 'missing') return '⚠️ Abgleich fehlt noch in Supabase (Nachtrag 1.0.9 aus schema.sql ausführen) – bis dahin nur auf diesem Gerät.';
+  if (st === 'offline') return '☁️ Offline – wird abgeglichen, sobald wieder Netz da ist.';
+  if (st === 'nohh') return 'Kein Haushalt gefunden – nur auf diesem Gerät gespeichert.';
+  if (st === 'error') return '⚠️ Abgleich gerade nicht möglich – Daten sind auf diesem Gerät sicher.';
+  return 'Nur auf diesem Gerät gespeichert. Im Bauablaufplan anmelden, dann gleicht sich der Grundriss ab.';
+}
+// Neuer Stand von einem anderen Gerät für das gerade offene Projekt: übernehmen, Ansicht und Stockwerk bleiben.
+function applyRemote(p) {
+  const fl = currentFloorId, sel = selection;
+  project = p; lastState = JSON.stringify(project); undoStack = []; redoStack = []; updateUndoBtns();
+  currentFloorId = project.floors.some(f => f.id === fl) ? fl : sortedFloors()[0].id;
+  selection = sel && findEl(sel.kind, sel.id) ? sel : null; draft = null;
+  dirty3d = true; refreshAll(); bauSendRooms(true);
+}
+
 /* ---------- Planvorlage (Foto/PDF des echten Grundrisses zum Nachzeichnen) ----------
    Pro Stockwerk: f.underlay = { photo, x, y, w, h, opacity, show }  (Lage/Größe in Metern, Bild im Store 'photos').
    „Maßstab setzen“: zwei Punkte einer bekannten Strecke antippen + echte Länge → Vorlage wird darum skaliert.
@@ -1925,7 +2079,7 @@ async function pdfToImage(file) {
     n = clamp(parseInt(r, 10) || 1, 1, doc.numPages);
   }
   const page = await doc.getPage(n), vp0 = page.getViewport({ scale: 1 });
-  const vp = page.getViewport({ scale: 2800 / Math.max(vp0.width, vp0.height) });
+  const vp = page.getViewport({ scale: 2400 / Math.max(vp0.width, vp0.height) });
   const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
   const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
   await page.render({ canvasContext: cx, viewport: vp }).promise;
@@ -1937,7 +2091,7 @@ $('#underlayInput').onchange = async () => {
     const file = inp.files[0]; inp.value = ''; if (!file || !projectOpen) return;
     toast('Vorlage wird geladen …', 1500);
     let data;
-    try { data = /pdf$/i.test(file.type) || /\.pdf$/i.test(file.name) ? await pdfToImage(file) : await compressImage(file, 2800); }
+    try { data = /pdf$/i.test(file.type) || /\.pdf$/i.test(file.name) ? await pdfToImage(file) : await compressImage(file, 2400); }
     catch (e) { console.warn(e); toast('Die Datei konnte nicht gelesen werden.' + (/pdf/i.test(file.name) ? ' Tipp: einen Screenshot vom PDF machen und den laden.' : ''), 5000); return; }
     if (!data) return;
     const img = new Image(); img.src = data; await img.decode();
@@ -2223,7 +2377,7 @@ function renderOverview(p, f) {
   p.append(numRow('Fangraster', () => project.settings.grid * 100, v => project.settings.grid = Math.max(0.1, v) / 100, { step: 1, unit: 'cm' }));
   p.append(checkRow('Wandmaße zeigen', () => project.settings.showDims, v => project.settings.showDims = v));
   p.append(checkRow('Etage darunter', () => project.settings.showGhost, v => project.settings.showGhost = v));
-  p.append(h('p', { class: 'muted', style: 'font-size:12px;margin-top:16px' }, `Wird automatisch auf diesem Gerät gespeichert. Sicherung: Menü → Projekt sichern. · Version ${APP_VERSION}`));
+  p.append(h('p', { class: 'muted', style: 'font-size:12px;margin-top:16px' }, h('span', { class: 'sync-info' }, syncText()), ` · Version ${APP_VERSION}`));
 }
 
 /* =====================================================================
@@ -2704,7 +2858,7 @@ function makeThumb(p) {
   } catch (e) { return null; }
 }
 const projectRecord = p => ({ id: p.id, name: p.name, updated: Date.now(), thumb: makeThumb(p), stats: projectStats(p), data: p });
-async function createProject(p) { normalize(p); await Store.put('projects', projectRecord(p)); openProject(p.id); }
+async function createProject(p) { normalize(p); await Store.put('projects', projectRecord(p)); Sync.soon(); openProject(p.id); }
 function openProject(id) { location.hash = '#/p/' + id; }
 function goHome() { location.hash = '#/'; }
 async function enterProject(p) {
@@ -2773,7 +2927,7 @@ async function clonePhotos(p) {
   }
 }
 async function deleteProject(id) {
-  await Store.del('projects', id);
+  await Store.del('projects', id); Sync.deleted(id);
   for (const ph of await Store.all('photos')) if (ph.projectId === id) await Store.del('photos', ph.id);
 }
 async function projectMenu(r) {
@@ -2787,7 +2941,7 @@ async function projectMenu(r) {
     await Store.put('projects', projectRecord(c)); toast('Projekt dupliziert.');
   } else if (v === 'exp') exportJSON(normalize(clone(r.data)));
   else if (v === 'del') {
-    if (!await confirmDlg('Projekt löschen?', `„${r.name}“ wird endgültig von diesem Gerät gelöscht. Tipp: vorher als Datei sichern.`, 'Endgültig löschen', true)) return;
+    if (!await confirmDlg('Projekt löschen?', `„${r.name}“ wird endgültig ${Sync.hid ? "auf all deinen Geräten" : "von diesem Gerät"} gelöscht. Tipp: vorher als Datei sichern.`, 'Endgültig löschen', true)) return;
     await deleteProject(r.id); toast('Projekt gelöscht.');
   }
   renderHome();
@@ -3032,11 +3186,12 @@ refreshAll(); updateUndoBtns(); updateInstallButtons();
 (async () => {
   await Store.init();
   await migrateLegacy();
+  Sync.start();
   window.addEventListener('hashchange', route);
   await route();
 })();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__app = { get project() { return project; }, F, view, w2s, get selection() { return selection; }, walk, Store };
+window.__app = { get project() { return project; }, F, view, w2s, get selection() { return selection; }, walk, Store, Sync };
 </script>
 </body>
 </html>
