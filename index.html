@@ -403,8 +403,9 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.17';
+const APP_VERSION = '1.2.18';
 const CHANGELOG = [
+  { v: '1.2.18', items: ['Foto an einer Wand: Gleich nach dem Einfügen fragt die App, auf welcher Wandseite es in 3D liegen soll – vorher musste man das Foto erst noch antippen'] },
   { v: '1.2.17', items: ['Wand-Werkzeug: Auswahlfeld „Form“ deutlich beschriftet (Einzelne Wand, Rechteck, Quadrat, L-Form)'] },
   { v: '1.2.16', items: ['Formen sind jetzt beim Werkzeug „Wand“: Rechteck, Quadrat und L-Form als Außenwände aufziehen', '„Raum“ ist wieder einfach: in eine geschlossene Fläche tippen (oder frei zeichnen) – Räume entstehen sonst automatisch aus den Wänden'] },
   { v: '1.2.15', items: ['Ablauf wie in SolidWorks: Wand → „Außenwände (Rechteck)“ aufziehen, Außenmaß antippen, Innenwände einziehen – Räume entstehen automatisch', 'Wand ziehen = parallel verschieben (ganze Wandflucht); Ecke ziehen = beide Wandfluchten rücken parallel, nichts wird schräg', 'Raumecke ziehen: Nachbarkanten bleiben waagrecht/senkrecht'] },
@@ -2605,9 +2606,21 @@ function pickPhotos(el) {
         el.photos = el.photos || []; el.photos.push(id);
       } catch (e) { toast('Foto konnte nicht gelesen werden.'); }
     }
-    commit(); renderPanel(); if (files.length) toast(files.length === 1 ? 'Foto gespeichert' : files.length + ' Fotos gespeichert');
+    commit(); renderPanel();
+    const f = F(), last = el.photos && el.photos[el.photos.length - 1];
+    if (files.length && f.walls.includes(el) && last) { await askWallSide(el, last); return; }   // Wandfoto: gleich fragen, auf welche Seite es in 3D soll
+    if (files.length) toast(files.length === 1 ? 'Foto gespeichert' : files.length + ' Fotos gespeichert');
   };
   inp.click();
+}
+async function askWallSide(el, id) {
+  const f = F(), u = await photoURL(id);
+  const r = await modal({ title: 'Foto in 3D zeigen?', body: h('div', {}, h('img', { class: 'full', src: u, alt: 'Foto' }),
+      h('p', { class: 'muted', style: 'font-size:13px;margin:8px 0 0' }, 'Auf welcher Seite der Wand soll das Foto in der 3D-Ansicht und im Rundgang liegen? Danach ziehst du die 4 Ecken auf die Wandecken im Foto.')),
+    actions: [...['n', 'm'].map(sd => ({ label: '🧱 ' + wallSideName(f, el, sd), value: sd, primary: sd === 'n' })), { label: 'Nur speichern', value: null }] });
+  if (r !== 'n' && r !== 'm') { toast('Foto gespeichert. Für 3D: Foto antippen → „In 3D auf …“'); return; }
+  el.views = el.views || {}; el.views[r] = id; dirty3d = true; commit(); renderPanel();
+  await editQuad(el, id);
 }
 async function viewPhoto(el, id) {
   const u = await photoURL(id), f = F(), isWall = f.walls.includes(el);
