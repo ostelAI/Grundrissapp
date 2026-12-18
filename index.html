@@ -48,6 +48,12 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 input[type=color]{padding:2px;height:34px;width:52px;cursor:pointer}
 input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
 .spacer{flex:1}
+/* eingebettet im Bauablaufplan */
+body.embed .install-btn{display:none!important}
+.bau-box{margin:14px 0 6px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+.bau-box b{font-size:15px}
+.bau-box .bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0 10px}
+.bau-box .bar i{display:block;height:100%}
 .muted{color:var(--muted)}
 kbd{font:11px ui-monospace,monospace;background:var(--chip);border:1px solid var(--line);border-radius:5px;padding:0 5px}
 
@@ -371,8 +377,9 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.1';
+const APP_VERSION = '1.2.2';
 const CHANGELOG = [
+  { v: '1.2.2', items: ['Läuft auch eingebettet im Bauablaufplan (Reiter „Grundriss“): Räume zeigen farbig den Fortschritt ihrer Aufgaben'] },
   { v: '1.2.1', items: ['Wand-Werkzeug: neuer 90°-Schalter für gerade Wände (standardmäßig an, auch am Handy)'] },
   { v: '1.2.0', items: ['Hauptmenü mit allen Projekten, Vorschaubildern und Vorlagen („Haus nach Maß“)',
     'Neues, modernes Design mit Hell-/Dunkelmodus', 'Voll am Handy bedienbar: Touch-Zoom mit zwei Fingern, Seitenleiste von unten, Joystick im Rundgang',
@@ -611,6 +618,7 @@ function redo() { if (!redoStack.length) return; undoStack.push(lastState); rest
 function updateUndoBtns() { $('#undoBtn').disabled = !undoStack.length; $('#redoBtn').disabled = !redoStack.length; }
 function changed(rerender = true) {
   refreshRooms(F()); commit(); requestDraw(); dirty3d = true; if (rerender) renderPanel();
+  bauSendRooms();
 }
 
 /* =====================================================================
@@ -970,7 +978,7 @@ function draw() {
   // Räume
   for (const r of f.rooms) {
     if (r.points.length < 3) continue;
-    pathPoly(r.points); ctx.fillStyle = r.color + 'b0'; ctx.fill();
+    pathPoly(r.points); ctx.fillStyle = roomFill(r); ctx.fill();
   }
   // Wände: erst Kontur, dann Füllung → Ecken verschmelzen
   const quads = f.walls.map(w => [w, wallQuad(f, w, deg)]);
@@ -1091,6 +1099,13 @@ function drawRoomLabel(r) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = '600 13px system-ui'; ctx.fillStyle = C.text; ctx.fillText(r.name, c.x, c.y - 8);
   ctx.font = '12px system-ui'; ctx.fillStyle = '#4a5162'; ctx.fillText(fmt(A) + ' m²', c.x, c.y + 8);
+  const b = bauFor(r);   // Bauablaufplan: offene Aufgaben im Raum
+  if (b && b.total) {
+    const txt = b.open ? `${b.open} offen` : '✓ fertig';
+    ctx.font = '700 11px system-ui'; const w = ctx.measureText(txt).width + 12;
+    ctx.fillStyle = bauColor(b); ctx.beginPath(); ctx.roundRect(c.x - w / 2, c.y + 17, w, 17, 8.5); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillText(txt, c.x, c.y + 26);
+  }
 }
 
 function linkCurve(p1, p2) {
@@ -1891,6 +1906,7 @@ function renderPanel() {
   } else if (kind === 'room') {
     const A = Math.abs(polyArea(el.points));
     p.append(textRow('Name', () => el.name, v => { el.name = v; setSheetTitle('⬚ ' + v); }, { list: 'roomNames', focus: 'name' }));
+    if (BAU) p.append(bauRoomBox(el));
     p.append(colorRow('Farbe', () => el.color, v => el.color = v));
     p.append(textRow('Bodenbelag', () => el.floorMaterial, v => el.floorMaterial = v, { placeholder: 'z. B. Parkett Eiche' }));
     p.append(h('div', { class: 'stat' },
@@ -2554,6 +2570,7 @@ function openProject(id) { location.hash = '#/p/' + id; }
 function goHome() { location.hash = '#/'; }
 async function enterProject(p) {
   project = normalize(p); projectOpen = true; currentFloorId = sortedFloors()[0].id;
+  try { localStorage.setItem('grundrissplaner.last', project.id); } catch (e) { }
   selection = null; draft = null; tool = 'select'; hover = null;
   undoStack = []; redoStack = []; lastState = JSON.stringify(project); updateUndoBtns();
   if (T3.r) T3.fitted = false; dirty3d = true;
@@ -2561,6 +2578,7 @@ async function enterProject(p) {
   refreshAll();
   document.title = project.name + ' – Grundrissplaner';
   requestAnimationFrame(() => { resize2D(); resize3D(); zoomFit(); });
+  bauSendRooms(true);
 }
 async function route() {
   const m = location.hash.match(/^#\/p\/([\w-]+)/);
@@ -2573,6 +2591,13 @@ async function route() {
     }
     $('#home').classList.remove('show');
   } else {
+    if (BAU && !route.started) {   // eingebettet: gleich das zuletzt benutzte Projekt öffnen
+      route.started = true;
+      const last = localStorage.getItem('grundrissplaner.last'), recs = await Store.all('projects');
+      const r = recs.find(x => x.id === last) || recs.sort((a, b) => b.updated - a.updated)[0];
+      if (r) { openProject(r.id); return; }
+    }
+    route.started = true;
     if (projectOpen) { if (walk.active) stopWalk(); await saveNow(); projectOpen = false; }
     $('#home').classList.add('show'); document.title = 'Grundrissplaner';
     renderHome();
@@ -2679,7 +2704,7 @@ async function migrateLegacy() {
 let installPrompt = null;
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-function updateInstallButtons() { document.querySelectorAll('.install-btn').forEach(b => b.style.display = !isStandalone() && (installPrompt || isIOS) ? '' : 'none'); }
+function updateInstallButtons() { document.querySelectorAll('.install-btn').forEach(b => b.style.display = !BAU && !isStandalone() && (installPrompt || isIOS) ? '' : 'none'); }
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; updateInstallButtons(); });
 window.addEventListener('appinstalled', () => { installPrompt = null; updateInstallButtons(); toast('App installiert 🎉'); });
 async function doInstall() {
@@ -2806,6 +2831,52 @@ function buildSample() {
   return p;
 }
 function wallUnder2(f, p) { let best = null, bd = 0.3; for (const w of f.walls) { const d = projOnSeg(p, N(f, w.a), N(f, w.b)).d; if (d < bd) { bd = d; best = w; } } return best; }
+
+/* ---------- Einbettung im Bauablaufplan (?embed=bau) ----------
+   Der Bauablaufplan zeigt diese App im Reiter „Grundriss“ (iframe) und redet per postMessage mit ihr:
+   ← bau-progress { rooms: { 'küche': { open, done, total } } }  Aufgaben je Raumname (klein geschrieben)
+   → grundriss-rooms { rooms: ['Küche', …] }                     Raumnamen für die Raumauswahl im Aufgabenformular
+   → grundriss-room  { name }                                    Raum antippen → Aufgaben im Bauablaufplan zeigen/anlegen
+   Nachrichten werden nur vom bzw. an das Elternfenster angenommen. */
+const BAU = new URLSearchParams(location.search).get('embed') === 'bau' && window.parent !== window;
+let bauProgress = null;
+const bauKey = n => String(n || '').trim().toLowerCase();
+function bauFor(r) { return BAU && bauProgress ? bauProgress[bauKey(r.name)] || null : null; }
+function bauColor(b) {   // rot = kaum etwas erledigt, gelb = halb, grün = fertig
+  const q = b.total ? b.done / b.total : 0;
+  return !b.open ? '#2f9e5b' : q >= 0.5 ? '#d9a21b' : '#d9534f';
+}
+function roomFill(r) { const b = bauFor(r); return b && b.total ? bauColor(b) + '55' : r.color + 'b0'; }
+function bauPost(msg) { if (BAU) window.parent.postMessage(msg, '*'); }
+let bauRoomsTimer = null, bauRoomsLast = '';
+function bauSendRooms(now) {
+  if (!BAU || !projectOpen) return;
+  clearTimeout(bauRoomsTimer);
+  bauRoomsTimer = setTimeout(() => {
+    const names = [...new Set(project.floors.flatMap(f => f.rooms.map(r => (r.name || '').trim()).filter(Boolean)))].sort((a, b) => a.localeCompare(b, 'de'));
+    const s = JSON.stringify(names); if (s === bauRoomsLast && !now) return; bauRoomsLast = s;
+    bauPost({ type: 'grundriss-rooms', rooms: names });
+  }, now ? 0 : 400);
+}
+function bauRoomBox(el) {
+  const b = bauFor(el) || { open: 0, done: 0, total: 0 };
+  const go = () => bauPost({ type: 'grundriss-room', name: (el.name || '').trim() });
+  const pct = b.total ? Math.round(100 * b.done / b.total) : 0;
+  return h('div', { class: 'bau-box' },
+    h('b', {}, '✅ Aufgaben in diesem Raum'),
+    h('div', { class: 'muted', style: 'font-size:13px;margin-top:2px' }, b.total ? `${b.open} offen · ${b.done} erledigt · ${pct} %` : 'Noch keine Aufgaben mit diesem Raum.'),
+    b.total ? h('div', { class: 'bar' }, h('i', { style: `width:${pct}%;background:${bauColor(b)}` })) : h('div', { style: 'height:10px' }),
+    h('button', { class: 'primary', style: 'width:100%', onclick: go }, b.total ? 'Aufgaben ansehen' : '+ Aufgabe für diesen Raum'));
+}
+if (BAU) {
+  document.body.classList.add('embed');
+  window.addEventListener('message', e => {
+    if (e.source !== window.parent || !e.data || e.data.type !== 'bau-progress') return;
+    bauProgress = e.data.rooms || {};
+    requestDraw(); if (selection && selection.kind === 'room') renderPanelSoon();
+  });
+  bauPost({ type: 'grundriss-hello' });
+}
 
 // Start
 applyIcons();

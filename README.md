@@ -68,3 +68,10 @@ Weitere Tasten am PC:
 - Alle Projekte werden automatisch auf dem jeweiligen Gerät gespeichert, im Browser.
 - **Wichtig:** Sichere wichtige Projekte als Datei, über ⋮ → *Projekt sichern (.json)*. Die Datei enthält auch die Fotos. So überträgst du ein Projekt auch vom PC aufs Handy.
 - Exportieren kannst du außerdem den Grundriss als Bild (`.png`) und das 3D-Modell (`.glb`, z. B. für Blender).
+
+## Eingebettet im Bauablaufplan
+
+Mit `?embed=bau` läuft die App als Reiter „Grundriss“ im Bauablaufplan (Repo `ostelAI/Bauablaufplan`).
+Dann öffnet sie direkt das zuletzt benutzte Projekt, färbt Räume nach dem Fortschritt ihrer Aufgaben ein
+und meldet angetippte Räume an den Bauablaufplan. Die Nachrichten (`postMessage`) stehen im Skript unter
+„Einbettung im Bauablaufplan“. Änderungen daran immer in beiden Repos machen.
