@@ -114,3 +114,6 @@ Einstellbar unter „Bemaßung“ (`settings.dimRoom`, `dimOuter`, `dimThick`, `
 - **Freie Räume hängen an Wänden** (`roomAnchors` / `applyRoomAnchors`): Ecken, die auf Wandflächen liegen, werden beim
   Wand-/Knotenziehen und bei `moveWallLine` wieder auf diese Flächen gesetzt. Raumecken fangen über `snapMeasure`
   (Wandecken, Innenecken an Wandstößen, Flächen). Wände: Kontur + 45°-Schraffur (`drawWallHatch`).
+- **Raumformen**: Im Werkzeug „Raum“ Form wählen (`roomShape`: Rechteck, Quadrat, rechtwinkliges Dreieck, Kreis) und
+  Maße eingeben; Klick setzt die linke obere Ecke (Fang über `snapMeasure`). Der Raum speichert `shape {type,a,b}`;
+  in den Details änderbar (`shapePoints`). Eckpunkt ziehen oder Anpassen an Wände macht ihn zum freien Polygon.

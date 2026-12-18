@@ -389,8 +389,9 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.12';
+const APP_VERSION = '1.2.13';
 const CHANGELOG = [
+  { v: '1.2.13', items: ['Raum-Werkzeug: Form wählen (Rechteck, Quadrat, Dreieck, Kreis) mit Maßen – Seite A/B, Schenkel A/B bzw. Durchmesser; Maße später in den Details änderbar'] },
   { v: '1.2.12', items: ['Frei gezeichnete Räume ziehen mit, wenn Wände verschoben oder per Maß geändert werden', 'Raumecken rasten beim Ziehen und Zeichnen an Wandecken und Wandflächen ein', 'Außenmaß steht nicht mehr doppelt, wenn eine Seite keine Fenster/Türen hat', 'Wände wie in der Bauzeichnung: kräftige Kontur mit Schraffur'] },
   { v: '1.2.11', items: ['3D-Ansicht im Vollbild: Knopf ⛶ oben in der 3D-Leiste – auch im Rundgang und eingebettet im Bauablaufplan; zurück mit dem gleichen Knopf oder Esc'] },
   { v: '1.2.10', items: ['Nullpunkt: im Werkzeug „Messen“ einmal setzen – danach misst jedes Maß von dort aus', 'Eigenes Maß doppelt antippen (oder „Maß ändern“) und neuen Wert eingeben: die Wand am Endpunkt rückt parallel nach, wahlweise verschiebt sich das ganze Haus parallel – der Nullpunkt bleibt fest', 'Wandstärken stehen nur noch an der ausgewählten Wand (weniger überladen)'] },
@@ -599,6 +600,22 @@ let hover = null;
 let tool = 'select';
 let libKey = 'sofa';
 let draft = null;
+// Raum-Werkzeug: Form und Maße (A, B in m; beim Kreis ist A der Durchmesser)
+let roomShape = 'free';
+const roomShapeDims = { a: 4, b: 3 };
+const ROOM_SHAPES = [['free', '✎ Frei'], ['rect', '▭ Rechteck'], ['square', '◻ Quadrat'], ['tri', '◺ Dreieck'], ['circle', '◯ Kreis']];
+const SHAPE_NAMES = { rect: 'Rechteck', square: 'Quadrat', tri: 'Dreieck (rechtwinklig)', circle: 'Kreis' };
+// Punkte einer Form; o = linke obere Ecke des umschließenden Rechtecks
+function shapePoints(type, a, b, o) {
+  if (type === 'square') b = a;
+  if (type === 'circle') {
+    const r = a / 2, c = { x: o.x + r, y: o.y + r }, n = 48;
+    return Array.from({ length: n }, (_, i) => { const t = -Math.PI / 2 + i * 2 * Math.PI / n; return { x: r3(c.x + r * Math.cos(t)), y: r3(c.y + r * Math.sin(t)) }; });
+  }
+  if (type === 'tri') return [{ x: o.x, y: o.y }, { x: o.x + a, y: o.y }, { x: o.x, y: o.y + b }].map(p => ({ x: r3(p.x), y: r3(p.y) }));
+  return [{ x: o.x, y: o.y }, { x: o.x + a, y: o.y }, { x: o.x + a, y: o.y + b }, { x: o.x, y: o.y + b }].map(p => ({ x: r3(p.x), y: r3(p.y) }));
+}
+function shapeOrigin(r) { return { x: Math.min(...r.points.map(p => p.x)), y: Math.min(...r.points.map(p => p.y)) }; }
 let viewMode = isMobile() ? '2d' : 'split';
 const view = { s: 50, ox: 200, oy: 120 };
 const ui = { floors3d: 'upto', cut: false };
@@ -1181,6 +1198,11 @@ function dimLine(a, b, off, text, o = {}) {   // a, b in Welt-Koordinaten; off =
 }
 // Lichte Maße: Raumkanten liegen auf den Wandoberflächen → Kantenlänge = lichtes Maß
 function drawRoomDims(r) {
+  if (r.shape && r.shape.type === 'circle') {
+    const o = shapeOrigin(r), d = r.shape.a, y = o.y + d / 2;
+    if (d * view.s >= 40) dimLine({ x: o.x, y }, { x: o.x + d, y }, 0, 'Ø ' + fmt(d), { ext: false, color: '#5b6b85' });
+    return;
+  }
   const P = r.points, n = P.length;
   const edges = P.map((a, i) => { const b = P[(i + 1) % n]; return { i, a, b, L: dist(a, b), dx: b.x - a.x, dy: b.y - a.y, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; });
   let show = edges;
@@ -1374,6 +1396,7 @@ function applyRoomAnchors(f, anchors) {
       const a = L[0], o = r.points[i], al = (o.x - a.P.x) * a.u.x + (o.y - a.P.y) * a.u.y;
       q = { x: a.P.x + a.u.x * al, y: a.P.y + a.u.y * al };
     }
+    if (dist(q, r.points[i]) > 0.001) delete r.shape;   // Form passt sich an Wände an → keine feste Form mehr
     r.points[i] = { x: r3(q.x), y: r3(q.y) };
   }
 }
@@ -1647,6 +1670,13 @@ function drawToolPreview(f, deg) {
       const q0 = w2s(draft.points[0]); ctx.beginPath(); ctx.arc(q0.x, q0.y, 6, 0, Math.PI * 2); ctx.stroke();
       for (const p of draft.points) { const q = w2s(p); ctx.beginPath(); ctx.arc(q.x, q.y, 4, 0, Math.PI * 2); ctx.fillStyle = C.sel; ctx.fill(); }
       if (pts.length > 2) { const c = w2s(centroid(pts)); canvasLabel(c.x, c.y, fmt(Math.abs(polyArea(pts))) + ' m²', { bg: C.sel }); }
+    } else if (roomShape !== 'free') {
+      if (!isTouch()) {
+        const pts = shapePoints(roomShape, roomShapeDims.a, roomShapeDims.b, s);
+        pathPoly(pts); ctx.fillStyle = 'rgba(91,91,240,.15)'; ctx.fill(); ctx.strokeStyle = C.sel; ctx.lineWidth = 2; ctx.stroke();
+        const c = w2s(centroid(pts)); canvasLabel(c.x, c.y, fmt(Math.abs(polyArea(pts))) + ' m²', { bg: C.sel });
+        hud = 'Klick: ' + SHAPE_NAMES[roomShape] + ' hier einfügen';
+      }
     } else {
       const ids = detectRoomAt(f, mouseW);
       if (ids && !isTouch()) { pathPoly(roomPolyFromNodes(f, ids)); ctx.fillStyle = 'rgba(91,91,240,.15)'; ctx.fill(); ctx.strokeStyle = C.sel; ctx.lineWidth = 2; ctx.stroke(); hud = 'Klick: Raum anlegen'; }
@@ -1936,6 +1966,13 @@ function toolDown(p, e) {
     if (!draft || !draft.start) { draft = { start: s }; renderToolOpts(); return; }
     placeWallTo(s);
   } else if (tool === 'room') {
+    if (roomShape !== 'free' && !(draft && draft.points)) {
+      const { a, b } = roomShapeDims, type = roomShape, o = snapMeasure(f, p);
+      const r = { id: uid(), name: (SHAPE_NAMES[type] || 'Raum').split(' ')[0] + ' ' + (f.rooms.length + 1), color: ROOM_COLORS[f.rooms.length % ROOM_COLORS.length], floorMaterial: '',
+        auto: null, points: shapePoints(type, a, b, o), shape: { type, a, b: type === 'square' || type === 'circle' ? a : b }, notes: '', props: [] };
+      f.rooms.push(r); selection = { kind: 'room', id: r.id }; changed();
+      toast(`${SHAPE_NAMES[type]} eingefügt – Maße in den Details änderbar.`); return;
+    }
     if (!draft || !draft.points) {
       const ids = !(e && e.altKey) && detectRoomAt(f, p);
       if (ids) {
@@ -2024,7 +2061,7 @@ function applyDrag(p) {
     const al = (p.x - fr.A.x) * fr.u.x + (p.y - fr.A.y) * fr.u.y - ptr.grab;
     o.offset = r3(clamp(gridRound(al), o.width / 2, fr.L - o.width / 2));
   } else if (hh.kind === 'roomVertex') {
-    const r = findEl('room', hh.id, f), s = snapMeasure(f, p, r.points[hh.index]); r.points[hh.index] = { x: r3(s.x), y: r3(s.y) }; ptr.snap = s;
+    const r = findEl('room', hh.id, f), s = snapMeasure(f, p, r.points[hh.index]); r.points[hh.index] = { x: r3(s.x), y: r3(s.y) }; ptr.snap = s; delete r.shape;
   }
   if (ptr.anchors) applyRoomAnchors(f, ptr.anchors);
   clampOpenings(f); refreshRooms(f); dirty3d = true;
@@ -2166,6 +2203,21 @@ function renderToolOpts() {
       }
       el.append(btn(svg('check') + 'Fertig', cancelDraft, 'chip active'));
     } else if (mobile) hint(t.mhint);
+  } else if (tool === 'room' && !(draft && draft.points)) {
+    const sel = h('select', { title: 'Form', style: 'padding:5px 6px' }, ROOM_SHAPES.map(([v, l]) => h('option', { value: v }, l)));
+    sel.value = roomShape; sel.onchange = () => { roomShape = sel.value; renderToolOpts(); requestDraw(); };
+    el.append(sel);
+    const num = (key, label) => {
+      const i = h('input', { type: 'text', inputmode: 'decimal', value: String(roomShapeDims[key]).replace('.', ','), style: 'width:62px', title: label });
+      i.oninput = () => { const v = parseFloat(i.value.replace(',', '.')); if (v > 0) { roomShapeDims[key] = v; requestDraw(); } };
+      el.append(h('span', { class: 'muted' }, label), i, h('span', { class: 'muted' }, 'm'));
+    };
+    if (roomShape === 'rect') { num('a', 'Seite A'); num('b', 'Seite B'); }
+    else if (roomShape === 'square') num('a', 'Seite A');
+    else if (roomShape === 'tri') { num('a', 'Schenkel A'); num('b', 'Schenkel B'); }
+    else if (roomShape === 'circle') num('a', 'Ø');
+    if (roomShape === 'free') { if (mobile) hint('In geschlossenen Bereich tippen – oder Eckpunkte setzen'); }
+    else hint(mobile ? 'Dann Punkt antippen = linke obere Ecke' : 'Klick setzt die linke obere Ecke (fängt an Wandecken)');
   } else if (tool === 'room' && draft && draft.points) {
     hint(`${draft.points.length} Punkte`);
     if (draft.points.length >= 3) el.append(btn(svg('check') + 'Raum schließen', finishPolyRoom, 'chip active'));
@@ -2687,6 +2739,15 @@ function renderPanel() {
     const its = f.items.filter(it => pointInPoly(it, el.points));
     if (el.auto) p.append(h('div', { class: 'hint' }, '🔗 An die Wände gekoppelt – verschiebst du Wände, passt sich der Raum automatisch an.',
       h('div', { class: 'btns' }, h('button', { onclick: () => { el.auto = null; changed(); } }, 'Entkoppeln (frei bearbeiten)'))));
+    else if (el.shape) {
+      const sh = el.shape, o = shapeOrigin(el);
+      const upd = () => { el.points = shapePoints(sh.type, sh.a, sh.b, o); };
+      p.append(h('h3', {}, 'Form: ' + SHAPE_NAMES[sh.type]));
+      const lbl = sh.type === 'circle' ? ['Durchmesser (m)'] : sh.type === 'square' ? ['Seite A (m)'] : sh.type === 'tri' ? ['Schenkel A (m)', 'Schenkel B (m)'] : ['Seite A (m)', 'Seite B (m)'];
+      p.append(numRow(lbl[0], () => sh.a, v => { if (v > 0) { sh.a = v; if (sh.type === 'square' || sh.type === 'circle') sh.b = v; upd(); } }, { step: 0.01 }));
+      if (lbl[1]) p.append(numRow(lbl[1], () => sh.b, v => { if (v > 0) { sh.b = v; upd(); } }, { step: 0.01 }));
+      p.append(h('div', { class: 'hint' }, 'Linke obere Ecke bleibt stehen. Ziehst du einen Eckpunkt, wird die Form zum freien Polygon.'));
+    }
     else p.append(h('div', { class: 'hint' }, 'Freies Polygon – Eckpunkte im Plan ziehen.'));
     if (its.length) {
       p.append(h('h3', {}, `Im Raum (${its.length})`));
