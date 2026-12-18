@@ -403,8 +403,9 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.15';
+const APP_VERSION = '1.2.16';
 const CHANGELOG = [
+  { v: '1.2.16', items: ['Formen sind jetzt beim Werkzeug „Wand“: Rechteck, Quadrat und L-Form als Außenwände aufziehen', '„Raum“ ist wieder einfach: in eine geschlossene Fläche tippen (oder frei zeichnen) – Räume entstehen sonst automatisch aus den Wänden'] },
   { v: '1.2.15', items: ['Ablauf wie in SolidWorks: Wand → „Außenwände (Rechteck)“ aufziehen, Außenmaß antippen, Innenwände einziehen – Räume entstehen automatisch', 'Wand ziehen = parallel verschieben (ganze Wandflucht); Ecke ziehen = beide Wandfluchten rücken parallel, nichts wird schräg', 'Raumecke ziehen: Nachbarkanten bleiben waagrecht/senkrecht'] },
   { v: '1.2.14', items: ['Raumformen wie in SolidWorks: Form wählen, mit zwei Punkten aufziehen (Kreis: Mitte und Rand), dann Maß antippen und genauen Wert eingeben', 'Fang einstellbar (🧲 am Plan): Ecken & Wände, Raster mit Rasterweite, Ortho 90°'] },
   { v: '1.2.13', items: ['Raum-Werkzeug: Form wählen (Rechteck, Quadrat, Dreieck, Kreis) mit Maßen – Seite A/B, Schenkel A/B bzw. Durchmesser; Maße später in den Details änderbar'] },
@@ -618,6 +619,22 @@ let libKey = 'sofa';
 let draft = null;
 // Raum-Werkzeug: Form und Maße (A, B in m; beim Kreis ist A der Durchmesser)
 let roomShape = 'free', wallShape = 'line';
+const WALL_SHAPES = [['line', '╱ Einzelne Wände'], ['rect', '▭ Rechteck'], ['square', '◻ Quadrat'], ['L', '⌐ L-Form']];
+/* Außenumriss eines Hauses aus den Klicks: a, b = gegenüberliegende Außenecken; c = Innenecke der L-Form (dritter Klick).
+   Die Ecke des umschließenden Rechtecks, die c am nächsten liegt, wird ausgeschnitten. */
+function houseOutline(type, a, b, c) {
+  let dx = b.x - a.x, dy = b.y - a.y;
+  if (type === 'square') { const m = Math.max(Math.abs(dx), Math.abs(dy)); dx = (Math.sign(dx) || 1) * m; dy = (Math.sign(dy) || 1) * m; }
+  const x0 = Math.min(a.x, a.x + dx), x1 = Math.max(a.x, a.x + dx), y0 = Math.min(a.y, a.y + dy), y1 = Math.max(a.y, a.y + dy);
+  const R = [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
+  if (type !== 'L' || !c) return R;
+  const cx = clamp(c.x, x0 + 0.3, x1 - 0.3), cy = clamp(c.y, y0 + 0.3, y1 - 0.3);
+  let k = 0, bd = Infinity; R.forEach((q, i) => { const d = dist(q, { x: cx, y: cy }); if (d < bd) { bd = d; k = i; } });
+  const K = R[k], P = R[(k + 3) % 4], Q = R[(k + 1) % 4];
+  const on = (U) => Math.abs(U.y - K.y) < 1e-9 ? { x: cx, y: K.y } : { x: K.x, y: cy };
+  const out = []; R.forEach((q, i) => { if (i === k) out.push(on(P), { x: cx, y: cy }, on(Q)); else out.push(q); });
+  return out;
+}
 const ROOM_SHAPES = [['free', '✎ Frei'], ['rect', '▭ Rechteck'], ['square', '◻ Quadrat'], ['tri', '◺ Dreieck'], ['circle', '◯ Kreis']];
 const SHAPE_NAMES = { rect: 'Rechteck', square: 'Quadrat', tri: 'Dreieck (rechtwinklig)', circle: 'Kreis' };
 /* Form eines Raums wie eine SolidWorks-Skizze: shape = { type, o, a, b }
@@ -1777,18 +1794,19 @@ function showHud(text) {
 }
 function drawToolPreview(f, deg) {
   let hud = '';
-  if (tool === 'wall' && wallShape === 'rect') {
+  if (tool === 'wall' && wallShape !== 'line') {
     const s = snapMeasure(f, mouseW);
     if (draft && draft.p0) {
-      const t = project.settings.wallThickness, a = draft.p0, x0 = Math.min(a.x, s.x), x1 = Math.max(a.x, s.x), y0 = Math.min(a.y, s.y), y1 = Math.max(a.y, s.y);
-      const out = [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
-      ctx.beginPath(); out.forEach((q, i) => { const z = w2s(q); i ? ctx.lineTo(z.x, z.y) : ctx.moveTo(z.x, z.y); }); ctx.closePath();
-      if (x1 - x0 > 2 * t && y1 - y0 > 2 * t) { const inn = [{ x: x0 + t, y: y0 + t }, { x: x1 - t, y: y0 + t }, { x: x1 - t, y: y1 - t }, { x: x0 + t, y: y1 - t }];
-        inn.reverse().forEach((q, i) => { const z = w2s(q); i ? ctx.lineTo(z.x, z.y) : ctx.moveTo(z.x, z.y); }); ctx.closePath(); }
+      const t = project.settings.wallThickness;
+      const out = wallShape === 'L' ? (draft.p1 ? houseOutline('L', draft.p0, draft.p1, s) : houseOutline('rect', draft.p0, s)) : houseOutline(wallShape, draft.p0, s);
+      const xs = out.map(q => q.x), ys = out.map(q => q.y), X0 = Math.min(...xs), X1 = Math.max(...xs), Y0 = Math.min(...ys), Y1 = Math.max(...ys);
+      const ring = q => q.forEach((z, i) => { const w = w2s(z); i ? ctx.lineTo(w.x, w.y) : ctx.moveTo(w.x, w.y); });
+      ctx.beginPath(); ring(out); ctx.closePath();
+      if (X1 - X0 > 2 * t + 0.1 && Y1 - Y0 > 2 * t + 0.1) { ring(insetPoly(out, out.map(() => t))); ctx.closePath(); }
       ctx.fillStyle = 'rgba(58,64,76,.45)'; ctx.fill('evenodd'); ctx.strokeStyle = C.sel; ctx.lineWidth = 1.5; ctx.stroke();
-      dimLine(out[0], out[1], -22, fmt(x1 - x0), { color: C.sel }); dimLine(out[3], out[0], -22, fmt(y1 - y0), { color: C.sel });
-      const q0 = w2s(a); ctx.beginPath(); ctx.arc(q0.x, q0.y, 5, 0, Math.PI * 2); ctx.fillStyle = C.sel; ctx.fill();
-      if (!isTouch()) hud = 'Klick: gegenüberliegende Außenecke';
+      dimLine({ x: X0, y: Y0 }, { x: X1, y: Y0 }, -22, fmt(X1 - X0), { color: C.sel }); dimLine({ x: X0, y: Y1 }, { x: X0, y: Y0 }, -22, fmt(Y1 - Y0), { color: C.sel });
+      const q0 = w2s(draft.p0); ctx.beginPath(); ctx.arc(q0.x, q0.y, 5, 0, Math.PI * 2); ctx.fillStyle = C.sel; ctx.fill();
+      if (!isTouch()) hud = wallShape === 'L' && draft.p1 ? 'Klick: Innenecke der L-Form' : 'Klick: gegenüberliegende Außenecke';
     } else if (!isTouch()) hud = 'Klick: erste Außenecke';
     drawSnapMark(s);
   } else if (tool === 'wall') {
@@ -2128,15 +2146,19 @@ function toolDown(p, e) {
     if (hh.kind === 'dim') { const d = findEl('dim', hh.id, f); ptr.orig = { off: d.off || 0, grab: dimOffsetAt(d, p) - (d.off || 0) }; }
     if (hh.kind === 'opening') { const o = findEl('opening', hh.id, f), fr = openingFrame(f, o); ptr.grab = (p.x - fr.c.x) * fr.u.x + (p.y - fr.c.y) * fr.u.y; }
     renderPanel(); dirty3d = true;
-  } else if (tool === 'wall' && wallShape === 'rect') {
+  } else if (tool === 'wall' && wallShape !== 'line') {
     const s = snapMeasure(f, p);
     if (!draft || !draft.p0) { draft = { p0: s }; renderToolOpts(); requestDraw(); return; }
-    const t = project.settings.wallThickness, x0 = Math.min(draft.p0.x, s.x), x1 = Math.max(draft.p0.x, s.x), y0 = Math.min(draft.p0.y, s.y), y1 = Math.max(draft.p0.y, s.y);
-    if (x1 - x0 < 2 * t + 0.3 || y1 - y0 < 2 * t + 0.3) { toast('Zu klein – zweite Ecke weiter weg setzen.'); return; }
-    // die beiden Klicks sind die Außenecken; die Wandachse liegt eine halbe Wandstärke weiter innen
-    const h2 = t / 2, c = [{ x: x0 + h2, y: y0 + h2 }, { x: x1 - h2, y: y0 + h2 }, { x: x1 - h2, y: y1 - h2 }, { x: x0 + h2, y: y1 - h2 }].map(q => ({ x: r3(q.x), y: r3(q.y) }));
-    const ids = c.map(q => resolveSnap(f, snapToGeometry(f, q, 0.003)));
-    for (let i = 0; i < 4; i++) addWall(f, ids[i], ids[(i + 1) % 4], t);
+    if (wallShape === 'L' && !draft.p1) { draft.p1 = s; renderToolOpts(); requestDraw(); return; }
+    const t = project.settings.wallThickness;
+    const out = wallShape === 'L' ? houseOutline('L', draft.p0, draft.p1, s) : houseOutline(wallShape, draft.p0, s);
+    const xs = out.map(q => q.x), ys = out.map(q => q.y);
+    if (Math.max(...xs) - Math.min(...xs) < 2 * t + 0.6 || Math.max(...ys) - Math.min(...ys) < 2 * t + 0.6) { toast('Zu klein – Ecke weiter weg setzen.'); return; }
+    // Klicks = Außenecken; die Wandachse liegt eine halbe Wandstärke weiter innen
+    const cl = v => r3(Math.round(v * 1e6) / 1e6);   // Rechenrauschen weg, damit gleiche Werte gleich gerundet werden
+    const ax = insetPoly(out, out.map(() => t / 2)).map(q => ({ x: cl(q.x), y: cl(q.y) }));
+    const ids = ax.map(q => resolveSnap(f, snapToGeometry(f, q, 0.003)));
+    for (let i = 0; i < ids.length; i++) addWall(f, ids[i], ids[(i + 1) % ids.length], t);
     project.settings.dimOuter = true; draft = null; wallShape = 'line'; setTool('select'); changed(); zoomFit();
     toast('Außenwände stehen. Außenmaß antippen und genauen Wert eingeben – danach Innenwände mit „Wand“ einziehen.');
   } else if (tool === 'wall') {
@@ -2395,12 +2417,13 @@ function renderToolOpts() {
     if (!cur) sel.append(h('option', { value: project.settings.wallThickness }, fmt(project.settings.wallThickness * 100, 1) + ' cm'));
     sel.value = cur ? cur[0] : project.settings.wallThickness;
     sel.onchange = () => { project.settings.wallThickness = parseFloat(sel.value); commit(); requestDraw(); };
-    const shp = h('select', { title: 'Form', style: 'padding:5px 6px' }, [['line', '╱ Einzelne Wände'], ['rect', '▭ Außenwände (Rechteck)']].map(([v, l]) => h('option', { value: v }, l)));
-    shp.value = wallShape; shp.onchange = () => { wallShape = shp.value; draft = null; if (wallShape === 'rect' && project.settings.wallThickness < 0.3) project.settings.wallThickness = 0.365; renderToolOpts(); requestDraw(); };
+    const shp = h('select', { title: 'Form', style: 'padding:5px 6px' }, WALL_SHAPES.map(([v, l]) => h('option', { value: v }, l)));
+    shp.value = wallShape; shp.onchange = () => { wallShape = shp.value; draft = null; if (wallShape !== 'line' && project.settings.wallThickness < 0.3) project.settings.wallThickness = 0.365; renderToolOpts(); requestDraw(); };
     el.append(shp, h('span', { class: 'muted', style: 'font-size:12.5px' }, 'Stärke'), sel);
-    if (wallShape === 'rect') {
-      if (draft && draft.p0) { el.append(h('span', { class: 'muted', style: 'font-size:12.5px' }, '2. gegenüberliegende Außenecke'), btn('Abbrechen', cancelDraft)); }
-      else el.append(h('span', { class: 'muted', style: 'font-size:12.5px' }, '1. Außenecke antippen'));
+    if (wallShape !== 'line') {
+      const step = !draft || !draft.p0 ? '1. Außenecke antippen' : wallShape === 'L' && !draft.p1 ? '2. gegenüberliegende Außenecke' : wallShape === 'L' ? '3. Innenecke der L-Form antippen' : '2. gegenüberliegende Außenecke';
+      el.append(h('span', { class: 'muted', style: 'font-size:12.5px' }, step));
+      if (draft && draft.p0) el.append(btn('Abbrechen', cancelDraft));
       return;
     }
     const orthoOn = project.settings.ortho !== false;
@@ -2417,9 +2440,7 @@ function renderToolOpts() {
       el.append(btn(svg('check') + 'Fertig', cancelDraft, 'chip active'));
     } else if (mobile) hint(t.mhint);
   } else if (tool === 'room' && !(draft && draft.points)) {
-    const sel = h('select', { title: 'Form', style: 'padding:5px 6px' }, ROOM_SHAPES.map(([v, l]) => h('option', { value: v }, l)));
-    sel.value = roomShape; sel.onchange = () => { roomShape = sel.value; renderToolOpts(); requestDraw(); };
-    el.append(sel);
+    roomShape = 'free';   // Formen gibt es beim Werkzeug „Wand“; Räume entstehen aus den Wänden
     const first = roomShape === 'circle' ? 'Mittelpunkt' : roomShape === 'tri' ? 'Ecke mit rechtem Winkel' : 'erste Ecke';
     const second = roomShape === 'circle' ? 'Rand' : 'gegenüberliegende Ecke';
     if (roomShape === 'free') { if (mobile) hint('In geschlossenen Bereich tippen – oder Eckpunkte setzen'); }

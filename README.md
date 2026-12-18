@@ -118,8 +118,9 @@ Einstellbar unter „Bemaßung“ (`settings.dimRoom`, `dimOuter`, `dimThick`, `
   Kreis Mitte–Rand, `shapeFrom`) → Maße A/B bzw. Ø antippen (`editDim` type `shape`). `room.shape = {type,o,a,b}`,
   `o` bleibt beim Ändern fest, `shapePts` erzeugt die Punkte. Eckpunkt ziehen macht ein freies Polygon.
 - **Fang-Einstellungen** (🧲 in der Zoomleiste): `settings.snapObj` (Ecken & Wände), `settings.snapGrid` + `grid`
-  (Raster), `settings.ortho` (90°, auch für freie Raumpolygone über `orthoFrom`).- **Ablauf wie SolidWorks**: Wand → „Außenwände (Rechteck)“ (`wallShape`): zwei Außenecken, Wandachse eine halbe
-  Stärke innen. Innenwände wie gewohnt; `autoRooms` (in `changed()`) macht jede umschlossene Fläche zum Raum, geteilte
+  (Raster), `settings.ortho` (90°, auch für freie Raumpolygone über `orthoFrom`).- **Ablauf wie SolidWorks**: Wand → Form (`wallShape`: Rechteck, Quadrat, L-Form; `houseOutline`): zwei Außenecken,
+  bei der L-Form als dritter Klick die Innenecke; Wandachse eine halbe Stärke innen (`insetPoly`). Das Raum-Werkzeug
+  hat keine Formen mehr (nur Erkennen/frei zeichnen); ältere Formräume bleiben bearbeitbar. Innenwände wie gewohnt; `autoRooms` (in `changed()`) macht jede umschlossene Fläche zum Raum, geteilte
   Räume behalten Name/Farbe (Fläche unter der alten Raummitte). Abschaltbar über `settings.autoRooms = false`.
 - **Parallel ziehen**: Wand ziehen = `moveWallLine` quer zur Wand; Ecke ziehen = `moveCornerParallel` (beide
   Wandfluchten rücken, `shiftNodes` hält Öffnungen); freie Raumecken halten waagrechte/senkrechte Nachbarkanten.
