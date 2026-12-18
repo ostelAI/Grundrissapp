@@ -75,3 +75,9 @@ Mit `?embed=bau` läuft die App als Reiter „Grundriss“ im Bauablaufplan (Rep
 Dann öffnet sie direkt das zuletzt benutzte Projekt, färbt Räume nach dem Fortschritt ihrer Aufgaben ein
 und meldet angetippte Räume an den Bauablaufplan. Die Nachrichten (`postMessage`) stehen im Skript unter
 „Einbettung im Bauablaufplan“. Änderungen daran immer in beiden Repos machen.
+
+## Planvorlage
+
+Pro Stockwerk lässt sich ein Foto oder PDF des echten Grundrisses unterlegen (Seitenleiste → Stockwerk →
+Planvorlage). Mit „Maßstab setzen“ (zwei Punkte + echte Länge) wird sie maßstäblich, danach zeichnet man die
+Wände darauf nach. Daten: `floor.underlay = { photo, x, y, w, h, opacity, show }`, Bild im Store `photos`.
