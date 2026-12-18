@@ -93,3 +93,5 @@ Bauablaufplans). Ohne Anmeldung bleibt alles auf dem Gerät. Code: Abschnitt „
 Ein Foto an einer Wand antippen → „In 3D auf …“ (eine Wandseite wählen). Gespeichert als `wall.views = { n, m }`
 (Foto-ID je Seite, `n` = Seite in Normalenrichtung). Das Foto wird über die ganze Wandfläche gespannt;
 Türen und Fenster bleiben frei. Sichtbar in 3D und im Rundgang.
+Gerade ziehen: `wall.quads = { Foto-ID: [lo, ro, ru, lu] }` (Punkte 0…1 im Foto). Beim Aufbau der 3D-Szene
+schneidet `rectifyImage` das Viereck per Homographie aus (max. 2048 px); das Originalfoto bleibt unverändert.

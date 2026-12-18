@@ -206,6 +206,8 @@ footer#statusbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .modal .field label{font-size:12.5px;color:var(--muted)}
 .modal .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .modal img.full{width:100%;border-radius:12px;display:block}
+.quad-ed{position:relative;width:100%;touch-action:none;user-select:none;-webkit-user-select:none}
+.quad-ed canvas{display:block;width:100%;border-radius:12px;background:#111;touch-action:none}
 .changelog h4{margin:14px 0 4px}
 .changelog ul{margin:0;padding-left:20px;color:var(--muted)}
 #toast{position:fixed;left:50%;bottom:calc(24px + var(--safe-b));transform:translateX(-50%) translateY(20px);background:rgba(15,23,42,.92);color:#fff;
@@ -383,8 +385,9 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.5';
+const APP_VERSION = '1.2.6';
 const CHANGELOG = [
+  { v: '1.2.6', items: ['Wandfotos gerade ziehen: die 4 Wandecken im Foto antippen, dann liegt das Foto unverzerrt auf der Wand (mit Lupe zum genauen Setzen)'] },
   { v: '1.2.5', items: ['Wandfotos in 3D: Foto an einer Wand antippen → „In 3D auf Seite …“, dann zeigt die 3D-Ansicht und der Rundgang die Wand so, wie sie gerade aussieht'] },
   { v: '1.2.4', items: ['Abgleich zwischen Geräten: Wer im Bauablaufplan angemeldet ist, hat seine Grundrisse (mit Planvorlagen und Fotos) auf Handy und Rechner gleich'] },
   { v: '1.2.3', items: ['Planvorlage: echten Grundriss als Foto oder PDF unter den Plan legen, Maßstab setzen und nachzeichnen (Seitenleiste → Stockwerk → Planvorlage)'] },
@@ -1880,6 +1883,8 @@ async function viewPhoto(el, id) {
     const on = el.views && el.views[sd] === id;
     acts.push({ label: (on ? '✓ In 3D auf ' : '🧱 In 3D auf ') + wallSideName(f, el, sd), value: 'side:' + sd, primary: on });
   }
+  const used = isWall && el.views && Object.values(el.views).includes(id);
+  if (used) acts.push({ label: el.quads && el.quads[id] ? '📐 Ecken anpassen' : '📐 Gerade ziehen (4 Ecken)', value: 'quad' });
   const r = await modal({ wide: true, body: h('div', {}, h('img', { class: 'full', src: u, alt: 'Foto' }),
       isWall ? h('p', { class: 'muted', style: 'font-size:12.5px;margin:8px 0 0' }, 'Tipp: Foto möglichst gerade von vorne und mit der ganzen Wand machen. Dann sieht es in 3D und im Rundgang am besten aus.') : null),
     actions: [...acts, { label: 'Foto löschen', value: 'del', danger: true }, { label: 'Herunterladen', value: 'dl' }, { label: 'Schließen', value: null }] });
@@ -1887,11 +1892,15 @@ async function viewPhoto(el, id) {
     const sd = r.slice(5); el.views = el.views || {};
     if (el.views[sd] === id) delete el.views[sd]; else el.views[sd] = id;
     if (!Object.keys(el.views).length) delete el.views;
+    const added = !!(el.views && el.views[sd] === id);
+    if (!el.views || !Object.values(el.views).includes(id)) { if (el.quads) { delete el.quads[id]; if (!Object.keys(el.quads).length) delete el.quads; } }
     dirty3d = true; commit(); renderPanel();
-    toast(el.views && el.views[sd] === id ? 'Foto liegt jetzt in 3D auf dieser Wandseite.' : 'Wandansicht entfernt.');
+    if (added && !(el.quads && el.quads[id])) { await editQuad(el, id); return; }
+    toast(added ? 'Foto liegt jetzt in 3D auf dieser Wandseite.' : 'Wandansicht entfernt.');
     return;
   }
-  if (r === 'del') { el.photos = el.photos.filter(x => x !== id); if (el.views) { for (const k in el.views) if (el.views[k] === id) delete el.views[k]; if (!Object.keys(el.views).length) delete el.views; } dirty3d = true; Store.del('photos', id); photoCache.delete(id); commit(); renderPanel(); }
+  if (r === 'quad') { await editQuad(el, id); return; }
+  if (r === 'del') { el.photos = el.photos.filter(x => x !== id); if (el.views) { for (const k in el.views) if (el.views[k] === id) delete el.views[k]; if (!Object.keys(el.views).length) delete el.views; } if (el.quads) { delete el.quads[id]; if (!Object.keys(el.quads).length) delete el.quads; } dirty3d = true; Store.del('photos', id); photoCache.delete(id); commit(); renderPanel(); }
   if (r === 'dl') { const a = h('a', { href: u, download: 'foto.jpg' }); document.body.append(a); a.click(); a.remove(); }
 }
 
@@ -2523,7 +2532,7 @@ function build3D() {
       const piece = (x0, x1, y0, y1) => {
         if (x1 - x0 < 1e-4 || y1 - y0 < 1e-4) return;
         const m = box(x1 - x0, y1 - y0, t, wm); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0); wg.add(m);
-        for (const [sd, pid] of views) wallPhotoPiece(wg, sd, pid, L, fullH, t, x0, x1, y0, y1);   // Wandfoto auf diesem Stück
+        for (const [sd, pid] of views) wallPhotoPiece(wg, sd, pid, w.quads && w.quads[pid], L, fullH, t, x0, x1, y0, y1);   // Wandfoto auf diesem Stück
       };
       const ops = f.openings.filter(o => o.wallId === w.id).sort((a, b) => a.offset - b.offset);
       let x = -ea;
@@ -2594,15 +2603,117 @@ function build3D() {
    Das Foto wird über die ganze Wand gespannt (0…Länge, Boden…Wandhöhe); Türen/Fenster bleiben frei,
    weil jedes Wandstück sein eigenes Bildstück bekommt. */
 const wallTex = new Map();
-function wallPhotoMat(pid) {
-  if (wallTex.has(pid)) return wallTex.get(pid);
+function wallPhotoMat(pid, q) {
+  const key = pid + (q ? JSON.stringify(q) : '');
+  if (wallTex.has(key)) return wallTex.get(key);
   const tex = new THREE.Texture(); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, color: '#ffffff' });
-  wallTex.set(pid, m);
-  photoURL(pid).then(u => { if (!u) return; const img = new Image(); img.onload = () => { tex.image = img; tex.needsUpdate = true; }; img.src = u; });
+  wallTex.set(key, m);
+  photoURL(pid).then(u => { if (!u) return; const img = new Image();
+    img.onload = () => { tex.image = q ? rectifyImage(img, q) : img; tex.needsUpdate = true; requestDraw(); }; img.src = u; });
   return m;
 }
-function wallPhotoPiece(wg, sd, pid, L, fullH, t, x0, x1, y0, y1) {
+/* ---------- Foto gerade ziehen (Perspektive) ----------
+   w.quads = { Foto-ID: [lo, ro, ru, lu] } mit Punkten {x,y} in 0…1 (Anteil an Bildbreite/-höhe):
+   die 4 Wandecken im Foto. rectifyImage schneidet dieses Viereck aus und zieht es zu einem Rechteck. */
+function homography(src, dst) {   // H mit dst ≈ H·src (je 4 Punkte)
+  const A = [], b = [];
+  for (let i = 0; i < 4; i++) {
+    const { x, y } = src[i], { x: u, y: v } = dst[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
+    A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v);
+  }
+  for (let c = 0; c < 8; c++) {   // Gauß mit Pivotsuche
+    let pr = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[pr][c])) pr = r;
+    [A[c], A[pr]] = [A[pr], A[c]]; [b[c], b[pr]] = [b[pr], b[c]];
+    const d = A[c][c] || 1e-12;
+    for (let r = 0; r < 8; r++) if (r !== c) { const k = A[r][c] / d; if (!k) continue; for (let j = c; j < 8; j++) A[r][j] -= k * A[c][j]; b[r] -= k * b[c]; }
+  }
+  const hh = b.map((v, i) => v / A[i][i]); hh.push(1); return hh;
+}
+function rectifyImage(img, q) {
+  const iw = img.naturalWidth, ih = img.naturalHeight;
+  const P = q.map(p => ({ x: p.x * iw, y: p.y * ih })), d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const qw = Math.max(d(P[0], P[1]), d(P[3], P[2])), qh = Math.max(d(P[0], P[3]), d(P[1], P[2]));
+  const k = Math.min(1, 2048 / Math.max(qw, qh)), W = Math.max(16, Math.round(qw * k)), Hh = Math.max(16, Math.round(qh * k));
+  const H = homography([{ x: 0, y: 0 }, { x: W, y: 0 }, { x: W, y: Hh }, { x: 0, y: Hh }], P);
+  const sc = document.createElement('canvas'); sc.width = iw; sc.height = ih;
+  const sx = sc.getContext('2d', { willReadFrequently: true }); sx.drawImage(img, 0, 0);
+  const S = sx.getImageData(0, 0, iw, ih).data;
+  const out = document.createElement('canvas'); out.width = W; out.height = Hh;
+  const ox = out.getContext('2d'), O = ox.createImageData(W, Hh), D = O.data;
+  for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) {
+    const X = x + 0.5, Y = y + 0.5, z = H[6] * X + H[7] * Y + 1;
+    let u = (H[0] * X + H[1] * Y + H[2]) / z - 0.5, v = (H[3] * X + H[4] * Y + H[5]) / z - 0.5;
+    u = Math.min(Math.max(u, 0), iw - 1.001); v = Math.min(Math.max(v, 0), ih - 1.001);
+    const x0 = u | 0, y0 = v | 0, fx = u - x0, fy = v - y0, i00 = (y0 * iw + x0) * 4, i10 = i00 + 4, i01 = i00 + iw * 4, i11 = i01 + 4, o = (y * W + x) * 4;
+    for (let c = 0; c < 3; c++) D[o + c] = (S[i00 + c] * (1 - fx) + S[i10 + c] * fx) * (1 - fy) + (S[i01 + c] * (1 - fx) + S[i11 + c] * fx) * fy;
+    D[o + 3] = 255;
+  }
+  ox.putImageData(O, 0, 0); return out;
+}
+// Editor: 4 Ecken auf dem Foto verschieben (relativ ziehen, damit der Finger den Punkt nicht verdeckt; Lupe zeigt die Stelle)
+async function editQuad(el, pid) {
+  const u = await photoURL(pid); if (!u) return;
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = u; });
+  const q = (el.quads && el.quads[pid] ? el.quads[pid] : [{ x: .08, y: .08 }, { x: .92, y: .08 }, { x: .92, y: .92 }, { x: .08, y: .92 }]).map(p => ({ ...p }));
+  const cv = h('canvas'), wrap = h('div', { class: 'quad-ed' }, cv);
+  const body = h('div', {}, h('p', { class: 'muted', style: 'margin:0 0 10px;font-size:13px' },
+    'Zieh die 4 Punkte auf die Ecken der Wand im Foto (wo Wand auf Decke, Boden und Nachbarwände trifft). Die Lupe zeigt die Stelle genau.'), wrap);
+  const pr = modal({ title: '📐 Wand gerade ziehen', wide: true, body,
+    actions: [{ label: 'Ganzes Foto nehmen', value: 'reset' }, { label: 'Abbrechen', value: null }, { label: 'Übernehmen', value: 'ok', primary: true }] });
+  const names = ['links oben', 'rechts oben', 'rechts unten', 'links unten'];
+  let drag = null, dpr = Math.min(devicePixelRatio || 1, 2), cw = 0, chh = 0;
+  const size = () => {
+    const bw = wrap.clientWidth || 600, maxH = innerHeight * 0.58;
+    let w = bw, hgt = w * img.naturalHeight / img.naturalWidth; if (hgt > maxH) { hgt = maxH; w = hgt * img.naturalWidth / img.naturalHeight; }
+    cw = w; chh = hgt; cv.style.width = w + 'px'; cv.style.height = hgt + 'px'; cv.style.margin = '0 auto';
+    cv.width = Math.round(w * dpr); cv.height = Math.round(hgt * dpr); draw();
+  };
+  const draw = () => {
+    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, cw, chh);
+    c.drawImage(img, 0, 0, cw, chh);
+    const P = q.map(p => ({ x: p.x * cw, y: p.y * chh }));
+    // außerhalb abdunkeln
+    c.save(); c.beginPath(); c.rect(0, 0, cw, chh); c.moveTo(P[0].x, P[0].y); for (const p of [P[3], P[2], P[1]]) c.lineTo(p.x, p.y); c.closePath();
+    c.fillStyle = 'rgba(0,0,0,.45)'; c.fill('evenodd'); c.restore();
+    c.beginPath(); P.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.closePath();
+    c.strokeStyle = '#4f8cff'; c.lineWidth = 2; c.stroke();
+    P.forEach((p, i) => { c.beginPath(); c.arc(p.x, p.y, drag && drag.i === i ? 11 : 9, 0, 7); c.fillStyle = 'rgba(79,140,255,.35)'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = '#fff'; c.stroke();
+      c.beginPath(); c.arc(p.x, p.y, 2, 0, 7); c.fillStyle = '#fff'; c.fill(); });
+    if (drag) {   // Lupe in der gegenüberliegenden oberen Ecke
+      const p = P[drag.i], R = Math.min(64, cw / 5), Z = 3, lx = p.x < cw / 2 ? cw - R - 8 : R + 8, ly = R + 8;
+      c.save(); c.beginPath(); c.arc(lx, ly, R, 0, 7); c.clip();
+      c.fillStyle = '#111'; c.fillRect(lx - R, ly - R, 2 * R, 2 * R);
+      c.drawImage(img, (p.x / cw) * img.naturalWidth - R / Z * img.naturalWidth / cw, (p.y / chh) * img.naturalHeight - R / Z * img.naturalHeight / chh,
+        2 * R / Z * img.naturalWidth / cw, 2 * R / Z * img.naturalHeight / chh, lx - R, ly - R, 2 * R, 2 * R);
+      c.strokeStyle = '#4f8cff'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(lx - R, ly); c.lineTo(lx + R, ly); c.moveTo(lx, ly - R); c.lineTo(lx, ly + R); c.stroke();
+      c.restore(); c.beginPath(); c.arc(lx, ly, R, 0, 7); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke();
+      c.font = '600 12px system-ui'; c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(names[drag.i], lx, ly + R + 15);
+    }
+  };
+  const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  cv.addEventListener('pointerdown', e => {
+    const m = pos(e); let best = -1, bd = 1e9;
+    q.forEach((p, i) => { const d = Math.hypot(p.x * cw - m.x, p.y * chh - m.y); if (d < bd) { bd = d; best = i; } });
+    if (bd > 60) return;
+    e.preventDefault(); cv.setPointerCapture(e.pointerId);
+    drag = { i: best, sx: m.x, sy: m.y, px: q[best].x, py: q[best].y }; draw();
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!drag) return; const m = pos(e);
+    q[drag.i].x = clamp(drag.px + (m.x - drag.sx) / cw, 0, 1); q[drag.i].y = clamp(drag.py + (m.y - drag.sy) / chh, 0, 1); draw();
+  });
+  const end = () => { if (drag) { drag = null; draw(); } };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  requestAnimationFrame(size);
+  const r = await pr;
+  if (r === 'reset') { if (el.quads) { delete el.quads[pid]; if (!Object.keys(el.quads).length) delete el.quads; } dirty3d = true; commit(); renderPanel(); toast('Foto wieder ganz auf der Wand.'); return; }
+  if (r !== 'ok') return;
+  el.quads = el.quads || {}; el.quads[pid] = q.map(p => ({ x: +p.x.toFixed(4), y: +p.y.toFixed(4) }));
+  dirty3d = true; commit(); renderPanel(); toast('Foto ist gerade gezogen und liegt auf der Wand.');
+}
+function wallPhotoPiece(wg, sd, pid, q, L, fullH, t, x0, x1, y0, y1) {
   x0 = Math.max(x0, 0); x1 = Math.min(x1, L); y0 = Math.max(y0, 0); y1 = Math.min(y1, fullH);
   if (x1 - x0 < 1e-4 || y1 - y0 < 1e-4) return;
   const front = sd === 'n', z = front ? t / 2 + 0.003 : -(t / 2 + 0.003);
@@ -2615,7 +2726,7 @@ function wallPhotoPiece(wg, sd, pid, L, fullH, t, x0, x1, y0, y1) {
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(front ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]);
   g.computeVertexNormals();
-  const me = new THREE.Mesh(g, wallPhotoMat(pid)); me.receiveShadow = true; wg.add(me);
+  const me = new THREE.Mesh(g, wallPhotoMat(pid, q)); me.receiveShadow = true; wg.add(me);
 }
 // Name einer Wandseite für die Auswahl: Raum auf dieser Seite, sonst „außen“
 function wallSideName(f, w, sd) {
