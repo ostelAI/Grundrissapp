@@ -87,3 +87,9 @@ Wände darauf nach. Daten: `floor.underlay = { photo, x, y, w, h, opacity, show 
 Wer im Bauablaufplan/Haushaltsbuch angemeldet ist (gleiche Domain, gleiche Sitzung), dessen Projekte gleichen sich
 zwischen Geräten ab: Tabellen `bau_grundriss` und `bau_grundriss_bilder` (SQL: Nachtrag 1.0.9 in `schema.sql` des
 Bauablaufplans). Ohne Anmeldung bleibt alles auf dem Gerät. Code: Abschnitt „Abgleich über Supabase“ (`Sync`).
+
+## Wandfotos in 3D
+
+Ein Foto an einer Wand antippen → „In 3D auf …“ (eine Wandseite wählen). Gespeichert als `wall.views = { n, m }`
+(Foto-ID je Seite, `n` = Seite in Normalenrichtung). Das Foto wird über die ganze Wandfläche gespannt;
+Türen und Fenster bleiben frei. Sichtbar in 3D und im Rundgang.

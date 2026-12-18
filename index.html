@@ -155,6 +155,10 @@ textarea{width:100%;min-height:72px;resize:vertical}
 .stat span{font-size:11px;color:var(--muted)}
 .photos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;cursor:pointer;background:var(--chip)}
+.photos .pv{position:relative}
+.photos .pv img{display:block}
+.photos .pv.v3d img{outline:3px solid var(--accent);outline-offset:-3px}
+.photos .pv b{position:absolute;left:5px;bottom:5px;background:var(--accent);color:#fff;font-size:10.5px;padding:1px 6px;border-radius:99px;pointer-events:none}
 .photos button{aspect-ratio:1;justify-content:center;flex-direction:column;font-size:11px;border:1.5px dashed var(--line);background:transparent;color:var(--muted)}
 .search{width:100%;margin-bottom:8px}
 
@@ -379,8 +383,9 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.4';
+const APP_VERSION = '1.2.5';
 const CHANGELOG = [
+  { v: '1.2.5', items: ['Wandfotos in 3D: Foto an einer Wand antippen → „In 3D auf Seite …“, dann zeigt die 3D-Ansicht und der Rundgang die Wand so, wie sie gerade aussieht'] },
   { v: '1.2.4', items: ['Abgleich zwischen Geräten: Wer im Bauablaufplan angemeldet ist, hat seine Grundrisse (mit Planvorlagen und Fotos) auf Handy und Rechner gleich'] },
   { v: '1.2.3', items: ['Planvorlage: echten Grundriss als Foto oder PDF unter den Plan legen, Maßstab setzen und nachzeichnen (Seitenleiste → Stockwerk → Planvorlage)'] },
   { v: '1.2.2', items: ['Läuft auch eingebettet im Bauablaufplan (Reiter „Grundriss“): Räume zeigen farbig den Fortschritt ihrer Aufgaben'] },
@@ -1836,9 +1841,11 @@ function photosSection(el) {
   const grid = h('div', { class: 'photos' });
   for (const id of el.photos) {
     const img = h('img', { alt: 'Foto', loading: 'lazy' });
-    photoURL(id).then(u => { if (u) img.src = u; else img.remove(); });
+    photoURL(id).then(u => { if (u) img.src = u; else cell.remove(); });
     img.onclick = () => viewPhoto(el, id);
-    grid.append(img);
+    const sides = el.views ? Object.keys(el.views).filter(k => el.views[k] === id) : [];
+    const cell = h('div', { class: 'pv' + (sides.length ? ' v3d' : '') }, img, sides.length ? h('b', {}, '3D') : null);
+    grid.append(cell);
   }
   const add = h('button', { title: 'Foto hinzufügen', onclick: () => pickPhotos(el) }); add.innerHTML = svg('camera') + 'Foto';
   grid.append(add);
@@ -1867,10 +1874,24 @@ function pickPhotos(el) {
   inp.click();
 }
 async function viewPhoto(el, id) {
-  const u = await photoURL(id);
-  const r = await modal({ wide: true, body: h('img', { class: 'full', src: u, alt: 'Foto' }),
-    actions: [{ label: 'Foto löschen', value: 'del', danger: true }, { label: 'Herunterladen', value: 'dl' }, { label: 'Schließen', primary: true }] });
-  if (r === 'del') { el.photos = el.photos.filter(x => x !== id); Store.del('photos', id); photoCache.delete(id); commit(); renderPanel(); }
+  const u = await photoURL(id), f = F(), isWall = f.walls.includes(el);
+  const acts = [];
+  if (isWall) for (const sd of ['n', 'm']) {   // Wandansicht in 3D: Foto auf eine Seite der Wand legen
+    const on = el.views && el.views[sd] === id;
+    acts.push({ label: (on ? '✓ In 3D auf ' : '🧱 In 3D auf ') + wallSideName(f, el, sd), value: 'side:' + sd, primary: on });
+  }
+  const r = await modal({ wide: true, body: h('div', {}, h('img', { class: 'full', src: u, alt: 'Foto' }),
+      isWall ? h('p', { class: 'muted', style: 'font-size:12.5px;margin:8px 0 0' }, 'Tipp: Foto möglichst gerade von vorne und mit der ganzen Wand machen. Dann sieht es in 3D und im Rundgang am besten aus.') : null),
+    actions: [...acts, { label: 'Foto löschen', value: 'del', danger: true }, { label: 'Herunterladen', value: 'dl' }, { label: 'Schließen', value: null }] });
+  if (r && String(r).startsWith('side:')) {
+    const sd = r.slice(5); el.views = el.views || {};
+    if (el.views[sd] === id) delete el.views[sd]; else el.views[sd] = id;
+    if (!Object.keys(el.views).length) delete el.views;
+    dirty3d = true; commit(); renderPanel();
+    toast(el.views && el.views[sd] === id ? 'Foto liegt jetzt in 3D auf dieser Wandseite.' : 'Wandansicht entfernt.');
+    return;
+  }
+  if (r === 'del') { el.photos = el.photos.filter(x => x !== id); if (el.views) { for (const k in el.views) if (el.views[k] === id) delete el.views[k]; if (!Object.keys(el.views).length) delete el.views; } dirty3d = true; Store.del('photos', id); photoCache.delete(id); commit(); renderPanel(); }
   if (r === 'dl') { const a = h('a', { href: u, download: 'foto.jpg' }); document.body.append(a); a.click(); a.remove(); }
 }
 
@@ -2498,7 +2519,12 @@ function build3D() {
       const wg = new THREE.Group(); wg.position.set(A.x, 0, A.y); wg.rotation.y = -Math.atan2(u.y, u.x);
       wg.userData.ref = refOf('wall', w.id, f.id);
       const wm = mat(t >= 0.3 ? '#efe9df' : '#f5f2ec');
-      const piece = (x0, x1, y0, y1) => { if (x1 - x0 < 1e-4 || y1 - y0 < 1e-4) return; const m = box(x1 - x0, y1 - y0, t, wm); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0); wg.add(m); };
+      const views = w.views ? Object.entries(w.views).filter(([, id]) => id) : [], fullH = wallHeight(f, w);
+      const piece = (x0, x1, y0, y1) => {
+        if (x1 - x0 < 1e-4 || y1 - y0 < 1e-4) return;
+        const m = box(x1 - x0, y1 - y0, t, wm); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0); wg.add(m);
+        for (const [sd, pid] of views) wallPhotoPiece(wg, sd, pid, L, fullH, t, x0, x1, y0, y1);   // Wandfoto auf diesem Stück
+      };
       const ops = f.openings.filter(o => o.wallId === w.id).sort((a, b) => a.offset - b.offset);
       let x = -ea;
       for (const o of ops) {
@@ -2563,6 +2589,42 @@ function build3D() {
   }
   highlight3D();
 }
+/* ---------- Wandfotos in 3D ----------
+   w.views = { n: Foto-ID, m: Foto-ID }: Foto liegt auf der Wandseite in Normalenrichtung n (= lokal +z) bzw. gegenüber.
+   Das Foto wird über die ganze Wand gespannt (0…Länge, Boden…Wandhöhe); Türen/Fenster bleiben frei,
+   weil jedes Wandstück sein eigenes Bildstück bekommt. */
+const wallTex = new Map();
+function wallPhotoMat(pid) {
+  if (wallTex.has(pid)) return wallTex.get(pid);
+  const tex = new THREE.Texture(); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, color: '#ffffff' });
+  wallTex.set(pid, m);
+  photoURL(pid).then(u => { if (!u) return; const img = new Image(); img.onload = () => { tex.image = img; tex.needsUpdate = true; }; img.src = u; });
+  return m;
+}
+function wallPhotoPiece(wg, sd, pid, L, fullH, t, x0, x1, y0, y1) {
+  x0 = Math.max(x0, 0); x1 = Math.min(x1, L); y0 = Math.max(y0, 0); y1 = Math.min(y1, fullH);
+  if (x1 - x0 < 1e-4 || y1 - y0 < 1e-4) return;
+  const front = sd === 'n', z = front ? t / 2 + 0.003 : -(t / 2 + 0.003);
+  // Von der Rückseite aus gesehen läuft die Wand andersherum → Bild spiegeln, damit links links bleibt
+  const U = x => front ? x / L : 1 - x / L, V = y => y / fullH;
+  const pos = [x0, y0, z, x1, y0, z, x1, y1, z, x0, y1, z];
+  const uv = [U(x0), V(y0), U(x1), V(y0), U(x1), V(y1), U(x0), V(y1)];
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(front ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]);
+  g.computeVertexNormals();
+  const me = new THREE.Mesh(g, wallPhotoMat(pid)); me.receiveShadow = true; wg.add(me);
+}
+// Name einer Wandseite für die Auswahl: Raum auf dieser Seite, sonst „außen“
+function wallSideName(f, w, sd) {
+  const { A, L, u, n } = wallFrame(f, w), k = (sd === 'n' ? 1 : -1) * (w.thickness / 2 + 0.25);
+  const p = { x: A.x + u.x * L / 2 + n.x * k, y: A.y + u.y * L / 2 + n.y * k };
+  const r = f.rooms.filter(r => r.points.length > 2 && pointInPoly(p, r.points)).sort((a, b) => Math.abs(polyArea(a.points)) - Math.abs(polyArea(b.points)))[0];
+  return r ? `„${r.name || 'Raum'}“` : (sd === 'n' ? 'Seite A (außen)' : 'Seite B (außen)');
+}
+
 function highlight3D() {
   if (!selection) return;
   const key = selection.kind + ':' + selection.id;
