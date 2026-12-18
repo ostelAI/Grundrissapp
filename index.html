@@ -403,8 +403,9 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.14';
+const APP_VERSION = '1.2.15';
 const CHANGELOG = [
+  { v: '1.2.15', items: ['Ablauf wie in SolidWorks: Wand → „Außenwände (Rechteck)“ aufziehen, Außenmaß antippen, Innenwände einziehen – Räume entstehen automatisch', 'Wand ziehen = parallel verschieben (ganze Wandflucht); Ecke ziehen = beide Wandfluchten rücken parallel, nichts wird schräg', 'Raumecke ziehen: Nachbarkanten bleiben waagrecht/senkrecht'] },
   { v: '1.2.14', items: ['Raumformen wie in SolidWorks: Form wählen, mit zwei Punkten aufziehen (Kreis: Mitte und Rand), dann Maß antippen und genauen Wert eingeben', 'Fang einstellbar (🧲 am Plan): Ecken & Wände, Raster mit Rasterweite, Ortho 90°'] },
   { v: '1.2.13', items: ['Raum-Werkzeug: Form wählen (Rechteck, Quadrat, Dreieck, Kreis) mit Maßen – Seite A/B, Schenkel A/B bzw. Durchmesser; Maße später in den Details änderbar'] },
   { v: '1.2.12', items: ['Frei gezeichnete Räume ziehen mit, wenn Wände verschoben oder per Maß geändert werden', 'Raumecken rasten beim Ziehen und Zeichnen an Wandecken und Wandflächen ein', 'Außenmaß steht nicht mehr doppelt, wenn eine Seite keine Fenster/Türen hat', 'Wände wie in der Bauzeichnung: kräftige Kontur mit Schraffur'] },
@@ -590,11 +591,11 @@ function newFloor(name, elevation = 0, height = 2.6) {
 }
 function newProject(name = 'Mein Haus') {
   return { id: uid(), name, version: 1, created: Date.now(), floors: [newFloor('Erdgeschoss')], links: [],
-    settings: { grid: 0.05, wallThickness: 0.24, showDims: false, showGhost: true, ortho: true, snapObj: true, snapGrid: true, dimRoom: true, dimOuter: true, dimThick: false, dimV2: true, dimV3: true, fromOrigin: true } };
+    settings: { grid: 0.05, wallThickness: 0.24, showDims: false, showGhost: true, ortho: true, snapObj: true, snapGrid: true, autoRooms: true, dimRoom: true, dimOuter: true, dimThick: false, dimV2: true, dimV3: true, fromOrigin: true } };
 }
 function normalize(p) {
   p.id = p.id || uid();
-  p.settings = Object.assign({ grid: 0.05, wallThickness: 0.24, showDims: true, showGhost: true, ortho: true, snapObj: true, snapGrid: true, dimRoom: true, dimOuter: true, dimThick: true }, p.settings || {});
+  p.settings = Object.assign({ grid: 0.05, wallThickness: 0.24, showDims: true, showGhost: true, ortho: true, snapObj: true, snapGrid: true, autoRooms: true, dimRoom: true, dimOuter: true, dimThick: true }, p.settings || {});
   // 1.2.7: Bauzeichnungs-Bemaßung ersetzt standardmäßig die Wandmitte-Maße
   if (!p.settings.dimV2) { p.settings.showDims = false; p.settings.dimV2 = true; }
   if (!p.settings.dimV3) { p.settings.dimThick = false; p.settings.dimV3 = true; }   // 1.2.10: Wandstärken nur an der ausgewählten Wand
@@ -616,7 +617,7 @@ let tool = 'select';
 let libKey = 'sofa';
 let draft = null;
 // Raum-Werkzeug: Form und Maße (A, B in m; beim Kreis ist A der Durchmesser)
-let roomShape = 'free';
+let roomShape = 'free', wallShape = 'line';
 const ROOM_SHAPES = [['free', '✎ Frei'], ['rect', '▭ Rechteck'], ['square', '◻ Quadrat'], ['tri', '◺ Dreieck'], ['circle', '◯ Kreis']];
 const SHAPE_NAMES = { rect: 'Rechteck', square: 'Quadrat', tri: 'Dreieck (rechtwinklig)', circle: 'Kreis' };
 /* Form eines Raums wie eine SolidWorks-Skizze: shape = { type, o, a, b }
@@ -709,7 +710,7 @@ function undo() { if (!undoStack.length) return; redoStack.push(lastState); rest
 function redo() { if (!redoStack.length) return; undoStack.push(lastState); restore(redoStack.pop()); updateUndoBtns(); }
 function updateUndoBtns() { $('#undoBtn').disabled = !undoStack.length; $('#redoBtn').disabled = !redoStack.length; }
 function changed(rerender = true) {
-  refreshRooms(F()); commit(); requestDraw(); dirty3d = true; if (rerender) renderPanel();
+  autoRooms(F()); refreshRooms(F()); commit(); requestDraw(); dirty3d = true; if (rerender) renderPanel();
   bauSendRooms();
 }
 
@@ -944,6 +945,47 @@ function refreshRooms(f) {
     const ok = ids.length >= 3 && ids.every(id => N(f, id)) && ids.every((id, i) => wallBetween(f, id, ids[(i + 1) % ids.length]));
     if (!ok) { r.auto = null; continue; }
     r.points = roomPolyFromNodes(f, ids);
+  }
+}
+// Punkt sicher im Inneren eines Polygons (Schwerpunkt, sonst Mitte der ersten Innenstrecke einer waagrechten Linie)
+function interiorPoint(pts) {
+  const c = centroid(pts); if (pointInPoly(c, pts)) return c;
+  const ys = pts.map(p => p.y), y = (Math.min(...ys) + Math.max(...ys)) / 2 + 1e-4, xs = [];
+  pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length]; if ((a.y > y) !== (b.y > y)) xs.push(a.x + (y - a.y) * (b.x - a.x) / (b.y - a.y)); });
+  xs.sort((p, q) => p - q); return xs.length >= 2 ? { x: (xs[0] + xs[1]) / 2, y } : c;
+}
+/* Jede von Wänden umschlossene Fläche wird ein Raum. Bestehende Räume behalten Name, Farbe usw.:
+   - gleiche Knotenfolge → bleibt
+   - Raum wurde durch eine neue Wand geteilt / Wand entfernt → der Raum wandert zu der Fläche, in der seine Mitte liegt
+   - Flächen ohne Raum bekommen einen neuen Raum (außer dort liegt schon ein frei gezeichneter Raum) */
+function autoRooms(f) {
+  if (project.settings.autoRooms === false || f.walls.length < 3) return;
+  const faces = [];
+  for (const face of findFaces(f)) {
+    const ids = cleanCycle(face); if (ids.length < 3) continue;
+    const pts = ids.map(id => N(f, id)); if (pts.some(p => !p)) continue;
+    faces.push({ ids, pts, A: polyArea(pts), key: [...ids].sort().join('|') });
+  }
+  if (!faces.length) return;
+  const outer = faces.reduce((m, x) => Math.abs(x.A) > Math.abs(m.A) ? x : m), sOut = Math.sign(outer.A);
+  const inner = faces.filter(x => Math.sign(x.A) !== sOut && Math.abs(x.A) > 0.3);
+  const taken = new Set();
+  const autos = f.rooms.filter(r => r.auto);
+  for (const r of autos) {   // 1. unverändert
+    const k = [...r.auto.nodes].sort().join('|'), fc = inner.find(x => x.key === k && !taken.has(x));
+    if (fc) { taken.add(fc); r._ok = true; }
+  }
+  for (const r of autos) {   // 2. geteilt/verändert → Fläche unter der alten Raummitte
+    if (r._ok) { delete r._ok; continue; }
+    const c = r.points && r.points.length > 2 ? interiorPoint(r.points) : null;
+    const fc = c && inner.filter(x => !taken.has(x) && pointInPoly(c, x.pts)).sort((a, b) => Math.abs(a.A) - Math.abs(b.A))[0];
+    if (fc) { taken.add(fc); r.auto.nodes = fc.ids; } else r.auto = null;
+  }
+  for (const fc of inner) {   // 3. neue Flächen
+    if (taken.has(fc)) continue;
+    const c = interiorPoint(fc.pts);
+    if (f.rooms.some(r => !r.auto && r.points.length > 2 && pointInPoly(c, r.points))) continue;
+    addRoomFromNodes(f, fc.ids);
   }
 }
 function addRoomFromNodes(f, ids) {
@@ -1442,6 +1484,40 @@ function applyRoomAnchors(f, anchors) {
     r.points[i] = { x: r3(q.x), y: r3(q.y) };
   }
 }
+/* Knoten verschieben (Map id → {x,y}); Öffnungen in Wänden, deren Enden unterschiedlich wandern, behalten ihre Lage im Raum */
+function shiftNodes(f, mv) {
+  const anchors = roomAnchors(f), keep = [];
+  for (const o of f.openings) {
+    const w = f.walls.find(x => x.id === o.wallId); if (!w) continue;
+    const da = mv.get(w.a), db = mv.get(w.b);
+    if (!da && !db) continue;
+    if (da && db && Math.abs(da.x - db.x) < 1e-9 && Math.abs(da.y - db.y) < 1e-9) continue;
+    const { A, u } = wallFrame(f, w); keep.push([o, w, { x: A.x + u.x * o.offset, y: A.y + u.y * o.offset }]);
+  }
+  for (const [id, d] of mv) { const n = N(f, id); if (n) { n.x = r3(n.x + d.x); n.y = r3(n.y + d.y); } }
+  for (const [o, w, c] of keep) { const { A, u } = wallFrame(f, w); o.offset = r3((c.x - A.x) * u.x + (c.y - A.y) * u.y); }
+  clampOpenings(f); applyRoomAnchors(f, anchors);
+}
+/* Ecke ziehen wie in SolidWorks: die Wandfluchten durch die Ecke rücken parallel, die Ecke landet auf dem Zielpunkt.
+   Gibt false zurück, wenn die Ecke nur eine Richtung hat (freies Wandende) → normal ziehen. */
+function moveCornerParallel(f, nid, target) {
+  const nd = N(f, nid), ws = f.walls.filter(w => w.a === nid || w.b === nid);
+  const lines = [];
+  for (const w of ws) {
+    const { u } = wallFrame(f, w);
+    if (lines.some(l => Math.abs(l.u.x * u.y - l.u.y * u.x) < 0.05)) continue;
+    lines.push({ w, u, n: { x: -u.y, y: u.x } });
+  }
+  if (lines.length < 2) return false;
+  const dv = { x: target.x - nd.x, y: target.y - nd.y }, mv = new Map();
+  for (const l of lines.slice(0, 2)) {
+    const c = dv.x * l.n.x + dv.y * l.n.y, d = { x: l.n.x * c, y: l.n.y * c };
+    for (const id of wallLineNodes(f, l.w).nodes) if (id !== nid) {
+      const o = mv.get(id); mv.set(id, o ? { x: o.x + d.x, y: o.y + d.y } : d);
+    }
+  }
+  mv.set(nid, dv); shiftNodes(f, mv); return true;
+}
 function moveWallLine(f, w0, d) {   // d = Verschiebung {x,y} in m
   const anchors = roomAnchors(f);
   const { nodes, walls } = wallLineNodes(f, w0);
@@ -1701,7 +1777,21 @@ function showHud(text) {
 }
 function drawToolPreview(f, deg) {
   let hud = '';
-  if (tool === 'wall') {
+  if (tool === 'wall' && wallShape === 'rect') {
+    const s = snapMeasure(f, mouseW);
+    if (draft && draft.p0) {
+      const t = project.settings.wallThickness, a = draft.p0, x0 = Math.min(a.x, s.x), x1 = Math.max(a.x, s.x), y0 = Math.min(a.y, s.y), y1 = Math.max(a.y, s.y);
+      const out = [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
+      ctx.beginPath(); out.forEach((q, i) => { const z = w2s(q); i ? ctx.lineTo(z.x, z.y) : ctx.moveTo(z.x, z.y); }); ctx.closePath();
+      if (x1 - x0 > 2 * t && y1 - y0 > 2 * t) { const inn = [{ x: x0 + t, y: y0 + t }, { x: x1 - t, y: y0 + t }, { x: x1 - t, y: y1 - t }, { x: x0 + t, y: y1 - t }];
+        inn.reverse().forEach((q, i) => { const z = w2s(q); i ? ctx.lineTo(z.x, z.y) : ctx.moveTo(z.x, z.y); }); ctx.closePath(); }
+      ctx.fillStyle = 'rgba(58,64,76,.45)'; ctx.fill('evenodd'); ctx.strokeStyle = C.sel; ctx.lineWidth = 1.5; ctx.stroke();
+      dimLine(out[0], out[1], -22, fmt(x1 - x0), { color: C.sel }); dimLine(out[3], out[0], -22, fmt(y1 - y0), { color: C.sel });
+      const q0 = w2s(a); ctx.beginPath(); ctx.arc(q0.x, q0.y, 5, 0, Math.PI * 2); ctx.fillStyle = C.sel; ctx.fill();
+      if (!isTouch()) hud = 'Klick: gegenüberliegende Außenecke';
+    } else if (!isTouch()) hud = 'Klick: erste Außenecke';
+    drawSnapMark(s);
+  } else if (tool === 'wall') {
     const s = wallSnap(f);
     if (draft && draft.start) {
       const a = w2s(draft.start), b = w2s(s), th = project.settings.wallThickness * view.s;
@@ -2032,11 +2122,23 @@ function toolDown(p, e) {
     selection = { kind: hh.kind === 'roomVertex' ? 'room' : hh.kind === 'dimEnd' ? 'dim' : hh.kind, id: hh.id };
     ptr.mode = 'drag'; ptr.hit = hh;
     if (hh.kind === 'node') ptr.orig = { ...N(f, hh.id) };
+    if (hh.kind === 'roomVertex') { const r = findEl('room', hh.id, f); ptr.orig = { pts: r.points.map(q => ({ ...q })) }; }
     if (hh.kind === 'wall') { const w = findEl('wall', hh.id, f); ptr.orig = { a: { ...N(f, w.a) }, b: { ...N(f, w.b) } }; }
     if (hh.kind === 'item') { const it = findEl('item', hh.id, f); ptr.orig = { x: it.x, y: it.y }; }
     if (hh.kind === 'dim') { const d = findEl('dim', hh.id, f); ptr.orig = { off: d.off || 0, grab: dimOffsetAt(d, p) - (d.off || 0) }; }
     if (hh.kind === 'opening') { const o = findEl('opening', hh.id, f), fr = openingFrame(f, o); ptr.grab = (p.x - fr.c.x) * fr.u.x + (p.y - fr.c.y) * fr.u.y; }
     renderPanel(); dirty3d = true;
+  } else if (tool === 'wall' && wallShape === 'rect') {
+    const s = snapMeasure(f, p);
+    if (!draft || !draft.p0) { draft = { p0: s }; renderToolOpts(); requestDraw(); return; }
+    const t = project.settings.wallThickness, x0 = Math.min(draft.p0.x, s.x), x1 = Math.max(draft.p0.x, s.x), y0 = Math.min(draft.p0.y, s.y), y1 = Math.max(draft.p0.y, s.y);
+    if (x1 - x0 < 2 * t + 0.3 || y1 - y0 < 2 * t + 0.3) { toast('Zu klein – zweite Ecke weiter weg setzen.'); return; }
+    // die beiden Klicks sind die Außenecken; die Wandachse liegt eine halbe Wandstärke weiter innen
+    const h2 = t / 2, c = [{ x: x0 + h2, y: y0 + h2 }, { x: x1 - h2, y: y0 + h2 }, { x: x1 - h2, y: y1 - h2 }, { x: x0 + h2, y: y1 - h2 }].map(q => ({ x: r3(q.x), y: r3(q.y) }));
+    const ids = c.map(q => resolveSnap(f, snapToGeometry(f, q, 0.003)));
+    for (let i = 0; i < 4; i++) addWall(f, ids[i], ids[(i + 1) % 4], t);
+    project.settings.dimOuter = true; draft = null; wallShape = 'line'; setTool('select'); changed(); zoomFit();
+    toast('Außenwände stehen. Außenmaß antippen und genauen Wert eingeben – danach Innenwände mit „Wand“ einziehen.');
   } else if (tool === 'wall') {
     const s = wallSnap(f);
     if (!draft || !draft.start) { draft = { start: s }; renderToolOpts(); return; }
@@ -2126,11 +2228,17 @@ function applyDrag(p) {
   const f = F(), hh = ptr.hit, g = v => gridRound(v);
   if ((hh.kind === 'node' || hh.kind === 'wall') && !ptr.anchors) ptr.anchors = roomAnchors(f);   // freie Räume ziehen mit
   if (hh.kind === 'node') {
-    const n = N(f, hh.id), s = snapWorld(f, p, { exclude: new Set([n.id]) }); n.x = r3(s.x); n.y = r3(s.y); ptr.snap = s;
+    const n = N(f, hh.id);
+    // Ecke mit zwei Wandrichtungen: Wandfluchten rücken parallel (nichts wird schräg)
+    const t = { x: r3(ptr.orig.x + g(p.x - ptr.start.x)), y: r3(ptr.orig.y + g(p.y - ptr.start.y)) };
+    if (ptr.parallel !== false && moveCornerParallel(f, n.id, t)) { ptr.parallel = true; ptr.snap = null; }
+    else { ptr.parallel = false; const s = snapWorld(f, p, { exclude: new Set([n.id]) }); n.x = r3(s.x); n.y = r3(s.y); ptr.snap = s; }
   } else if (hh.kind === 'wall') {
-    const w = findEl('wall', hh.id, f), dx = g(p.x - ptr.start.x), dy = g(p.y - ptr.start.y);
-    Object.assign(N(f, w.a), { x: r3(ptr.orig.a.x + dx), y: r3(ptr.orig.a.y + dy) });
-    Object.assign(N(f, w.b), { x: r3(ptr.orig.b.x + dx), y: r3(ptr.orig.b.y + dy) });
+    // Wand zieht immer parallel: nur der Anteil quer zur Wand zählt, die ganze Wandflucht rückt mit
+    const w = findEl('wall', hh.id, f), L = dist(ptr.orig.a, ptr.orig.b) || 1;
+    const nx = -(ptr.orig.b.y - ptr.orig.a.y) / L, ny = (ptr.orig.b.x - ptr.orig.a.x) / L;
+    const off = g((p.x - ptr.start.x) * nx + (p.y - ptr.start.y) * ny), dd = off - (ptr.applied || 0);
+    if (Math.abs(dd) > 1e-6) { moveWallLine(f, w, { x: nx * dd, y: ny * dd }); ptr.applied = off; }
   } else if (hh.kind === 'item') {
     const it = findEl('item', hh.id, f); it.x = r3(ptr.orig.x + g(p.x - ptr.start.x)); it.y = r3(ptr.orig.y + g(p.y - ptr.start.y));
   } else if (hh.kind === 'dim') {
@@ -2142,7 +2250,24 @@ function applyDrag(p) {
     const al = (p.x - fr.A.x) * fr.u.x + (p.y - fr.A.y) * fr.u.y - ptr.grab;
     o.offset = r3(clamp(gridRound(al), o.width / 2, fr.L - o.width / 2));
   } else if (hh.kind === 'roomVertex') {
-    const r = findEl('room', hh.id, f), s = snapMeasure(f, p, r.points[hh.index]); r.points[hh.index] = { x: r3(s.x), y: r3(s.y) }; ptr.snap = s; delete r.shape;
+    const r = findEl('room', hh.id, f), s = snapMeasure(f, p, r.points[hh.index]), O = ptr.orig.pts, i = hh.index, n = O.length;
+    const pts = O.map(q => ({ ...q })); pts[i] = { x: r3(s.x), y: r3(s.y) }; ptr.snap = s;
+    if (r.shape && r.shape.type === 'circle') {   // Kreis: Ecke ziehen = Durchmesser ändern
+      const sh = shapeOf(r); sh.a = r3(2 * dist(sh.o, pts[i])); r.points = shapePts(sh);
+    } else {
+      if (project.settings.ortho !== false) for (const j of [(i - 1 + n) % n, (i + 1) % n]) {   // Nachbarkanten bleiben waagrecht/senkrecht
+        if (Math.abs(O[j].y - O[i].y) < 1e-6) pts[j].y = pts[i].y; else if (Math.abs(O[j].x - O[i].x) < 1e-6) pts[j].x = pts[i].x;
+      }
+      r.points = pts;
+      if (r.shape) {   // Form bleibt Form: Maße aus den neuen Punkten
+        const sh = shapeOf(r), q = r.points; sh.o = { ...q[0] }; sh.a = r3(q[1].x - q[0].x);
+        sh.b = r3((sh.type === 'tri' ? q[2].y : q[3].y) - q[0].y);
+        if (sh.type === 'square' && Math.abs(Math.abs(sh.a) - Math.abs(sh.b)) > 0.001) sh.type = 'rect';
+        const ok = sh.type === 'tri' ? Math.abs(q[1].y - q[0].y) < 1e-6 && Math.abs(q[2].x - q[0].x) < 1e-6
+          : Math.abs(q[1].y - q[0].y) < 1e-6 && Math.abs(q[2].x - q[1].x) < 1e-6 && Math.abs(q[3].y - q[2].y) < 1e-6 && Math.abs(q[3].x - q[0].x) < 1e-6;
+        if (!ok) delete r.shape;
+      }
+    }
   }
   if (ptr.anchors) applyRoomAnchors(f, ptr.anchors);
   clampOpenings(f); refreshRooms(f); dirty3d = true;
@@ -2150,7 +2275,7 @@ function applyDrag(p) {
 function finishDrag(m) {
   if (!m.moved) return;
   const f = F();
-  if (m.hit.kind === 'node' && m.snap) {
+  if (m.hit.kind === 'node' && m.snap && !m.parallel) {
     if (m.snap.nodeId && m.snap.nodeId !== m.hit.id) { mergeNode(f, m.hit.id, m.snap.nodeId); selection = { kind: 'node', id: m.snap.nodeId }; }
     else if (m.snap.wallId) {
       const w = f.walls.find(x => x.id === m.snap.wallId);
@@ -2270,7 +2395,14 @@ function renderToolOpts() {
     if (!cur) sel.append(h('option', { value: project.settings.wallThickness }, fmt(project.settings.wallThickness * 100, 1) + ' cm'));
     sel.value = cur ? cur[0] : project.settings.wallThickness;
     sel.onchange = () => { project.settings.wallThickness = parseFloat(sel.value); commit(); requestDraw(); };
-    el.append(h('span', { class: 'muted', style: 'font-size:12.5px' }, 'Stärke'), sel);
+    const shp = h('select', { title: 'Form', style: 'padding:5px 6px' }, [['line', '╱ Einzelne Wände'], ['rect', '▭ Außenwände (Rechteck)']].map(([v, l]) => h('option', { value: v }, l)));
+    shp.value = wallShape; shp.onchange = () => { wallShape = shp.value; draft = null; if (wallShape === 'rect' && project.settings.wallThickness < 0.3) project.settings.wallThickness = 0.365; renderToolOpts(); requestDraw(); };
+    el.append(shp, h('span', { class: 'muted', style: 'font-size:12.5px' }, 'Stärke'), sel);
+    if (wallShape === 'rect') {
+      if (draft && draft.p0) { el.append(h('span', { class: 'muted', style: 'font-size:12.5px' }, '2. gegenüberliegende Außenecke'), btn('Abbrechen', cancelDraft)); }
+      else el.append(h('span', { class: 'muted', style: 'font-size:12.5px' }, '1. Außenecke antippen'));
+      return;
+    }
     const orthoOn = project.settings.ortho !== false;
     const ob = btn('90°', () => { project.settings.ortho = !orthoOn; commit(); renderToolOpts(); requestDraw(); toast(project.settings.ortho ? 'Gerade Wände: nur 90°' : 'Freie Winkel'); }, orthoOn ? 'chip active' : 'chip');
     ob.title = orthoOn ? 'Gerade Wände (90°) – antippen für freie Winkel' : 'Freie Winkel – antippen für gerade Wände (90°)';
