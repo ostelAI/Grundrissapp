@@ -88,6 +88,9 @@ main{display:grid;grid-template-columns:76px 1fr 340px;min-height:0}
 #stage{position:relative;display:flex;min-width:0;min-height:0}
 #wrap2d,#wrap3d{position:relative;flex:1;min-width:0;overflow:hidden}
 #wrap3d{border-left:1px solid var(--line)}
+/* 3D im Vollbild: die 3D-Fläche deckt das ganze Fenster ab (funktioniert auch am iPhone, wo es kein echtes Vollbild gibt) */
+body.full3d #wrap3d{position:fixed;inset:0;z-index:70;border:none;display:block!important;background:var(--bg)}
+body.full3d #wrap3d .floatbar{top:calc(10px + env(safe-area-inset-top))}
 #stage.m2d #wrap3d{display:none}
 #stage.m3d #wrap2d{display:none}
 #stage.m3d #wrap3d{border-left:none}
@@ -311,6 +314,7 @@ footer#statusbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
           <label><input type="checkbox" id="cut3d"> Schnitt</label>
           <button id="reset3d" class="icon-btn" title="Ansicht zurücksetzen" data-icon="fit"></button>
           <button id="walkBtn" title="Durch das Haus laufen"><span data-icon="walk"></span><span class="lbl">Rundgang</span></button>
+          <button id="full3d" class="icon-btn" title="Vollbild" data-icon="expand"></button>
         </div></div>
         <div id="crosshair"></div>
         <div id="walkInfo"></div>
@@ -385,8 +389,9 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.10';
+const APP_VERSION = '1.2.11';
 const CHANGELOG = [
+  { v: '1.2.11', items: ['3D-Ansicht im Vollbild: Knopf ⛶ oben in der 3D-Leiste – auch im Rundgang und eingebettet im Bauablaufplan; zurück mit dem gleichen Knopf oder Esc'] },
   { v: '1.2.10', items: ['Nullpunkt: im Werkzeug „Messen“ einmal setzen – danach misst jedes Maß von dort aus', 'Eigenes Maß doppelt antippen (oder „Maß ändern“) und neuen Wert eingeben: die Wand am Endpunkt rückt parallel nach, wahlweise verschiebt sich das ganze Haus parallel – der Nullpunkt bleibt fest', 'Wandstärken stehen nur noch an der ausgewählten Wand (weniger überladen)'] },
   { v: '1.2.9', items: ['Maße sehen jetzt aus wie in einer SolidWorks-Zeichnung: dünne graue Linien, kleine Kreise an Messpunkten und Maßlinienenden, Zahl frei über der Linie'] },
   { v: '1.2.8', items: ['Maße ändern wie in CAD: lichtes Raummaß, Gesamtmaß außen oder Wandstärke antippen, neuen Wert eingeben – die Wand rückt nach, Räume und Fenster gehen mit',
@@ -434,6 +439,8 @@ const ICONS = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   minus: '<path d="M5 12h14"/>',
   fit: '<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>',
+  expand: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+  shrink: '<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>',
   walk: '<circle cx="13" cy="4" r="1.8"/><path d="m9 21 2.5-6.5L14 17v4"/><path d="m7.5 11 2.5-3.5h4l2 3.5 2.5 1"/><path d="m11.5 14.5.5-7"/>',
   chevup: '<path d="m6 15 6-6 6 6"/>',
   sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
@@ -3453,6 +3460,7 @@ function fmtDate(t) {
   return d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 async function renderHome() {
+  if (typeof full3d !== 'undefined' && full3d) setFull3d(false);
   const recs = (await Store.all('projects')).sort((a, b) => b.updated - a.updated);
   $('#projCount').textContent = recs.length || '';
   const g = $('#projGrid'); g.innerHTML = '';
@@ -3599,6 +3607,27 @@ $('#verBtn').onclick = showChangelog;
 $('#floors3d').addEventListener('change', e => { ui.floors3d = e.target.value; dirty3d = true; });
 $('#cut3d').addEventListener('change', e => { ui.cut = e.target.checked; dirty3d = true; });
 $('#reset3d').onclick = () => fit3D();
+/* ---------- Vollbild für die 3D-Ansicht ----------
+   1) Die 3D-Fläche wird per CSS über das ganze Fenster gelegt (body.full3d).
+   2) Wo möglich zusätzlich echtes Vollbild des Browsers (Rechner, Android; am iPhone nicht verfügbar).
+   3) Eingebettet im Bauablaufplan bittet die App das Elternfenster, den Rahmen bildschirmfüllend zu machen. */
+let full3d = false, full3dPrev = null;
+function setFull3d(on) {
+  if (on === full3d) return;
+  full3d = on; document.body.classList.toggle('full3d', on);
+  const b = $('#full3d'); b.innerHTML = svg(on ? 'shrink' : 'expand'); b.title = on ? 'Vollbild beenden' : 'Vollbild';
+  if (on) { full3dPrev = viewMode; if (viewMode === '2d') setViewMode('3d'); }
+  else if (full3dPrev && full3dPrev !== viewMode && !walk.active) setViewMode(full3dPrev);
+  bauPost({ type: 'grundriss-fullscreen', on });
+  try {
+    if (on && document.fullscreenEnabled && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => { });
+    else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => { });
+  } catch (e) { }
+  setTimeout(() => { resize3D(); dirty3d = true; }, 60); setTimeout(resize3D, 400);
+}
+$('#full3d').onclick = () => setFull3d(!full3d);
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && full3d) setFull3d(false); setTimeout(resize3D, 100); });
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && full3d && !walk.active && !document.querySelector('.modal')) setFull3d(false); });
 window.matchMedia('(max-width:760px)').addEventListener('change', () => { if (isMobile() && viewMode === 'split') setViewMode('2d'); renderToolOpts(); });
 document.body.append(h('datalist', { id: 'roomNames' }, ROOM_NAMES.map(n => h('option', { value: n }))));
 
