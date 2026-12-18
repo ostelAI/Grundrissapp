@@ -111,3 +111,6 @@ Einstellbar unter „Bemaßung“ (`settings.dimRoom`, `dimOuter`, `dimThick`, `
   (`dim.origin = true`, waagrecht/senkrecht je nach Richtung). Maß doppelt antippen oder „Maß ändern“ → `editUserDim`:
   Punkt a bleibt fest, am Punkt b rückt die Wandflucht parallel (`moveWallLine`) oder das ganze Haus (`moveHouse`,
   alle Stockwerke). Wandstärken nur noch an der ausgewählten Wand (`settings.dimThick` = überall).
+- **Freie Räume hängen an Wänden** (`roomAnchors` / `applyRoomAnchors`): Ecken, die auf Wandflächen liegen, werden beim
+  Wand-/Knotenziehen und bei `moveWallLine` wieder auf diese Flächen gesetzt. Raumecken fangen über `snapMeasure`
+  (Wandecken, Innenecken an Wandstößen, Flächen). Wände: Kontur + 45°-Schraffur (`drawWallHatch`).

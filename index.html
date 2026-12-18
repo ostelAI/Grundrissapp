@@ -389,8 +389,9 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.11';
+const APP_VERSION = '1.2.12';
 const CHANGELOG = [
+  { v: '1.2.12', items: ['Frei gezeichnete Räume ziehen mit, wenn Wände verschoben oder per Maß geändert werden', 'Raumecken rasten beim Ziehen und Zeichnen an Wandecken und Wandflächen ein', 'Außenmaß steht nicht mehr doppelt, wenn eine Seite keine Fenster/Türen hat', 'Wände wie in der Bauzeichnung: kräftige Kontur mit Schraffur'] },
   { v: '1.2.11', items: ['3D-Ansicht im Vollbild: Knopf ⛶ oben in der 3D-Leiste – auch im Rundgang und eingebettet im Bauablaufplan; zurück mit dem gleichen Knopf oder Esc'] },
   { v: '1.2.10', items: ['Nullpunkt: im Werkzeug „Messen“ einmal setzen – danach misst jedes Maß von dort aus', 'Eigenes Maß doppelt antippen (oder „Maß ändern“) und neuen Wert eingeben: die Wand am Endpunkt rückt parallel nach, wahlweise verschiebt sich das ganze Haus parallel – der Nullpunkt bleibt fest', 'Wandstärken stehen nur noch an der ausgewählten Wand (weniger überladen)'] },
   { v: '1.2.9', items: ['Maße sehen jetzt aus wie in einer SolidWorks-Zeichnung: dünne graue Linien, kleine Kreise an Messpunkten und Maßlinienenden, Zahl frei über der Linie'] },
@@ -952,7 +953,7 @@ function linksOf(kind, id) { return project.links.filter(l => (l.a.kind === kind
    ===================================================================== */
 const cv = $('#cv'), ctx = cv.getContext('2d');
 let CW = 0, CH = 0, dpr = 1, drawQueued = false;
-const C = { paper: '#fbfbf8', grid: '#eceee9', grid2: '#dcdfd8', wall: '#3a404c', wallEdge: '#1f232b', ghost: 'rgba(90,110,140,.25)',
+const C = { paper: '#fbfbf8', grid: '#eceee9', grid2: '#dcdfd8', wall: '#3a404c', wallEdge: '#1f232b', wallFill: '#f3f1ec', wallHatch: '#7b8190', ghost: 'rgba(90,110,140,.25)',
   sel: '#5b5bf0', hov: 'rgba(91,91,240,.45)', link: '#d6487e', dim: '#6b7280', text: '#1d2330', measure: '#5f6675' };
 // Beschriftung mit Hintergrund (Pille), optional entlang einer Richtung gedreht
 function canvasLabel(x, y, text, o = {}) {
@@ -1041,9 +1042,12 @@ function draw() {
   }
   // Wände: erst Kontur, dann Füllung → Ecken verschmelzen
   const quads = f.walls.map(w => [w, wallQuad(f, w, deg)]);
-  ctx.lineJoin = 'miter'; ctx.strokeStyle = C.wallEdge; ctx.lineWidth = 2.2;
+  // Darstellung wie in der Bauzeichnung: kräftige Kontur, innen helle Fläche mit feiner 45°-Schraffur
+  ctx.lineJoin = 'miter'; ctx.strokeStyle = C.wallEdge; ctx.lineWidth = 3.6;
   for (const [, q] of quads) { pathPoly(q); ctx.stroke(); }
-  for (const [w, q] of quads) { pathPoly(q); ctx.fillStyle = w.thickness >= 0.3 ? C.wall : '#5a6170'; ctx.fill(); }
+  for (const [, q] of quads) { pathPoly(q); ctx.fillStyle = C.wallFill; ctx.fill(); }
+  drawWallHatch(quads.filter(([w]) => w.thickness >= 0.3).map(([, q]) => q), 6);   // tragende/dicke Wände dichter
+  drawWallHatch(quads.filter(([w]) => w.thickness < 0.3).map(([, q]) => q), 10);
   // Öffnungen
   for (const o of f.openings) drawOpening(f, o);
   // Maße
@@ -1062,7 +1066,7 @@ function draw() {
   drawLinks(f);
   // Bemaßungen
   for (const d of f.dims) drawDim(d, sameRef(selection, 'dim', d.id) ? C.sel : C.measure);
-  if (ptr.down && ptr.mode === 'drag' && ptr.hit && ptr.hit.kind === 'dimEnd' && ptr.snap) drawSnapMark(ptr.snap);   // Fang beim Ziehen zeigen
+  if (ptr.down && ptr.mode === 'drag' && ptr.hit && (ptr.hit.kind === 'dimEnd' || ptr.hit.kind === 'roomVertex') && ptr.snap) drawSnapMark(ptr.snap);   // Fang beim Ziehen zeigen
   // Knoten
   if (tool === 'select' || tool === 'wall') {
     for (const n of f.nodes) {
@@ -1214,7 +1218,9 @@ function drawOuterDims(f, quads) {
       const { A, u } = wallFrame(f, w);
       for (const o of f.openings) if (o.wallId === w.id) for (const k of [-1, 1]) { const t = o.offset + k * o.width / 2; cuts.push(A[sd.ax] + u[sd.ax] * t); }
     }
-    const stops = [sd.a, ...cuts.filter(v => v > sd.a + 0.01 && v < sd.b - 0.01).sort((p, q) => p - q), sd.b];
+    const stops = [sd.a];
+    for (const v of cuts.filter(v => v > sd.a + 0.05 && v < sd.b - 0.05).sort((p, q) => p - q)) if (v - stops[stops.length - 1] > 0.05) stops.push(v);
+    stops.push(sd.b);   // Kette nur, wenn sie wirklich unterteilt ist (sonst stünde das Gesamtmaß doppelt da)
     // Der Abstand zeigt nach außen: oben/links negativ bzw. positiv je nach Richtung der Maßlinie
     const base = 22, step = 22;
     let lvl = 1;
@@ -1226,6 +1232,18 @@ function drawOuterDims(f, quads) {
   }
 }
 // Wandstärke in cm mitten in die Wand (an der längsten Stelle ohne Öffnung)
+function drawWallHatch(qs, sp) {
+  if (!qs.length) return;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  ctx.save(); ctx.beginPath();
+  for (const q of qs) q.forEach((p, i) => { const s = w2s(p); x0 = Math.min(x0, s.x); y0 = Math.min(y0, s.y); x1 = Math.max(x1, s.x); y1 = Math.max(y1, s.y); i ? ctx.lineTo(s.x, s.y) : ctx.moveTo(s.x, s.y); });
+  ctx.closePath(); ctx.clip();
+  // Linien x + y = c, am Plan verankert (wandern beim Verschieben mit)
+  const ph = ((view.ox + view.oy) % sp + sp) % sp;
+  ctx.beginPath();
+  for (let c = Math.floor((x0 + y0 - ph) / sp) * sp + ph; c <= x1 + y1; c += sp) { ctx.moveTo(c - y0, y0); ctx.lineTo(c - y1, y1); }
+  ctx.strokeStyle = C.wallHatch; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+}
 function drawWallThickness(f, w) {
   const { A, L, u } = wallFrame(f, w), px = w.thickness * view.s;
   if (px < 9 || L * view.s < 30) return;
@@ -1239,7 +1257,8 @@ function drawWallThickness(f, w) {
   const cm = Math.round(w.thickness * 1000) / 10, txt = String(cm).replace('.', ',');
   ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(ang);
   ctx.font = `600 ${Math.round(clamp(px * 0.72, 8, 12))}px Inter, system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillText(txt, 0, 0.5); ctx.restore();
+  ctx.lineJoin = 'round'; ctx.lineWidth = 3.5; ctx.strokeStyle = C.wallFill; ctx.strokeText(txt, 0, 0.5);
+  ctx.fillStyle = C.wallEdge; ctx.fillText(txt, 0, 0.5); ctx.restore();
   dimHits.push({ cx: q.x, cy: q.y, ang, w: ctx.measureText(txt).width + 8, h: Math.max(px, 12), act: { type: 'thick', wallId: w.id } });
 }
 function dimHitAt(x, y) {
@@ -1317,7 +1336,49 @@ function wallLineNodes(f, w0) {
   }
   return { nodes, walls };
 }
+/* Frei gezeichnete Räume hängen an Wandoberflächen: vor dem Verschieben merken, an welchen Wandflächen jede Ecke liegt,
+   danach die Ecke wieder auf diese Flächen setzen (Schnittpunkt zweier Flächen oder senkrecht auf eine Fläche). */
+function roomAnchors(f) {
+  const out = [];
+  for (const r of f.rooms) {
+    if (r.auto) continue;
+    r.points.forEach((p, i) => {
+      const lines = [];
+      for (const w of f.walls) {
+        const { A, L, u, n } = wallFrame(f, w), t = w.thickness / 2;
+        const al = (p.x - A.x) * u.x + (p.y - A.y) * u.y, cr = (p.x - A.x) * n.x + (p.y - A.y) * n.y;
+        if (al < -t - 0.05 || al > L + t + 0.05 || Math.abs(Math.abs(cr) - t) > 0.025) continue;
+        if (lines.some(l => Math.abs(l.u.x * u.y - l.u.y * u.x) < 0.2)) continue;   // nur nicht-parallele Flächen
+        lines.push({ w, s: Math.sign(cr) || 1, al, u }); if (lines.length === 2) break;
+      }
+      if (lines.length) out.push({ r, i, lines });
+    });
+  }
+  return out;
+}
+function applyRoomAnchors(f, anchors) {
+  if (!anchors) return;
+  for (const { r, i, lines } of anchors) {
+    const L = lines.filter(l => f.walls.includes(l.w)).map(l => {
+      const { A, u, n } = wallFrame(f, l.w), k = l.s * l.w.thickness / 2;
+      return { P: { x: A.x + n.x * k, y: A.y + n.y * k }, u, A, al: l.al };
+    });
+    if (!L.length || !r.points[i]) continue;
+    let q;
+    if (L.length === 2) {
+      const [a, b] = L, den = a.u.x * b.u.y - a.u.y * b.u.x;
+      if (Math.abs(den) < 1e-6) continue;
+      const t = ((b.P.x - a.P.x) * b.u.y - (b.P.y - a.P.y) * b.u.x) / den;
+      q = { x: a.P.x + a.u.x * t, y: a.P.y + a.u.y * t };
+    } else {   // eine Fläche: auf ihr bleiben (Lage entlang der Wand unverändert, wenn sie mitläuft)
+      const a = L[0], o = r.points[i], al = (o.x - a.P.x) * a.u.x + (o.y - a.P.y) * a.u.y;
+      q = { x: a.P.x + a.u.x * al, y: a.P.y + a.u.y * al };
+    }
+    r.points[i] = { x: r3(q.x), y: r3(q.y) };
+  }
+}
 function moveWallLine(f, w0, d) {   // d = Verschiebung {x,y} in m
+  const anchors = roomAnchors(f);
   const { nodes, walls } = wallLineNodes(f, w0);
   const keep = [];   // Öffnungen in angrenzenden Wänden: Weltlage merken
   for (const o of f.openings) {
@@ -1326,7 +1387,7 @@ function moveWallLine(f, w0, d) {   // d = Verschiebung {x,y} in m
   }
   for (const id of nodes) { const n = N(f, id); n.x = r3(n.x + d.x); n.y = r3(n.y + d.y); }
   for (const [o, w, c] of keep) { const { A, u } = wallFrame(f, w); o.offset = r3((c.x - A.x) * u.x + (c.y - A.y) * u.y); }
-  clampOpenings(f);
+  clampOpenings(f); applyRoomAnchors(f, anchors);
 }
 // Wand, deren Oberfläche durch Punkt p geht und die nicht parallel zur Richtung u liegt
 function wallAtCorner(f, p, u) {
@@ -1397,16 +1458,29 @@ async function editDim(act) {
   }
 }
 // Fangen fürs Messen: Raumecken, Wandecken, Knoten, dann Wandoberflächen (für lichte Maße)
-function snapMeasure(f, p) {
+function snapMeasure(f, p, skip) {
   const tol = (lastPtrType === 'touch' ? 20 : 14) / view.s, deg = degreeMap(f);
   let best = null, bd = tol;
   const pts = [];
-  for (const r of f.rooms) for (const q of r.points) pts.push(q);
+  for (const r of f.rooms) for (const q of r.points) if (q !== skip) pts.push(q);
   // Wandecken nur, wo sie sichtbar sind (z. B. äußere Hausecken) – nicht im Mauerwerk an Wandstößen
   const quads = f.walls.map(w => wallQuad(f, w, deg)), e = 0.02;
   const inWall = p => quads.some(q => pointInPoly(p, q));
-  for (const q of quads) for (const c of q) {
-    if ([[e, e], [-e, e], [e, -e], [-e, -e]].some(([dx, dy]) => !inWall({ x: c.x + dx, y: c.y + dy }))) pts.push(c);
+  const visible = c => [[e, e], [-e, e], [e, -e], [-e, -e]].some(([dx, dy]) => !inWall({ x: c.x + dx, y: c.y + dy }));
+  // Ecken der Wandumrisse nur an freien Enden und L-Ecken; an T-Stößen liegen sie nicht auf echten Ecken
+  f.walls.forEach((w, i) => { const q = quads[i];
+    if ((deg.get(w.a) || 0) <= 2) for (const c of [q[0], q[3]]) if (visible(c)) pts.push(c);
+    if ((deg.get(w.b) || 0) <= 2) for (const c of [q[1], q[2]]) if (visible(c)) pts.push(c); });
+  // Innenecken an Wandstößen (T- und L-Stoß): Schnittpunkte der Wandflächen, sofern sie frei liegen
+  for (const nd of f.nodes) {
+    const ws = f.walls.filter(w => w.a === nd.id || w.b === nd.id); if (ws.length < 2) continue;
+    const faces = ws.flatMap(w => { const { A, u, n } = wallFrame(f, w), t = w.thickness / 2; const L = wallFrame(f, w).L; return [1, -1].map(k => ({ P: { x: A.x + n.x * t * k, y: A.y + n.y * t * k }, u, L, t })); });
+    const onFace = (fc, c) => { const al = (c.x - fc.P.x) * fc.u.x + (c.y - fc.P.y) * fc.u.y; return al > -fc.t - 0.01 && al < fc.L + fc.t + 0.01; };
+    for (let i = 0; i < faces.length; i++) for (let j = i + 1; j < faces.length; j++) {
+      const a = faces[i], b = faces[j], den = a.u.x * b.u.y - a.u.y * b.u.x; if (Math.abs(den) < 0.2) continue;
+      const t = ((b.P.x - a.P.x) * b.u.y - (b.P.y - a.P.y) * b.u.x) / den, c = { x: a.P.x + a.u.x * t, y: a.P.y + a.u.y * t };
+      if (dist(c, nd) < 1.5 && onFace(a, c) && onFace(b, c) && visible(c)) pts.push(c);
+    }
   }
   // Knoten (Wandmitte) bewusst nicht: gemessen wird an Oberflächen und Ecken
   for (const q of pts) { const d = dist(q, p); if (d < bd) { bd = d; best = { x: q.x, y: q.y, corner: true }; } }
@@ -1565,7 +1639,7 @@ function drawToolPreview(f, deg) {
     }
     drawSnapMark(s);
   } else if (tool === 'room') {
-    const s = snapWorld(f, mouseW);
+    const s = snapMeasure(f, mouseW);
     if (draft && draft.points) {
       const pts = [...draft.points, s];
       ctx.beginPath(); pts.forEach((p, i) => { const q = w2s(p); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); });
@@ -1868,9 +1942,9 @@ function toolDown(p, e) {
         const r = addRoomFromNodes(f, ids); selection = { kind: 'room', id: r.id }; changed();
         toast(`Raum „${r.name}“ angelegt – Namen in den Details eintragen.`); return;
       }
-      draft = { points: [snapWorld(f, p)] }; renderToolOpts(); return;
+      draft = { points: [snapMeasure(f, p)] }; renderToolOpts(); return;
     }
-    const s = snapWorld(f, p);
+    const s = snapMeasure(f, p);
     if (draft.points.length >= 3 && dist(s, draft.points[0]) < pxTol() * 1.5 / view.s) { finishPolyRoom(); return; }
     draft.points.push(s); renderToolOpts();
   } else if (tool === 'door' || tool === 'window' || tool === 'passage') {
@@ -1932,6 +2006,7 @@ function finishPolyRoom() {
 }
 function applyDrag(p) {
   const f = F(), hh = ptr.hit, g = v => gridRound(v);
+  if ((hh.kind === 'node' || hh.kind === 'wall') && !ptr.anchors) ptr.anchors = roomAnchors(f);   // freie Räume ziehen mit
   if (hh.kind === 'node') {
     const n = N(f, hh.id), s = snapWorld(f, p, { exclude: new Set([n.id]) }); n.x = r3(s.x); n.y = r3(s.y); ptr.snap = s;
   } else if (hh.kind === 'wall') {
@@ -1949,8 +2024,9 @@ function applyDrag(p) {
     const al = (p.x - fr.A.x) * fr.u.x + (p.y - fr.A.y) * fr.u.y - ptr.grab;
     o.offset = r3(clamp(gridRound(al), o.width / 2, fr.L - o.width / 2));
   } else if (hh.kind === 'roomVertex') {
-    const r = findEl('room', hh.id, f), s = snapWorld(f, p); r.points[hh.index] = { x: r3(s.x), y: r3(s.y) };
+    const r = findEl('room', hh.id, f), s = snapMeasure(f, p, r.points[hh.index]); r.points[hh.index] = { x: r3(s.x), y: r3(s.y) }; ptr.snap = s;
   }
+  if (ptr.anchors) applyRoomAnchors(f, ptr.anchors);
   clampOpenings(f); refreshRooms(f); dirty3d = true;
 }
 function finishDrag(m) {
@@ -3770,7 +3846,7 @@ refreshAll(); updateUndoBtns(); updateInstallButtons();
   await route();
 })();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__app = { get project() { return project; }, F, view, w2s, get selection() { return selection; }, walk, Store, Sync };
+window.__app = { get project() { return project; }, F, view, w2s, get selection() { return selection; }, walk, Store, Sync, snapMeasure };
 </script>
 </body>
 </html>
