@@ -95,3 +95,11 @@ Ein Foto an einer Wand antippen → „In 3D auf …“ (eine Wandseite wählen)
 Türen und Fenster bleiben frei. Sichtbar in 3D und im Rundgang.
 Gerade ziehen: `wall.quads = { Foto-ID: [lo, ro, ru, lu] }` (Punkte 0…1 im Foto). Beim Aufbau der 3D-Szene
 schneidet `rectifyImage` das Viereck per Homographie aus (max. 2048 px); das Originalfoto bleibt unverändert.
+
+## Bemaßung (Bauzeichnung)
+
+Einstellbar unter „Bemaßung“ (`settings.dimRoom`, `dimOuter`, `dimThick`, `showDims`):
+- **Lichte Raummaße**: Länge jeder Raumkante (Räume liegen auf den Wandoberflächen); Rechtecke nur oben + links.
+- **Außenmaße**: auf allen vier Seiten Maßkette der Öffnungen in den Außenwänden und Gesamtmaß (Begrenzungsrechteck).
+- **Wandstärken** in cm in der Wand, **Wandlängen (Wandmitte)** = alte Achsmaße (seit 1.2.7 standardmäßig aus).
+- Werkzeug „Messen“ fängt an Raumecken, Wandecken, Knoten und Wandoberflächen.

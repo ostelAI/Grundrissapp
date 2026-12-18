@@ -385,8 +385,9 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.6';
+const APP_VERSION = '1.2.7';
 const CHANGELOG = [
+  { v: '1.2.7', items: ['Bemaßung wie in einer Bauzeichnung: lichte Raummaße in jedem Raum, Außenmaße als Maßketten ums Haus (Gesamtmaß und Fenster-/Türöffnungen), Wandstärken in cm in der Wand', 'Messen fängt jetzt auch an Wandoberflächen und Raumecken, z. B. für lichte Maße', 'Einstellbar unter „Bemaßung“ in der Seitenleiste'] },
   { v: '1.2.6', items: ['Wandfotos gerade ziehen: die 4 Wandecken im Foto antippen, dann liegt das Foto unverzerrt auf der Wand (mit Lupe zum genauen Setzen)'] },
   { v: '1.2.5', items: ['Wandfotos in 3D: Foto an einer Wand antippen → „In 3D auf Seite …“, dann zeigt die 3D-Ansicht und der Rundgang die Wand so, wie sie gerade aussieht'] },
   { v: '1.2.4', items: ['Abgleich zwischen Geräten: Wer im Bauablaufplan angemeldet ist, hat seine Grundrisse (mit Planvorlagen und Fotos) auf Handy und Rechner gleich'] },
@@ -561,11 +562,13 @@ function newFloor(name, elevation = 0, height = 2.6) {
 }
 function newProject(name = 'Mein Haus') {
   return { id: uid(), name, version: 1, created: Date.now(), floors: [newFloor('Erdgeschoss')], links: [],
-    settings: { grid: 0.05, wallThickness: 0.24, showDims: true, showGhost: true, ortho: true } };
+    settings: { grid: 0.05, wallThickness: 0.24, showDims: false, showGhost: true, ortho: true, dimRoom: true, dimOuter: true, dimThick: true, dimV2: true } };
 }
 function normalize(p) {
   p.id = p.id || uid();
-  p.settings = Object.assign({ grid: 0.05, wallThickness: 0.24, showDims: true, showGhost: true, ortho: true }, p.settings || {});
+  p.settings = Object.assign({ grid: 0.05, wallThickness: 0.24, showDims: true, showGhost: true, ortho: true, dimRoom: true, dimOuter: true, dimThick: true }, p.settings || {});
+  // 1.2.7: Bauzeichnungs-Bemaßung ersetzt standardmäßig die Wandmitte-Maße
+  if (!p.settings.dimV2) { p.settings.showDims = false; p.settings.dimV2 = true; }
   p.links = p.links || [];
   if (!p.floors || !p.floors.length) p.floors = [newFloor('Erdgeschoss')];
   for (const f of p.floors) for (const k of ['nodes', 'walls', 'openings', 'rooms', 'items', 'dims']) f[k] = f[k] || [];
@@ -1002,10 +1005,15 @@ function draw() {
   for (const o of f.openings) drawOpening(f, o);
   // Maße
   if (project.settings.showDims && view.s > 18) for (const w of f.walls) drawWallDim(f, w);
+  const S = project.settings;
+  if (S.dimThick && view.s > 30) for (const w of f.walls) drawWallThickness(f, w);
+  if (S.dimOuter && view.s > 8) drawOuterDims(f, quads);
   // Objekte
   for (const it of f.items) drawItem(it);
   // Raumbeschriftung
   for (const r of f.rooms) if (r.points.length >= 3) drawRoomLabel(r);
+  // lichte Maße über den Möbeln, damit nichts verdeckt wird
+  if (S.dimRoom && view.s > 22) for (const r of f.rooms) if (r.points.length >= 3) drawRoomDims(r);
   // Verknüpfungen
   drawLinks(f);
   // Bemaßungen
@@ -1074,6 +1082,120 @@ function drawWallDim(f, w) {
   const txt = fmt(L) + ' m', tw = ctx.measureText(txt).width;
   ctx.fillStyle = 'rgba(251,251,248,.85)'; ctx.fillRect(-tw / 2 - 3, -7, tw + 6, 14);
   ctx.fillStyle = C.dim; ctx.fillText(txt, 0, 0); ctx.restore();
+}
+
+/* ---------- Bemaßung wie in der Bauzeichnung ----------
+   Maßlinie mit Hilfslinien und Schrägstrichen; Zahl in m über der Linie (wie auf Bauplänen). */
+function dimLine(a, b, off, text, o = {}) {   // a, b in Welt-Koordinaten; off = Abstand in Bildschirm-Pixeln (Vorzeichen = Seite)
+  const A = w2s(a), B = w2s(b), dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy); if (L < 4) return;
+  const ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+  const P = { x: A.x + nx * off, y: A.y + ny * off }, Q = { x: B.x + nx * off, y: B.y + ny * off };
+  const col = o.color || C.dim;
+  ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 1;
+  ctx.beginPath();
+  if (o.ext !== false) {   // Hilfslinien von der Kante bis etwas über die Maßlinie
+    const sg = Math.sign(off) || 1, e0 = o.extFrom ?? 3;
+    ctx.moveTo(A.x + nx * sg * e0, A.y + ny * sg * e0); ctx.lineTo(P.x + nx * sg * 4, P.y + ny * sg * 4);
+    ctx.moveTo(B.x + nx * sg * e0, B.y + ny * sg * e0); ctx.lineTo(Q.x + nx * sg * 4, Q.y + ny * sg * 4);
+  }
+  ctx.moveTo(P.x - ux * 4, P.y - uy * 4); ctx.lineTo(Q.x + ux * 4, Q.y + uy * 4);
+  ctx.stroke();
+  ctx.lineWidth = 1.6; ctx.beginPath();   // Schrägstriche (Architektur-Stil)
+  for (const p of [P, Q]) { ctx.moveTo(p.x - (ux + nx) * 3.5, p.y - (uy + ny) * 3.5); ctx.lineTo(p.x + (ux + nx) * 3.5, p.y + (uy + ny) * 3.5); }
+  ctx.stroke();
+  let ang = Math.atan2(uy, ux); if (ang > Math.PI / 2 + 1e-3 || ang < -Math.PI / 2 - 1e-3) ang += Math.PI;
+  ctx.font = o.font || '600 11px Inter, system-ui'; const tw = ctx.measureText(text).width;
+  if (tw + 6 > L && !o.force) { ctx.restore(); return; }
+  const ts = Math.sign(off) || 1;   // Zahl auf der von der Kante abgewandten Seite der Maßlinie
+  ctx.translate((P.x + Q.x) / 2 + nx * ts * 7.5, (P.y + Q.y) / 2 + ny * ts * 7.5); ctx.rotate(ang);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = o.bg || 'rgba(251,251,248,.9)'; ctx.fillRect(-tw / 2 - 2, -5.5, tw + 4, 11);
+  ctx.fillStyle = col; ctx.fillText(text, 0, 0);
+  ctx.restore();
+}
+// Lichte Maße: Raumkanten liegen auf den Wandoberflächen → Kantenlänge = lichtes Maß
+function drawRoomDims(r) {
+  const P = r.points, n = P.length;
+  const edges = P.map((a, i) => { const b = P[(i + 1) % n]; return { a, b, L: dist(a, b), dx: b.x - a.x, dy: b.y - a.y, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; });
+  let show = edges;
+  const rect = n === 4 && edges.every((e, i) => { const g = edges[(i + 1) % 4]; return Math.abs(e.dx * g.dx + e.dy * g.dy) < 1e-3 * e.L * g.L + 1e-6; });
+  if (rect) {   // Rechteck: nur oben und links bemaßen
+    const hz = edges.filter(e => Math.abs(e.dx) >= Math.abs(e.dy)).sort((p, q) => p.my - q.my)[0];
+    const vt = edges.filter(e => Math.abs(e.dy) > Math.abs(e.dx)).sort((p, q) => p.mx - q.mx)[0];
+    show = [hz, vt].filter(Boolean); if (show.length < 2) show = edges.slice(0, 2);
+  }
+  for (const e of show) {
+    if (e.L * view.s < 40) continue;
+    // nach innen versetzen: prüfen, auf welcher Seite der Kante der Raum liegt
+    const k = 0.04 / e.L, inside = pointInPoly({ x: e.mx - e.dy * k, y: e.my + e.dx * k }, P);
+    dimLine(e.a, e.b, (inside ? 1 : -1) * 12, fmt(e.L), { ext: false, color: '#3d5a80' });
+  }
+}
+// Außenmaße: Maßketten um das Haus (Öffnungen in den Außenwänden + Gesamtmaß), auf allen vier Seiten
+function drawOuterDims(f, quads) {
+  if (!f.walls.length) return;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const [, q] of quads) for (const p of q) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
+  if (x1 - x0 < 0.3 || y1 - y0 < 0.3) return;
+  const tol = 0.03;
+  const sides = [
+    { ax: 'x', at: y0, a: x0, b: x1, pt: v => ({ x: v, y: y0 }), off: -1 },   // oben
+    { ax: 'x', at: y1, a: x0, b: x1, pt: v => ({ x: v, y: y1 }), off: 1 },    // unten
+    { ax: 'y', at: x0, a: y0, b: y1, pt: v => ({ x: x0, y: v }), off: 1 },    // links
+    { ax: 'y', at: x1, a: y0, b: y1, pt: v => ({ x: x1, y: v }), off: -1 },   // rechts
+  ];
+  for (const sd of sides) {
+    const cross = sd.ax === 'x' ? 'y' : 'x', cuts = [];
+    for (const [w, q] of quads) {
+      const onSide = q.some((p, i) => { const r = q[(i + 1) % 4]; return Math.abs(p[cross] - sd.at) < tol && Math.abs(r[cross] - sd.at) < tol && Math.abs(p[sd.ax] - r[sd.ax]) > 0.05; });
+      if (!onSide) continue;
+      const { A, u } = wallFrame(f, w);
+      for (const o of f.openings) if (o.wallId === w.id) for (const k of [-1, 1]) { const t = o.offset + k * o.width / 2; cuts.push(A[sd.ax] + u[sd.ax] * t); }
+    }
+    const stops = [sd.a, ...cuts.filter(v => v > sd.a + 0.01 && v < sd.b - 0.01).sort((p, q) => p - q), sd.b];
+    // Der Abstand zeigt nach außen: oben/links negativ bzw. positiv je nach Richtung der Maßlinie
+    const base = 22, step = 22;
+    let lvl = 1;
+    if (stops.length > 2) {
+      for (let i = 0; i < stops.length - 1; i++) dimLine(sd.pt(stops[i]), sd.pt(stops[i + 1]), sd.off * base, fmt(stops[i + 1] - stops[i]), { extFrom: 4 });
+      lvl = 2;
+    }
+    dimLine(sd.pt(sd.a), sd.pt(sd.b), sd.off * (base + step * (lvl - 1)), fmt(sd.b - sd.a), { extFrom: 4, font: '700 11.5px Inter, system-ui', color: '#2b3245' });
+  }
+}
+// Wandstärke in cm mitten in die Wand (an der längsten Stelle ohne Öffnung)
+function drawWallThickness(f, w) {
+  const { A, L, u } = wallFrame(f, w), px = w.thickness * view.s;
+  if (px < 9 || L * view.s < 30) return;
+  const ops = f.openings.filter(o => o.wallId === w.id).map(o => [o.offset - o.width / 2, o.offset + o.width / 2]).sort((a, b) => a[0] - b[0]);
+  let best = [0, L], cur = 0;
+  for (const [s0, s1] of ops) { if (s0 - cur > best[1] - best[0] || best[0] === 0 && best[1] === L) best = [cur, s0]; cur = Math.max(cur, s1); }
+  if (ops.length && L - cur > best[1] - best[0]) best = [cur, L];
+  if ((best[1] - best[0]) * view.s < 24) return;
+  const t = (best[0] + best[1]) / 2, q = w2s({ x: A.x + u.x * t, y: A.y + u.y * t });
+  let ang = Math.atan2(u.y, u.x); if (ang > Math.PI / 2 || ang < -Math.PI / 2) ang += Math.PI;
+  const cm = Math.round(w.thickness * 1000) / 10, txt = String(cm).replace('.', ',');
+  ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(ang);
+  ctx.font = `600 ${Math.round(clamp(px * 0.72, 8, 12))}px Inter, system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillText(txt, 0, 0.5); ctx.restore();
+}
+// Fangen fürs Messen: Raumecken, Wandecken, Knoten, dann Wandoberflächen (für lichte Maße)
+function snapMeasure(f, p) {
+  const tol = 10 / view.s, deg = degreeMap(f);
+  let best = null, bd = tol;
+  const pts = [];
+  for (const r of f.rooms) for (const q of r.points) pts.push(q);
+  for (const w of f.walls) for (const q of wallQuad(f, w, deg)) pts.push(q);
+  for (const n of f.nodes) pts.push(n);
+  for (const q of pts) { const d = dist(q, p); if (d < bd) { bd = d; best = { x: q.x, y: q.y }; } }
+  if (best) return best;
+  for (const w of f.walls) {
+    const q = wallQuad(f, w, deg);
+    for (const [a, b] of [[q[0], q[1]], [q[3], q[2]]]) {   // die beiden Wandoberflächen
+      const pr = projOnSeg(p, a, b); if (pr.d < bd) { bd = pr.d; best = { x: pr.q.x, y: pr.q.y, face: true }; }
+    }
+  }
+  return best || snapWorld(f, p);
 }
 
 function drawItem(it) {
@@ -1260,7 +1382,7 @@ function drawToolPreview(f, deg) {
       hud = isTouch() ? '' : `Von: <b>${refName(draft.from)}</b> → Ziel anklicken`;
     }
   } else if (tool === 'measure') {
-    const s = snapWorld(f, mouseW);
+    const s = snapMeasure(f, mouseW);
     if (draft && draft.a) {
       const q = w2s(draft.a); ctx.beginPath(); ctx.arc(q.x, q.y, 5, 0, Math.PI * 2); ctx.fillStyle = C.measure; ctx.fill();
       if (!isTouch() && dist(draft.a, s) > 0.01) {
@@ -1527,7 +1649,7 @@ function toolDown(p, e) {
     project.links.push(l); draft = null; selection = { kind: 'link', id: l.id }; setTool('select'); changed(); openSheet();
     setTimeout(() => { const i = document.querySelector('#panel input[data-focus=name]'); if (i && !isTouch()) i.focus(); }, 0);
   } else if (tool === 'measure') {
-    const s = snapWorld(f, p);
+    const s = snapMeasure(f, p);
     if (!draft || !draft.a) { draft = { a: s }; renderToolOpts(); requestDraw(); return; }
     if (dist(draft.a, s) < 0.005) return;
     const d = { id: uid(), a: { x: r3(draft.a.x), y: r3(draft.a.y) }, b: { x: r3(s.x), y: r3(s.y) }, label: '', notes: '', props: [] };
@@ -2405,7 +2527,12 @@ function renderOverview(p, f) {
   p.append(h('h3', {}, 'Einstellungen'));
   p.append(textRow('Projektname', () => project.name, v => { project.name = v; $('#projName').value = v; }));
   p.append(numRow('Fangraster', () => project.settings.grid * 100, v => project.settings.grid = Math.max(0.1, v) / 100, { step: 1, unit: 'cm' }));
-  p.append(checkRow('Wandmaße zeigen', () => project.settings.showDims, v => project.settings.showDims = v));
+  p.append(h('h3', {}, 'Bemaßung'));
+  p.append(checkRow('Lichte Raummaße', () => project.settings.dimRoom, v => project.settings.dimRoom = v));
+  p.append(checkRow('Außenmaße (Maßketten)', () => project.settings.dimOuter, v => project.settings.dimOuter = v));
+  p.append(checkRow('Wandstärken (cm)', () => project.settings.dimThick, v => project.settings.dimThick = v));
+  p.append(checkRow('Wandlängen (Wandmitte)', () => project.settings.showDims, v => project.settings.showDims = v));
+  p.append(h('p', { class: 'muted', style: 'font-size:12px;margin:4px 0 0' }, 'Eigene Maße: Werkzeug „Messen“ – fängt an Raumecken und Wandoberflächen.'));
   p.append(checkRow('Etage darunter', () => project.settings.showGhost, v => project.settings.showGhost = v));
   p.append(h('p', { class: 'muted', style: 'font-size:12px;margin-top:16px' }, h('span', { class: 'sync-info' }, syncText()), ` · Version ${APP_VERSION}`));
 }
@@ -2990,7 +3117,8 @@ function zoomFit() {
   if (!pts.length) { view.s = 50; view.ox = CW / 2 - 5 * 50; view.oy = CH / 2 - 4 * 50; requestDraw(); return; }
   const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  view.s = clamp(Math.min((CW - 120) / Math.max(x1 - x0, 1), (CH - 120) / Math.max(y1 - y0, 1)), 5, 300);
+  const pad = project.settings.dimOuter && f.walls.length ? 220 : 120;   // Platz für die Maßketten außen
+  view.s = clamp(Math.min((CW - pad) / Math.max(x1 - x0, 1), (CH - pad) / Math.max(y1 - y0, 1)), 5, 300);
   view.ox = CW / 2 - (x0 + x1) / 2 * view.s; view.oy = CH / 2 - (y0 + y1) / 2 * view.s; requestDraw();
 }
 function zoomBy(k) { const c = s2w(CW / 2, CH / 2); view.s = clamp(view.s * k, 5, 600); view.ox = CW / 2 - c.x * view.s; view.oy = CH / 2 - c.y * view.s; requestDraw(); }
