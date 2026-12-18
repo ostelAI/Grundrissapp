@@ -385,8 +385,9 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.9';
+const APP_VERSION = '1.2.10';
 const CHANGELOG = [
+  { v: '1.2.10', items: ['Nullpunkt: im Werkzeug „Messen“ einmal setzen – danach misst jedes Maß von dort aus', 'Eigenes Maß doppelt antippen (oder „Maß ändern“) und neuen Wert eingeben: die Wand am Endpunkt rückt parallel nach, wahlweise verschiebt sich das ganze Haus parallel – der Nullpunkt bleibt fest', 'Wandstärken stehen nur noch an der ausgewählten Wand (weniger überladen)'] },
   { v: '1.2.9', items: ['Maße sehen jetzt aus wie in einer SolidWorks-Zeichnung: dünne graue Linien, kleine Kreise an Messpunkten und Maßlinienenden, Zahl frei über der Linie'] },
   { v: '1.2.8', items: ['Maße ändern wie in CAD: lichtes Raummaß, Gesamtmaß außen oder Wandstärke antippen, neuen Wert eingeben – die Wand rückt nach, Räume und Fenster gehen mit',
     'Eigene Maße wie in SolidWorks: Punkte rasten an Ecken und Wandoberflächen ein, Maßlinie lässt sich parallel wegziehen (Hilfslinien führen zu den Messpunkten), wahlweise waagrecht, senkrecht oder ausgerichtet'] },
@@ -565,13 +566,15 @@ function newFloor(name, elevation = 0, height = 2.6) {
 }
 function newProject(name = 'Mein Haus') {
   return { id: uid(), name, version: 1, created: Date.now(), floors: [newFloor('Erdgeschoss')], links: [],
-    settings: { grid: 0.05, wallThickness: 0.24, showDims: false, showGhost: true, ortho: true, dimRoom: true, dimOuter: true, dimThick: true, dimV2: true } };
+    settings: { grid: 0.05, wallThickness: 0.24, showDims: false, showGhost: true, ortho: true, dimRoom: true, dimOuter: true, dimThick: false, dimV2: true, dimV3: true, fromOrigin: true } };
 }
 function normalize(p) {
   p.id = p.id || uid();
   p.settings = Object.assign({ grid: 0.05, wallThickness: 0.24, showDims: true, showGhost: true, ortho: true, dimRoom: true, dimOuter: true, dimThick: true }, p.settings || {});
   // 1.2.7: Bauzeichnungs-Bemaßung ersetzt standardmäßig die Wandmitte-Maße
   if (!p.settings.dimV2) { p.settings.showDims = false; p.settings.dimV2 = true; }
+  if (!p.settings.dimV3) { p.settings.dimThick = false; p.settings.dimV3 = true; }   // 1.2.10: Wandstärken nur an der ausgewählten Wand
+  if (p.settings.fromOrigin === undefined) p.settings.fromOrigin = true;
   p.links = p.links || [];
   if (!p.floors || !p.floors.length) p.floors = [newFloor('Erdgeschoss')];
   for (const f of p.floors) for (const k of ['nodes', 'walls', 'openings', 'rooms', 'items', 'dims']) f[k] = f[k] || [];
@@ -926,7 +929,7 @@ function elName(f, kind, el) {
   if (kind === 'item') return el.name || 'Objekt';
   if (kind === 'node') return 'Eckpunkt';
   if (kind === 'link') return el.label || 'Verknüpfung';
-  if (kind === 'dim') return el.label || `Maß ${fmt(dist(el.a, el.b))} m`;
+  if (kind === 'dim') return el.label || `Maß ${fmt(dimGeom(el).L)} m`;
   return '?';
 }
 function elIcon(kind, el) {
@@ -1039,7 +1042,8 @@ function draw() {
   // Maße
   if (project.settings.showDims && view.s > 18) for (const w of f.walls) drawWallDim(f, w);
   const S = project.settings;
-  if (S.dimThick && view.s > 30) for (const w of f.walls) drawWallThickness(f, w);
+  if (view.s > 30) for (const w of f.walls) if (S.dimThick || sameRef(selection, 'wall', w.id)) drawWallThickness(f, w);
+  if (f.origin) drawOrigin(f.origin);
   if (S.dimOuter && view.s > 8) drawOuterDims(f, quads);
   // Objekte
   for (const it of f.items) drawItem(it);
@@ -1120,6 +1124,15 @@ function drawWallDim(f, w) {
 
 /* ---------- Bemaßung wie in der Bauzeichnung ----------
    Maßlinie mit Hilfslinien und Schrägstrichen; Zahl in m über der Linie (wie auf Bauplänen). */
+function drawOrigin(o) {   // Nullpunkt: Kreis mit Kreuz, „0“
+  const q = w2s(o); ctx.save(); ctx.strokeStyle = '#c2255c'; ctx.fillStyle = '#c2255c'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(q.x, q.y, 8, 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(q.x - 13, q.y); ctx.lineTo(q.x + 13, q.y); ctx.moveTo(q.x, q.y - 13); ctx.lineTo(q.x, q.y + 13); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.arc(q.x, q.y, 8, -Math.PI / 2, 0); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.arc(q.x, q.y, 8, Math.PI / 2, Math.PI); ctx.closePath(); ctx.fill();
+  ctx.font = '700 11px Inter, system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText('0', q.x + 9, q.y - 8);
+  ctx.restore();
+}
 function dimDots(pts, col, r = 2.6) {
   ctx.save(); ctx.lineWidth = 0.9; ctx.strokeStyle = col; ctx.fillStyle = C.paper;
   for (const p of pts) { ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fill(); ctx.stroke(); }
@@ -1234,6 +1247,57 @@ function dimHitAt(x, y) {
    Eine Wand wird mit ihrer ganzen geraden Flucht (alle Wandstücke auf derselben Linie) parallel verschoben;
    angrenzende Wände werden länger/kürzer, Räume (auto) passen sich an, Öffnungen in angrenzenden Wänden
    behalten ihre Lage im Raum. */
+// Eigenes Maß auf neuen Wert bringen: Punkt a bleibt fest (Nullpunkt), am Punkt b rückt die Wand parallel nach
+// oder das ganze Haus verschiebt sich parallel (alle Stockwerke, damit sie übereinander bleiben).
+function dimDir(d) {
+  const m = d.mode || 'al';
+  if (m === 'h') return { x: Math.sign(d.b.x - d.a.x) || 1, y: 0 };
+  if (m === 'v') return { x: 0, y: Math.sign(d.b.y - d.a.y) || 1 };
+  const L = dist(d.a, d.b) || 1; return { x: (d.b.x - d.a.x) / L, y: (d.b.y - d.a.y) / L };
+}
+function wallAtPoint(f, p, u) {   // Wand, deren Oberfläche oder Achse durch p geht, möglichst quer zu u
+  const deg = degreeMap(f); let best = null, bs = -1;
+  for (const w of f.walls) {
+    const fr = wallFrame(f, w), cr = Math.abs(fr.u.x * u.y - fr.u.y * u.x); if (cr < 0.2) continue;
+    const q = wallQuad(f, w, deg);
+    const dd = Math.min(projOnSeg(p, q[0], q[1]).d, projOnSeg(p, q[3], q[2]).d, projOnSeg(p, fr.A, fr.B).d);
+    if (dd < 0.03 && cr > bs) { bs = cr; best = w; }
+  }
+  return best;
+}
+function onWallLine(f, walls, p) {   // liegt p auf einer Oberfläche/Achse dieser Wände?
+  const deg = degreeMap(f);
+  for (const id of walls) { const w = f.walls.find(x => x.id === id); if (!w) continue; const q = wallQuad(f, w, deg), fr = wallFrame(f, w);
+    if (Math.min(projOnSeg(p, q[0], q[1]).d, projOnSeg(p, q[3], q[2]).d, projOnSeg(p, fr.A, fr.B).d) < 0.02) return true; }
+  return false;
+}
+function moveHouse(dv, keepDim) {
+  const sh = p => { p.x = r3(p.x + dv.x); p.y = r3(p.y + dv.y); };
+  for (const f of project.floors) {
+    f.nodes.forEach(sh); f.items.forEach(sh);
+    for (const r of f.rooms) if (!r.auto) r.points.forEach(sh);
+    for (const d of f.dims) { if (!(d.origin || d === keepDim)) sh(d.a); sh(d.b); }
+    refreshRooms(f);
+  }
+}
+async function editUserDim(d) {
+  const f = F(), g = dimGeom(d), u = dimDir(d), w = wallAtPoint(f, d.b, u);
+  const ch = [];
+  if (w) ch.push({ k: 'wall', label: 'Wand am Endpunkt rückt parallel (ganze Wandflucht)' });
+  ch.push({ k: 'house', label: 'Ganzes Haus verschiebt sich parallel' });
+  const r = await lenDialog('Maß ändern', d.origin ? 'Abstand vom Nullpunkt' : 'Neues Maß', fmt(g.L), ch);
+  if (!r) return;
+  const dl = r.v - g.L; if (Math.abs(dl) < 0.0005) return;
+  const dv = { x: u.x * dl, y: u.y * dl };
+  if (r.choice.k === 'wall') {
+    const { walls } = wallLineNodes(f, w), move = [];
+    for (const x of f.dims) for (const k of ['a', 'b']) { if (x.origin && k === 'a') continue; if (onWallLine(f, walls, x[k])) move.push(x[k]); }
+    moveWallLine(f, w, dv);
+    for (const p of move) { p.x = r3(p.x + dv.x); p.y = r3(p.y + dv.y); }
+    if (!move.includes(d.b)) { d.b.x = r3(d.b.x + dv.x); d.b.y = r3(d.b.y + dv.y); }
+  } else moveHouse(dv, d);
+  changed(); toast(`Maß jetzt ${fmt(r.v)} m`);
+}
 function wallLineNodes(f, w0) {
   const { A, u } = wallFrame(f, w0), onLine = n => Math.abs((n.x - A.x) * u.y - (n.y - A.y) * u.x) < 0.01;
   const nodes = new Set([w0.a, w0.b]), walls = new Set([w0.id]); let grow = true;
@@ -1276,11 +1340,11 @@ const parseLen = v => { const x = parseFloat(String(v).replace(',', '.').replace
 async function lenDialog(title, label, value, choices, unit = 'm') {
   const inp = h('input', { value: String(value).replace('.', ','), inputmode: 'decimal', style: 'width:100%;font-size:18px' });
   let pick = choices && choices.length ? 0 : -1;
-  const chs = choices && choices.length > 1 ? h('div', { class: 'field' }, h('label', {}, 'Welche Wand rückt?'),
+  const chs = choices && choices.length > 1 ? h('div', { class: 'field' }, h('label', {}, choices.some(c => c.k === 'house') ? 'Was soll sich bewegen?' : 'Welche Wand rückt?'),
     ...choices.map((c, i) => { const rb = h('input', { type: 'radio', name: 'dimside', checked: i === 0 }); rb.onchange = () => pick = i;
       return h('label', { style: 'display:flex;gap:8px;align-items:center;font-size:14px;color:var(--text);padding:4px 0' }, rb, c.label); })) : null;
   const ok = await modal({ title, body: h('div', {}, h('div', { class: 'field' }, h('label', {}, label + ` (${unit})`), inp), chs,
-    h('p', { class: 'muted', style: 'font-size:12px;margin:6px 0 0' }, 'Die ganze gerade Wandflucht wird verschoben; angrenzende Wände werden länger oder kürzer.')),
+    h('p', { class: 'muted', style: 'font-size:12px;margin:6px 0 0' }, 'Alles rückt parallel (nie nur eine Ecke). Bei einer Wand wird die ganze gerade Wandflucht verschoben; angrenzende Wände werden länger oder kürzer. Rückgängig mit ↶.')),
     actions: [{ label: 'Abbrechen', value: false }, { label: 'Übernehmen', value: true, primary: true }] });
   if (!ok) return null;
   const v = parseLen(inp.value); if (v == null || v <= 0) { toast('Bitte eine Zahl eingeben.'); return null; }
@@ -1331,9 +1395,13 @@ function snapMeasure(f, p) {
   let best = null, bd = tol;
   const pts = [];
   for (const r of f.rooms) for (const q of r.points) pts.push(q);
-  // Wandecken nur an freien Wandenden (an Stößen liegen sie im Mauerwerk)
-  for (const w of f.walls) { const q = wallQuad(f, w, deg); if ((deg.get(w.a) || 0) <= 1) pts.push(q[0], q[3]); if ((deg.get(w.b) || 0) <= 1) pts.push(q[1], q[2]); }
-  for (const n of f.nodes) pts.push(n);
+  // Wandecken nur, wo sie sichtbar sind (z. B. äußere Hausecken) – nicht im Mauerwerk an Wandstößen
+  const quads = f.walls.map(w => wallQuad(f, w, deg)), e = 0.02;
+  const inWall = p => quads.some(q => pointInPoly(p, q));
+  for (const q of quads) for (const c of q) {
+    if ([[e, e], [-e, e], [e, -e], [-e, -e]].some(([dx, dy]) => !inWall({ x: c.x + dx, y: c.y + dy }))) pts.push(c);
+  }
+  // Knoten (Wandmitte) bewusst nicht: gemessen wird an Oberflächen und Ecken
   for (const q of pts) { const d = dist(q, p); if (d < bd) { bd = d; best = { x: q.x, y: q.y, corner: true }; } }
   if (best) return best;
   for (const w of f.walls) {
@@ -1531,6 +1599,10 @@ function drawToolPreview(f, deg) {
     }
   } else if (tool === 'measure') {
     const s = snapMeasure(f, mouseW);
+    if (draft && draft.setOrigin) { drawSnapMark(s); hud = isTouch() ? '' : 'Nullpunkt hier setzen'; }
+    else if ((!draft || !draft.a) && f.origin && project.settings.fromOrigin && !isTouch() && dist(f.origin, s) > 0.01) {
+      drawDim({ a: f.origin, b: s, mode: Math.abs(s.x - f.origin.x) >= Math.abs(s.y - f.origin.y) ? 'h' : 'v' }, C.measure, true);
+    }
     if (draft && draft.a) {
       const q = w2s(draft.a); ctx.beginPath(); ctx.arc(q.x, q.y, 5, 0, Math.PI * 2); ctx.fillStyle = C.measure; ctx.fill();
       if (!isTouch() && dist(draft.a, s) > 0.01) {
@@ -1749,6 +1821,7 @@ cv.addEventListener('pointercancel', pointerEnd);
 cv.addEventListener('dblclick', e => { if (lastPtrType !== 'touch') onDouble(s2w(e.offsetX, e.offsetY)); });
 function onDouble(p) {
   if (walk.active && tool === 'select') { walkTeleport(p); return; }
+  if (tool === 'select') { const hh = hitTest(F(), p); if (hh && (hh.kind === 'dim' || hh.kind === 'dimEnd')) { const d = findEl('dim', hh.id, F()); if (d) { editUserDim(d); return; } } }
   if (tool === 'wall') { draft = null; renderToolOpts(); requestDraw(); }
   else if (tool === 'room' && draft && draft.points) finishPolyRoom();
   else if (tool === 'select' && selection && selection.kind === 'room') { openSheet(); const i = document.querySelector('#panel input[data-focus=name]'); if (i) { i.focus(); i.select(); } }
@@ -1809,11 +1882,17 @@ function toolDown(p, e) {
     setTimeout(() => { const i = document.querySelector('#panel input[data-focus=name]'); if (i && !isTouch()) i.focus(); }, 0);
   } else if (tool === 'measure') {
     const s = snapMeasure(f, p);
-    if (!draft || !draft.a) { draft = { a: s }; renderToolOpts(); requestDraw(); return; }
-    if (dist(draft.a, s) < 0.005) return;
-    const d = { id: uid(), a: { x: r3(draft.a.x), y: r3(draft.a.y) }, b: { x: r3(s.x), y: r3(s.y) }, label: '', notes: '', props: [] };
+    if (draft && draft.setOrigin) { f.origin = { x: r3(s.x), y: r3(s.y) }; draft = null; changed(); renderToolOpts(); toast('Nullpunkt gesetzt – ab jetzt misst jedes Maß von hier.'); return; }
+    let a0 = draft && draft.a, mode;
+    if (!a0 && f.origin && project.settings.fromOrigin) {   // vom Nullpunkt aus: waagrecht oder senkrecht, je nach Richtung
+      a0 = f.origin; mode = Math.abs(s.x - a0.x) >= Math.abs(s.y - a0.y) ? 'h' : 'v';
+    }
+    if (!a0) { draft = { a: s }; renderToolOpts(); requestDraw(); return; }
+    if (dist(a0, s) < 0.005) return;
+    const d = { id: uid(), a: { x: r3(a0.x), y: r3(a0.y) }, b: { x: r3(s.x), y: r3(s.y) }, label: '', notes: '', props: [] };
+    if (mode) { d.mode = mode; d.origin = true; }
     f.dims.push(d); draft = null; selection = { kind: 'dim', id: d.id }; changed(); renderToolOpts();
-    toast(`📏 Gemessen: <b>${fmt(dist(d.a, d.b))} m</b> – bleibt als Bemaßung im Plan`);
+    toast(`📏 Gemessen: <b>${fmt(dimGeom(d).L)} m</b> – bleibt als Bemaßung im Plan`);
   }
 }
 function placeWallTo(s) {
@@ -2008,8 +2087,18 @@ function renderToolOpts() {
     hint(`${draft.points.length} Punkte`);
     if (draft.points.length >= 3) el.append(btn(svg('check') + 'Raum schließen', finishPolyRoom, 'chip active'));
     el.append(btn('Abbrechen', cancelDraft));
+  } else if (tool === 'measure' && draft && draft.setOrigin) {
+    hint('Punkt für den Nullpunkt antippen (fängt an Ecken)'); el.append(btn('Abbrechen', cancelDraft));
   } else if (tool === 'measure' && draft && draft.a) {
     hint('Zweiten Punkt wählen'); el.append(btn('Abbrechen', cancelDraft));
+  } else if (tool === 'measure') {
+    const f = F();
+    el.append(btn(f.origin ? '⊕ Nullpunkt neu setzen' : '⊕ Nullpunkt setzen', () => { draft = { setOrigin: true }; renderToolOpts(); requestDraw(); }, f.origin ? 'chip' : 'chip active'));
+    if (f.origin) {
+      el.append(btn((project.settings.fromOrigin ? '✓ ' : '') + 'ab Nullpunkt messen', () => { project.settings.fromOrigin = !project.settings.fromOrigin; changed(); renderToolOpts(); }, project.settings.fromOrigin ? 'chip active' : 'chip'));
+      el.append(btn('Nullpunkt entfernen', () => { delete f.origin; changed(); renderToolOpts(); }));
+    }
+    if (mobile) hint(f.origin && project.settings.fromOrigin ? 'Punkt antippen – Maß vom Nullpunkt' : t.mhint);
   } else if (tool === 'link' && draft && draft.from) {
     hint('Von „' + refName(draft.from) + '“ → Ziel wählen'); el.append(btn('Abbrechen', cancelDraft));
   } else if (mobile && t && tool !== 'select') hint(t.mhint);
@@ -2545,12 +2634,13 @@ function renderPanel() {
     p.append(h('div', { class: 'hint' }, 'Eckpunkt ziehen verändert alle angeschlossenen Wände. Auf einen anderen Punkt ziehen = verbinden.'));
   } else if (kind === 'dim') {
     p.append(h('div', { class: 'stat' },
-      h('div', {}, h('b', {}, fmt(dist(el.a, el.b)) + ' m'), h('span', {}, 'Länge')),
+      h('div', {}, h('b', {}, fmt(dimGeom(el).L) + ' m'), h('span', {}, 'Maß')),
       h('div', {}, h('b', {}, fmt(Math.abs(el.b.x - el.a.x)) + ' m'), h('span', {}, 'waagrecht')),
       h('div', {}, h('b', {}, fmt(Math.abs(el.b.y - el.a.y)) + ' m'), h('span', {}, 'senkrecht'))));
+    p.append(h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => editUserDim(el) }, '✏️ Maß ändern …')));
     p.append(selectRow('Art', [['al', 'ausgerichtet (schräg)'], ['h', 'waagrecht'], ['v', 'senkrecht']], () => el.mode || 'al', v => { el.mode = v; el.off = 0; }));
     p.append(textRow('Beschriftung', () => el.label, v => el.label = v, { placeholder: 'z. B. Platz für Schrank', focus: 'name' }));
-    p.append(h('div', { class: 'hint' }, 'Maßlinie ziehen = parallel wegschieben (Hilfslinien bleiben an den Messpunkten) · Messpunkte ziehen = neu fangen (Ecken, Wandoberflächen).'));
+    p.append(h('div', { class: 'hint' }, 'Maß doppelt antippen = Wert ändern (Wand oder Haus rückt parallel) · Maßlinie ziehen = parallel wegschieben · Messpunkte ziehen = neu fangen.'));
   } else if (kind === 'link') {
     p.append(textRow('Bezeichnung', () => el.label, v => el.label = v, { placeholder: 'z. B. schaltet, Stromkreis 3, Leitung …', focus: 'name' }));
     p.append(colorRow('Farbe', () => el.color || C.link, v => el.color = v));
@@ -2689,7 +2779,7 @@ function renderOverview(p, f) {
   p.append(h('h3', {}, 'Bemaßung'));
   p.append(checkRow('Lichte Raummaße', () => project.settings.dimRoom, v => project.settings.dimRoom = v));
   p.append(checkRow('Außenmaße (Maßketten)', () => project.settings.dimOuter, v => project.settings.dimOuter = v));
-  p.append(checkRow('Wandstärken (cm)', () => project.settings.dimThick, v => project.settings.dimThick = v));
+  p.append(checkRow('Wandstärken überall (cm)', () => project.settings.dimThick, v => project.settings.dimThick = v));
   p.append(checkRow('Wandlängen (Wandmitte)', () => project.settings.showDims, v => project.settings.showDims = v));
   p.append(h('p', { class: 'muted', style: 'font-size:12px;margin:4px 0 0' }, 'Eigene Maße: Werkzeug „Messen“ – fängt an Raumecken und Wandoberflächen.'));
   p.append(checkRow('Etage darunter', () => project.settings.showGhost, v => project.settings.showGhost = v));

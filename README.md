@@ -107,3 +107,7 @@ Einstellbar unter „Bemaßung“ (`settings.dimRoom`, `dimOuter`, `dimThick`, `
   ganze gerade Wandflucht; angrenzende Öffnungen behalten ihre Lage, Räume (auto) passen sich an.
 - **Eigene Maße** (`f.dims`): Messpunkte `a`, `b` fest, Maßlinie um `off` (m) versetzt, `mode` = `al` | `h` | `v`;
   Ziehen der Maßlinie ändert nur `off` (Hilfslinien bleiben an den Punkten), Punkte fangen per `snapMeasure`.
+- **Nullpunkt** (`floor.origin`): im Werkzeug „Messen“ setzen; mit `settings.fromOrigin` beginnt jedes Maß dort
+  (`dim.origin = true`, waagrecht/senkrecht je nach Richtung). Maß doppelt antippen oder „Maß ändern“ → `editUserDim`:
+  Punkt a bleibt fest, am Punkt b rückt die Wandflucht parallel (`moveWallLine`) oder das ganze Haus (`moveHouse`,
+  alle Stockwerke). Wandstärken nur noch an der ausgewählten Wand (`settings.dimThick` = überall).
