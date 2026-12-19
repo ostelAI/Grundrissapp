@@ -270,6 +270,8 @@ footer#statusbar span{min-width:0;white-space:nowrap;overflow:hidden;text-overfl
 .lay .ctl{display:flex;gap:5px;flex-wrap:wrap}
 .lay .ctl select,.lay .ctl input{padding:4px 6px;min-width:0;max-width:100%}
 .lay .mvs{display:flex;flex:none}
+#panelBody a{color:var(--accent-ink)}
+.shaftsvg{background:var(--surface-2);border-radius:12px;padding:10px;margin:10px 0}
 .lay .x,.mat .x{background:transparent;padding:5px 6px;color:var(--muted)}
 .list .it.cur{background:var(--accent-weak);font-weight:600}
 .mat table{width:100%;table-layout:fixed;border-collapse:collapse;margin:6px 0 16px;font-size:13px}
@@ -471,8 +473,11 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.29';
+const APP_VERSION = '1.2.30';
 const CHANGELOG = [
+  { v: '1.2.30', items: ['Neues Werkzeug „Leitung“: Wasser, Heizung, Abwasser, Strom, Netzwerk, Leerrohr und Lüftung im Plan zeichnen. Enden rasten an Waschbecken, Steckdose, Verteiler, Schacht oder einer anderen Leitung ein und wandern mit. Längen mit senkrechten Stücken, auch in 3D und in der Wandansicht',
+    'Neues Werkzeug „Schacht“: Versorgungsschacht durch alle Stockwerke. Du legst fest, welche Leitungen hineinkommen, die App zeichnet den Querschnitt und sagt, ob alles mit Dämmung passt. Der Heizkreisverteiler lässt sich direkt an den Schacht setzen',
+    'Materialliste mit Rohren, Kabeln, Dämmung, Bögen und Abzweigen: gleiche Rohrgrößen werden zusammengefasst und auf möglichst wenige Ringe und Stangen verteilt'] },
   { v: '1.2.29', items: ['Neues Werkzeug „Ausbau“: Fußbodenaufbau je Raum mit Vorlagen (Fußbodenheizung, Estrich, Dämmung, OSB, Parkett, Flüssigfußboden …), Schichten und Dicken frei wählbar. Heizkreise und Rohrlängen werden berechnet und im Plan gezeigt',
     'Decke abhängen: CD- und UD-Profile, Abhänger und Gipskartonplatten werden geplant, im Plan und in 3D gezeigt und so verteilt, dass wenig Verschnitt bleibt. Vergleich der Plattenformate, Plattennummern für den Zuschnitt',
     'Materialliste für Raum, Stockwerk oder ganzes Haus mit Einkaufsmengen in Paketen, zum Kopieren, Drucken oder für Excel (Menü ⋮ oder im Ausbau)',
@@ -558,6 +563,8 @@ const ICONS = {
   edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   cut: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.6 7.6 20 17M8.6 16.4 20 7"/>',
   build: '<path d="M3 6.5h18M3 11h18M3 15.5h18M3 20h18"/><path d="M7 6.5 9 11M15 6.5l2 4.5M6 15.5l1.5 4.5M14 15.5l1.5 4.5"/><path d="M3 3h18"/>',
+  pipe: '<path d="M3 7h9a4 4 0 0 1 4 4v10M3 12h7a1.5 1.5 0 0 1 1.5 1.5V21"/><path d="M3 5v9M9.5 21h8.5"/>',
+  shaft: '<rect x="3" y="4" width="18" height="16" rx="1.5"/><circle cx="8.5" cy="12" r="3"/><circle cx="14.5" cy="9" r="1.3"/><circle cx="18" cy="9" r="1.3"/><circle cx="14.5" cy="14.5" r="1.3"/><circle cx="18" cy="14.5" r="1.3"/>',
   riss: '<path d="M2.5 13h19"/><path d="M12 13 7.5 5.5h9z"/><path d="M4 20.5h16M7 17v3.5M17 17v3.5"/>',
   rotate: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
@@ -707,6 +714,7 @@ const LIB = [
     { key: 'waermepumpe', name: 'Wärmepumpe (außen)', ic: '🌬️', w: 1.15, d: 0.45, h: 0.95, color: '#e4e6e8' },
     { key: 'speicher', name: 'Warmwasserspeicher', ic: '🛢️', w: 0.65, d: 0.65, h: 1.6, color: '#e4e6e8' },
     { key: 'hkv', name: 'Heizkreisverteiler', ic: '♨️', w: 0.725, d: 0.12, h: 0.75, z: 0.35, color: '#eef0f1' },
+    { key: 'schacht', name: 'Versorgungsschacht', ic: '🗄️', w: 0.9, d: 0.35, h: 2.6, color: '#f1f1ee' },
     { key: 'meterriss', name: 'Meterriss', ic: '📐', w: 0.3, d: 0.01, h: 0.02, z: 0.99, color: '#e11d48' },
     { key: 'klima', name: 'Klimagerät', ic: '❄️', w: 0.85, d: 0.22, h: 0.3, z: 2.1, color: '#f5f6f7' },
   ]},
@@ -730,7 +738,7 @@ const ROOM_NAMES = ['Wohnzimmer', 'Küche', 'Esszimmer', 'Schlafzimmer', 'Kinder
    Projekt / Datenmodell
    ===================================================================== */
 function newFloor(name, elevation = 0, height = 2.6) {
-  return { id: uid(), name, elevation, height, slab: 0.25, nodes: [], walls: [], openings: [], rooms: [], items: [], dims: [], fix: [], def: { h: false, v: false } };
+  return { id: uid(), name, elevation, height, slab: 0.25, nodes: [], walls: [], openings: [], rooms: [], items: [], dims: [], pipes: [], fix: [], def: { h: false, v: false } };
 }
 function newProject(name = 'Mein Haus') {
   return { id: uid(), name, version: 1, created: Date.now(), floors: [newFloor('Erdgeschoss')], links: [],
@@ -745,7 +753,7 @@ function normalize(p) {
   if (p.settings.fromOrigin === undefined) p.settings.fromOrigin = true;
   p.links = p.links || [];
   if (!p.floors || !p.floors.length) p.floors = [newFloor('Erdgeschoss')];
-  for (const f of p.floors) for (const k of ['nodes', 'walls', 'openings', 'rooms', 'items', 'dims', 'fix']) f[k] = f[k] || [];
+  for (const f of p.floors) for (const k of ['nodes', 'walls', 'openings', 'rooms', 'items', 'dims', 'pipes', 'fix']) f[k] = f[k] || [];
   // 1.2.23: vorhandene Häuser gelten außen als definiert (Außenwände rücken nicht mehr durch Innenmaße)
   for (const f of p.floors) if (!f.def) f.def = { h: f.walls.length > 2, v: f.walls.length > 2, all: f.walls.length > 2 };
   return p;
@@ -833,7 +841,7 @@ const sortedFloors = () => [...project.floors].sort((a, b) => a.elevation - b.el
 const F = () => project.floors.find(f => f.id === currentFloorId) || sortedFloors()[0];
 const floorById = id => project.floors.find(f => f.id === id);
 const N = (f, id) => f.nodes.find(n => n.id === id);
-const COLL = { node: 'nodes', wall: 'walls', opening: 'openings', room: 'rooms', item: 'items', dim: 'dims' };
+const COLL = { node: 'nodes', wall: 'walls', opening: 'openings', room: 'rooms', item: 'items', dim: 'dims', pipe: 'pipes' };
 const findEl = (kind, id, f = F()) => kind === 'link' ? project.links.find(l => l.id === id) : (f[COLL[kind]] || []).find(e => e.id === id);
 currentFloorId = sortedFloors()[0].id;
 
@@ -871,7 +879,7 @@ function undo() { if (!undoStack.length) return; redoStack.push(lastState); rest
 function redo() { if (!redoStack.length) return; undoStack.push(lastState); restore(redoStack.pop()); updateUndoBtns(); }
 function updateUndoBtns() { $('#undoBtn').disabled = !undoStack.length; $('#redoBtn').disabled = !redoStack.length; }
 function changed(rerender = true) {
-  healWalls(F()); syncChimneys(); syncOpenings(); autoRooms(F()); refreshRooms(F()); commit(); requestDraw(); dirty3d = true; if (rerender) renderPanel();
+  healWalls(F()); syncChimneys(); syncPipes(); syncOpenings(); autoRooms(F()); refreshRooms(F()); commit(); requestDraw(); dirty3d = true; if (rerender) renderPanel();
   bauSendRooms();
 }
 
@@ -1473,11 +1481,11 @@ function newStair(f, p) {
    it.hold = { h|v: { w, s, dir, v, auto } }: fester Abstand v zur Fläche s der Wand w. auto = liegt an (Abstand 0): rückt mit der
    Wand mit, lässt sich aber durch Ziehen wieder lösen. Ohne auto = eingegebenes Maß, fest bis zum Lösen. */
 const PLACES = [['corner', '📐 Ecke', 'Sitzt fest in der Raumecke'], ['wall', '🧱 Wand', 'Steht fest an der Wand'], ['free', '✥ Frei', 'Steht frei im Raum']];
-const PLACE_DEF = { treppe: 'corner', schornstein: 'corner', dusche: 'corner', badewanne: 'corner', kueche: 'corner', kuehlschrank: 'corner', waschmaschine: 'corner', schrank: 'corner', ecksofa: 'corner', duschkabine: 'corner', duschglas: 'corner', hochschrank: 'corner', trockner: 'corner', couchtisch: 'free', rundtisch: 'free', barhocker: 'free', buerostuhl: 'free', pendel: 'free', spot: 'free', stehlampe: 'free', baum: 'free', auto: 'free', freiwanne: 'free', fahrrad: 'free', waermepumpe: 'free',
+const PLACE_DEF = { treppe: 'corner', schornstein: 'corner', schacht: 'corner', dusche: 'corner', badewanne: 'corner', kueche: 'corner', kuehlschrank: 'corner', waschmaschine: 'corner', schrank: 'corner', ecksofa: 'corner', duschkabine: 'corner', duschglas: 'corner', hochschrank: 'corner', trockner: 'corner', couchtisch: 'free', rundtisch: 'free', barhocker: 'free', buerostuhl: 'free', pendel: 'free', spot: 'free', stehlampe: 'free', baum: 'free', auto: 'free', freiwanne: 'free', fahrrad: 'free', waermepumpe: 'free',
   tisch: 'free', stuhl: 'free', sessel: 'free', insel: 'free', lampe: 'free', rauchmelder: 'free', pflanze: 'free', teppich: 'free', box: 'free' };
 const placeSel = {};
 let toolRot = 0;
-const toolKey = () => tool === 'stair' ? 'treppe' : tool === 'chimney' ? 'schornstein' : libKey;
+const toolKey = () => tool === 'stair' ? 'treppe' : tool === 'chimney' ? 'schornstein' : tool === 'shaft' ? 'schacht' : libKey;
 const placeMode = () => placeSel[toolKey()] || PLACE_DEF[toolKey()] || 'wall';
 const canHold = it => !!it;
 const tooBig = (f, it) => chimGaps(f, it).some(g => g.gap < -0.01);
@@ -1533,7 +1541,7 @@ function placeItem(f, it, p, mode, o = {}) {
 }
 // Objekt mit dem aktuellen Werkzeug setzen (auch für die Vorschau)
 function toolItem(f, p) {
-  const at = snapWorld(f, p, { geo: false }), it = tool === 'stair' ? newStair(f, at) : tool === 'chimney' ? newChimney(f, at) : newItem(f, libKey, at);
+  const at = snapWorld(f, p, { geo: false }), it = tool === 'stair' ? newStair(f, at) : tool === 'chimney' ? newChimney(f, at) : tool === 'shaft' ? newShaft(f, at) : newItem(f, libKey, at);
   it.rot = toolRot; it.place = placeMode(); const m = placeItem(f, it, p, it.place, { extra: toolRot }); if (!m) it.place = 'free'; return [it, m];
 }
 // Platz eines vorhandenen Objekts ändern
@@ -1574,9 +1582,9 @@ function autoRail(f, it) {
 const CHIMS = [['one', 'Einzügig'], ['vent', 'Einzügig mit Lüftungsschacht'], ['two', 'Zweizügig']];
 const CHIM_FORM = [['round', 'Zug rund'], ['square', 'Zug eckig (gemauert)']];
 const CHIM_SIZE = { round: { one: [0.36, 0.36], vent: [0.50, 0.36], two: [0.64, 0.36], fs: 0.18 }, square: { one: [0.385, 0.385], vent: [0.51, 0.385], two: [0.635, 0.385], fs: 0.14 } };
-const CHIM_PROPS = ['name', 'x', 'y', 'w', 'd', 'rot', 'flues', 'fshape', 'fs', 'over', 'color', 'place'];
+const CHIM_PROPS = ['name', 'x', 'y', 'w', 'd', 'rot', 'flues', 'fshape', 'fs', 'over', 'color', 'place', 'bau', 'media'];
 let chimKind = 'one', chimForm = 'round', chimSize = null;
-const isChim = it => !!it && it.type === 'schornstein';
+const isChim = it => !!it && (it.type === 'schornstein' || it.type === 'schacht');
 const chimOn = (f, cid) => f.items.find(it => isChim(it) && it.cid === cid);
 const chimAll = cid => project.floors.map(f => [f, chimOn(f, cid)]).filter(q => q[1]);
 const holdOf = (o, ax) => { for (const [f, it] of kin(o)) if (it.hold && it.hold[ax]) return { f, it, h: it.hold[ax] }; return null; };
@@ -1920,9 +1928,10 @@ function elCenter(f, kind, el) {
   if (kind === 'opening') { const fr = openingFrame(f, el); return fr ? fr.c : { x: 0, y: 0 }; }
   if (kind === 'room') return centroid(el.points);
   if (kind === 'dim') return { x: (el.a.x + el.b.x) / 2, y: (el.a.y + el.b.y) / 2 };
+  if (kind === 'pipe') return pipeMid(el);
   return { x: 0, y: 0 };
 }
-const KIND_LABEL = { node: 'Eckpunkt', wall: 'Wand', opening: 'Öffnung', room: 'Raum', item: 'Objekt', link: 'Verknüpfung', dim: 'Bemaßung' };
+const KIND_LABEL = { node: 'Eckpunkt', wall: 'Wand', opening: 'Öffnung', room: 'Raum', item: 'Objekt', link: 'Verknüpfung', dim: 'Bemaßung', pipe: 'Leitung' };
 function elName(f, kind, el) {
   if (kind === 'wall') return el.name || `Wand ${fmt(wallRun(f, el).len)} m`;
   if (kind === 'opening') return el.name || ({ door: 'Tür', window: 'Fenster', passage: 'Durchgang' }[el.type]);
@@ -1930,13 +1939,14 @@ function elName(f, kind, el) {
   if (kind === 'item') return el.name || 'Objekt';
   if (kind === 'node') return 'Eckpunkt';
   if (kind === 'link') return el.label || 'Verknüpfung';
+  if (kind === 'pipe') return el.name || medName(el.m, el.s);
   if (kind === 'dim') return el.label || `Maß ${fmt(dimGeom(el).L)} m`;
   return '?';
 }
 function elIcon(kind, el) {
   if (kind === 'item') return (LIBMAP[el.type] || LIBMAP.box).ic;
   if (kind === 'opening') return el.type === 'window' ? '🪟' : '🚪';
-  return { wall: '🧱', room: '⬚', node: '•', link: '🔗', dim: '📏' }[kind] || '';
+  return { wall: '🧱', room: '⬚', node: '•', link: '🔗', dim: '📏', pipe: '〰️' }[kind] || '';
 }
 function refName(ref) { const r = resolveRef(ref); return r ? elName(r.f, ref.kind, r.el) : '(gelöscht)'; }
 function linksOf(kind, id) { return project.links.filter(l => (l.a.kind === kind && l.a.id === id) || (l.b.kind === kind && l.b.id === id)); }
@@ -2061,6 +2071,7 @@ function draw() {
   drawFeeds(f);
   for (const it of f.items) { ctx.globalAlpha = tool === 'build' && !(it.type === 'hkv' && ausb.tab === 'boden') ? 0.3 : 1; drawItem(it); }
   ctx.globalAlpha = 1;
+  drawPipes(f);
   // Raumbeschriftung
   for (const r of f.rooms) if (r.points.length >= 3) drawRoomLabel(r);
   drawAusbLabels(f);
@@ -2072,7 +2083,7 @@ function draw() {
   drawLinks(f);
   // Bemaßungen
   for (const d of f.dims) drawDim(d, sameRef(selection, 'dim', d.id) ? C.sel : DIM_COL[d.op ? opDimState(f, d) : dimInfo(f).dims.get(d.id)] || C.measure);
-  if (ptr.down && ptr.mode === 'drag' && ptr.hit && (ptr.hit.kind === 'dimEnd' || ptr.hit.kind === 'roomVertex' || ptr.hit.kind === 'itemCorner') && ptr.snap) drawSnapMark(ptr.snap);   // Fang beim Ziehen zeigen
+  if (ptr.down && ptr.mode === 'drag' && ptr.hit && (ptr.hit.kind === 'dimEnd' || ptr.hit.kind === 'roomVertex' || ptr.hit.kind === 'itemCorner' || ptr.hit.kind === 'pipePt') && ptr.snap) drawSnapMark(ptr.snap);   // Fang beim Ziehen zeigen
   // Eckpunkte nur zeigen, wenn Wände frei gezogen werden dürfen und einer gerade angefasst wird
   if (tool === 'select' && !wallsFixed()) for (const n of f.nodes) if (sameRef(hover, 'node', n.id) || sameRef(selection, 'node', n.id)) {
     const q = w2s(n); ctx.beginPath(); ctx.arc(q.x, q.y, 5, 0, Math.PI * 2); ctx.fillStyle = C.sel; ctx.fill();
@@ -2856,7 +2867,7 @@ function drawItem(it) {
     ctx.beginPath(); ctx.arc(0, 0, Math.max(w, d) / 2, 0, Math.PI * 2); ctx.fillStyle = it.color + 'cc'; ctx.fill();
     ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 1; ctx.stroke();
   } else if (isChim(it)) {
-    ctx.restore(); drawChimney(it); return;
+    ctx.restore(); if (it.type === 'schacht') drawShaft(it); else drawChimney(it); return;
   } else if (it.type === 'treppe') {
     drawStair(it); ctx.restore(); return;
   } else {
@@ -2948,6 +2959,9 @@ function drawHighlight(f, ref, color, lw) {
   } else if (ref.kind === 'opening') {
     const fr = openingFrame(f, el); if (!fr) return; const t = fr.w.thickness / 2 + 0.04, hw = el.width / 2;
     pathPoly([[-hw, t], [hw, t], [hw, -t], [-hw, -t]].map(([a, c]) => ({ x: fr.c.x + fr.u.x * a + fr.n.x * c, y: fr.c.y + fr.u.y * a + fr.n.y * c }))); ctx.stroke();
+  } else if (ref.kind === 'pipe') {
+    if (medHidden(el.m)) return; ctx.save(); ctx.globalAlpha = ref === selection ? 0.4 : 0.3; ctx.lineWidth = clamp(sizOf(el.m, el.s)[2] / 1000 * view.s, 4, 60) + 8; ctx.lineJoin = ctx.lineCap = 'round'; pipePath(el.pts); ctx.stroke(); ctx.restore();
+    if (ref === selection && tool === 'select') for (const p of el.pts) { const q = w2s(p); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(q.x, q.y, 5, 0, 7); ctx.fill(); ctx.stroke(); }
   } else if (ref.kind === 'node') {
     const q = w2s(el); ctx.beginPath(); ctx.arc(q.x, q.y, 8, 0, Math.PI * 2); ctx.stroke();
   } else if (ref.kind === 'dim' && ref === selection) {
@@ -3043,6 +3057,10 @@ function drawToolPreview(f, deg) {
     if (!isTouch()) { const [it, m] = toolItem(f, mouseW), q = w2s(it); ctx.save(); ctx.globalAlpha = 0.7; ctx.translate(q.x, q.y); ctx.rotate(it.rot * Math.PI / 180); drawStair(it); ctx.restore(); if (m) drawSnapMark(m); }
   } else if (tool === 'chimney') {
     if (!isTouch()) { const [it, m] = toolItem(f, mouseW); ctx.globalAlpha = 0.7; drawChimney(it); ctx.globalAlpha = 1; if (m) drawSnapMark(m); }
+  } else if (tool === 'shaft') {
+    if (!isTouch()) { const [it, m] = toolItem(f, mouseW); ctx.globalAlpha = 0.7; drawShaft(it, f); ctx.globalAlpha = 1; if (m) drawSnapMark(m); }
+  } else if (tool === 'pipe') {
+    hud = pipePreview(f);
   } else if (tool === 'build') {
     const r = roomAt(f, mouseW); if (!isTouch() && r && !sameRef(selection, 'room', r.id)) { pathPoly(r.points); ctx.strokeStyle = C.hov; ctx.lineWidth = 2; ctx.stroke(); hud = 'Klick: ' + r.name; }
   } else if (tool === 'riss') {
@@ -3214,6 +3232,8 @@ function hitTest(f, p, opt = {}) {
     const lx = dx * Math.cos(a) - dy * Math.sin(a), ly = dx * Math.sin(a) + dy * Math.cos(a);
     if (Math.abs(lx) <= Math.max(it.w / 2, tol) && Math.abs(ly) <= Math.max(it.d / 2, tol) && (it.type !== 'treppe' || stairPath(it).progress(lx, ly) != null)) return { kind: 'item', id: it.id };
   }
+  const sp = selection && selection.kind === 'pipe' && !opt.noVertex && findEl('pipe', selection.id, f); if (sp) { const i = sp.pts.findIndex(q => dist(q, p) < tol); if (i >= 0) return { kind: 'pipePt', id: sp.id, index: i }; }
+  for (let i = f.pipes.length - 1; i >= 0; i--) { const q = f.pipes[i]; if (!medHidden(q.m)) for (let j = 1; j < q.pts.length; j++) if (projOnSeg(p, q.pts[j - 1], q.pts[j]).d < Math.max(tol * 0.8, sizOf(q.m, q.s)[2] / 2000)) return { kind: 'pipe', id: q.id, seg: j }; }
   if (!opt.noNodes && !wallsFixed()) for (const n of f.nodes) if (dist(n, p) < tol) return { kind: 'node', id: n.id };
   const ps = w2s(p);
   for (const d of f.dims) {
@@ -3291,8 +3311,8 @@ cv.addEventListener('pointermove', e => {
     hover = null; cv.style.cursor = 'move';
   } else if (e.pointerType !== 'touch' && (tool === 'select' || tool === 'link')) {
     const hh = hitTest(F(), mouseW, { noNodes: tool === 'link' });
-    hover = hh && hh.kind !== 'roomVertex' && hh.kind !== 'dimEnd' && hh.kind !== 'itemCorner' ? hh : null;
-    cv.style.cursor = hh ? (hh.kind === 'room' || hh.kind === 'link' || (wallsFixed() && (hh.kind === 'wall' || hh.kind === 'node')) ? 'pointer' : 'move') : 'default';
+    hover = hh && hh.kind !== 'roomVertex' && hh.kind !== 'dimEnd' && hh.kind !== 'itemCorner' && hh.kind !== 'pipePt' ? hh : null;
+    cv.style.cursor = hh ? (hh.kind === 'room' || hh.kind === 'link' || (hh.kind === 'pipe' && !sameRef(selection, 'pipe', hh.id)) || (wallsFixed() && (hh.kind === 'wall' || hh.kind === 'node')) ? 'pointer' : 'move') : 'default';
     if (tool === 'link') cv.style.cursor = hh ? 'pointer' : 'crosshair';
   } else { hover = null; cv.style.cursor = tool === 'select' ? 'default' : 'crosshair'; }
   requestDraw();
@@ -3327,6 +3347,7 @@ function onDouble(p) {
   if (walk.active && tool === 'select') { walkTeleport(p); return; }
   if (tool === 'select') { const hh = hitTest(F(), p); if (hh && (hh.kind === 'dim' || hh.kind === 'dimEnd')) { const d = findEl('dim', hh.id, F()); if (d) { editUserDim(d); return; } } }
   if (tool === 'wall') { draft = null; renderToolOpts(); requestDraw(); }
+  else if (tool === 'pipe' && draft && draft.pipe) finishPipe();
   else if (tool === 'room' && draft && draft.points) finishPolyRoom();
   else if (tool === 'select' && selection && selection.kind === 'room') { openSheet(); const i = document.querySelector('#panel input[data-focus=name]'); if (i) { i.focus(); i.select(); } }
 }
@@ -3349,8 +3370,9 @@ function toolDown(p, e) {
     }
     // Wände und Ecken sind fest: Ziehen verschiebt die Ansicht, geändert wird nur über die Maße (abschaltbar unter 🧲)
     if (wallsFixed() && (hh.kind === 'wall' || hh.kind === 'node')) { ptr.mode = 'clickpan'; ptr.hit = hh; return; }
-    selection = { kind: hh.kind === 'roomVertex' ? 'room' : hh.kind === 'dimEnd' ? 'dim' : hh.kind === 'itemCorner' ? 'item' : hh.kind, id: hh.id };
-    ptr.mode = 'drag'; ptr.hit = hh;
+    if (hh.kind === 'pipe' && !sameRef(selection, 'pipe', hh.id)) { ptr.mode = 'clickpan'; ptr.hit = hh; return; }   // erst antippen, dann ziehen
+    selection = { kind: hh.kind === 'roomVertex' ? 'room' : hh.kind === 'dimEnd' ? 'dim' : hh.kind === 'itemCorner' ? 'item' : hh.kind === 'pipePt' ? 'pipe' : hh.kind, id: hh.id };
+    ptr.mode = 'drag'; ptr.hit = hh; if (hh.kind === 'pipe' || hh.kind === 'pipePt') ptr.orig = clone(findEl('pipe', hh.id, f));
     if (hh.kind === 'node') ptr.orig = { ...N(f, hh.id) };
     if (hh.kind === 'roomVertex') { const r = findEl('room', hh.id, f); ptr.orig = { pts: r.points.map(q => ({ ...q })) }; }
     if (hh.kind === 'wall') { const w = findEl('wall', hh.id, f); ptr.orig = { a: { ...N(f, w.a) }, b: { ...N(f, w.b) } }; }
@@ -3415,6 +3437,11 @@ function toolDown(p, e) {
     for (const fl of project.floors) fl.items.push(fl === f ? it : chimCopy(it, fl));
     autoHold(f, it);
     selection = { kind: 'item', id: it.id }; setTool('select'); changed(); toast(`Schornstein gesetzt${project.floors.length > 1 ? ', in allen Stockwerken' : ''}. Blaue Abstände antippen und eingeben, dann ist er fest.`, 4500);
+  } else if (tool === 'pipe') {
+    pipeClick(f, pipeSnap(f, p));
+  } else if (tool === 'shaft') {
+    const [it] = toolItem(f, p); for (const fl of project.floors) fl.items.push(fl === f ? it : chimCopy(it, fl)); autoHold(f, it);
+    selection = { kind: 'item', id: it.id }; setTool('select'); changed(); openSheet(); toast(`Schacht gesetzt${project.floors.length > 1 ? ', in allen Stockwerken' : ''}. ${isMobile() ? 'Unten' : 'Rechts'} festlegen, welche Leitungen hineinkommen.`, 4500);
   } else if (tool === 'build') {
     const r = roomAt(f, p); if (!r) { toast('Hier ist kein Raum. Erst mit „Raum“ in den umschlossenen Bereich tippen.'); return; }
     selection = { kind: 'room', id: r.id }; renderPanel(); openSheet(); showRoom(r); requestDraw();
@@ -3510,6 +3537,12 @@ function applyDrag(p) {
       const fx = ax => { const q = holdOf(it, ax); return q && !q.h.auto; }, hx = fx('h'), hy = fx('v'); if (hx) it.x = ptr.orig.x; if (hy) it.y = ptr.orig.y;
       if (hx && hy && !ptr.told) { ptr.told = true; toast(`„${it.name}“ ist fest bemaßt. Abstand antippen zum Ändern oder Lösen.`, 4000); }
     }
+    syncPipes(false);
+  } else if (hh.kind === 'pipe' || hh.kind === 'pipePt') {
+    const q = findEl('pipe', hh.id, f), O = ptr.orig; q.pts = clone(O.pts); q.e1 = O.e1; q.e2 = O.e2;
+    if (hh.kind === 'pipe') movePipeSeg(q, hh.seg, { x: p.x - ptr.start.x, y: p.y - ptr.start.y });
+    else { const k = hh.index === 0 ? 'e1' : hh.index === O.pts.length - 1 ? 'e2' : null, s = pipeSnap(f, p, q); ptr.snap = s; if (k) q[k] = s.end || null; movePipePt(q, hh.index, s); }
+    syncPipes(false);
   } else if (hh.kind === 'dim') {
     const d = findEl('dim', hh.id, f); d.off = r3(dimOffsetAt(d, p) - ptr.orig.grab);   // Maßlinie parallel verschieben
   } else if (hh.kind === 'dimEnd') {
@@ -3558,7 +3591,7 @@ function finishDrag(m) {
 function cancelDraft() { draft = null; renderToolOpts(); requestDraw(); }
 function rightClick() {
   if (draft) {
-    if (tool === 'room' && draft.points && draft.points.length >= 3) finishPolyRoom(); else cancelDraft();
+    if (tool === 'room' && draft.points && draft.points.length >= 3) finishPolyRoom(); else if (tool === 'pipe') finishPipe(); else cancelDraft();
   } else if (tool !== 'select') setTool('select');
   else { selection = null; renderPanel(); }
   requestDraw();
@@ -3568,7 +3601,7 @@ function deleteSelection() {
   if (!selection) return;
   const f = F(), { kind, id } = selection;
   if (kind === 'wall') { for (const w of wallRun(f, wallById(f, id)).walls) removeWall(f, w.id); }
-  else if (kind === 'item' && isChim(findEl('item', id, f))) { removeChimney(findEl('item', id, f).cid); toast('Schornstein in allen Stockwerken gelöscht. Rückgängig mit ↶.'); }
+  else if (kind === 'item' && isChim(findEl('item', id, f))) { const c = findEl('item', id, f); removeChimney(c.cid); toast(`„${c.name}“ in allen Stockwerken gelöscht. Rückgängig mit ↶.`); }
   else if (kind === 'node') { for (const w of f.walls.filter(w => w.a === id || w.b === id)) removeWall(f, w.id); }
   else if (kind === 'link') project.links = project.links.filter(l => l.id !== id);
   else { f[COLL[kind]] = f[COLL[kind]].filter(e => e.id !== id); removeLinksTo(kind, id); }
@@ -3582,7 +3615,7 @@ function duplicateItem() {
   f.items.push(c); selection = { kind: 'item', id: c.id }; changed();
 }
 function rotateItem(deg) {
-  if (tool === 'stair' || tool === 'chimney' || tool === 'item') { toolRot = (toolRot + (deg < 0 ? 270 : 90)) % 360; requestDraw(); return; }
+  if (['stair', 'chimney', 'shaft', 'item'].includes(tool)) { toolRot = (toolRot + (deg < 0 ? 270 : 90)) % 360; requestDraw(); return; }
   if (!selection || selection.kind !== 'item') return;
   const it = findEl('item', selection.id); it.rot = ((it.rot + deg) % 360 + 360) % 360; if (it.rot % 90 && it.hold) it.hold = {}; changed(); if (tooBig(F(), it)) toast(placedText(it), 4000);
 }
@@ -3592,7 +3625,7 @@ window.addEventListener('keydown', e => {
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
   keys.shift = e.shiftKey; keys.alt = e.altKey;
   if (walk.active && !typing && !e.ctrlKey && !e.metaKey && walkKey(e, true)) return;
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); if (tool === 'pipe' && draft && draft.pipe && !e.shiftKey) { pipeBack(); return; } e.shiftKey ? redo() : undo(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y' && !typing) { e.preventDefault(); redo(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); exportJSON(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd' && !typing) { e.preventDefault(); duplicateItem(); return; }
@@ -3605,6 +3638,12 @@ window.addEventListener('keydown', e => {
     if (/^[0-9.,]$/.test(e.key)) { draft.typed = (draft.typed || '') + e.key; requestDraw(); return; }
     if (e.key === 'Backspace' && draft.typed) { draft.typed = draft.typed.slice(0, -1); requestDraw(); return; }
     if (e.key === 'Enter' && draft.typed) { const s = wallSnap(F()); draft.typed = ''; placeWallTo(s); requestDraw(); return; }
+  }
+  if (tool === 'pipe' && draft && draft.pipe) {
+    if (/^[0-9.,]$/.test(e.key)) { draft.typed = (draft.typed || '') + e.key; requestDraw(); return; }
+    if (e.key === 'Backspace') { if (draft.typed) draft.typed = draft.typed.slice(0, -1); else pipeBack(); requestDraw(); return; }
+    if (e.key === 'Escape') { finishPipe(); return; }
+    if (e.key === 'Enter') { const v = parseLen(draft.typed || ''); draft.typed = ''; if (v > 0) { const a = draft.pipe[draft.pipe.length - 1], s = pipeWay(a, pipeSnap(F(), mouseW))[0]; pipeDir(v, -Math.atan2(s.y - a.y, s.x - a.x) * 180 / Math.PI); } else finishPipe(); return; }
   }
   if (e.key === 'Enter' && tool === 'room' && draft && draft.points) { finishPolyRoom(); return; }
   if (e.key === 'Escape') { if (draft) cancelDraft(); else if (tool !== 'select') setTool('select'); else { selection = null; renderPanel(); } requestDraw(); return; }
@@ -3639,6 +3678,8 @@ const TOOLS = [
   { id: 'item', label: 'Objekt', key: 'o', hint: 'Objekt wählen, dazu Ecke, Wand oder frei, dann in den Raum klicken · Q/E = drehen', mhint: 'Objekt unten wählen, dann in den Plan tippen' },
   { id: 'build', label: 'Ausbau', key: 'b', hint: 'Boden oder Decke wählen, dann einen Raum anklicken: Schichten, Heizrohre, Profile und Platten planen', mhint: 'Raum antippen' },
   { id: 'riss', label: 'Meterriss', key: 'h', hint: 'An die Wand klicken: Höhenmarke 1,00 m über dem Fertigfußboden (OKFFB)', mhint: 'In den Raum nahe einer Wand tippen' },
+  { id: 'pipe', label: 'Leitung', key: 'p', hint: 'Anfang anklicken, Ecken setzen, am Objekt oder an einer anderen Leitung aufhören · Zahl tippen + Enter = genaue Länge · Doppelklick/Esc = Ende', mhint: 'Anfang antippen, dann die Ecken' },
+  { id: 'shaft', label: 'Schacht', key: 'c', hint: 'Größe oben wählen, dann in den Raum klicken: Der Schacht geht durch alle Stockwerke · Q/E = drehen', mhint: 'In den Raum tippen' },
   { id: 'link', label: 'Verknüpfen', key: 'l', hint: 'Zwei Elemente nacheinander anklicken (z. B. Schalter → Lampe). Stockwerk wechseln geht dazwischen.',
     mhint: 'Erstes Element antippen, dann das zweite' },
   { id: 'measure', label: 'Messen', key: 'm', hint: 'Zwei Punkte anklicken – die Bemaßung bleibt im Plan (löschen mit Entf)', mhint: 'Ersten Punkt antippen, dann den zweiten' },
@@ -3646,7 +3687,7 @@ const TOOLS = [
 function renderTools() {
   const el = $('#tools'); el.innerHTML = '';
   TOOLS.forEach((t, i) => {
-    if (['door', 'item', 'build', 'link'].includes(t.id)) el.append(h('hr'));
+    if (['door', 'item', 'build', 'pipe', 'link'].includes(t.id)) el.append(h('hr'));
     const b = h('button', { class: tool === t.id ? 'active' : '', title: `${t.label} (${t.key.toUpperCase()})`, onclick: () => setTool(t.id) });
     b.innerHTML = svg(t.id) + `<span>${t.label}</span>`;
     el.append(b);
@@ -3655,9 +3696,9 @@ function renderTools() {
 function setTool(id) {
   if (!(tool === 'link' && id === 'link')) draft = null;
   if (elev.on && id !== 'select') closeElev();
-  if (tool !== id) toolRot = 0; if (tool === 'build' || id === 'build') dirty3d = true;
+  if (tool !== id) toolRot = 0; if ([tool, id].some(t => /^(build|pipe|shaft)$/.test(t))) dirty3d = true;
   tool = id; hover = null; document.body.classList.toggle('build', id === 'build'); renderTools(); renderToolOpts(); renderPanel(); status(); requestDraw();
-  if (id === 'item') openSheet();
+  if (id === 'item') openSheet(); if (/^(pipe|shaft|riss)$/.test(id)) closeSheetOnMobile();
 }
 function renderToolOpts() {
   const el = $('#toolopts'); el.innerHTML = '';
@@ -3705,6 +3746,24 @@ function renderToolOpts() {
     el.append(btn('📋 Material', () => matDlg(selection && selection.kind === 'room' ? 'room' : 'floor'))); if (mobile) hint('Raum antippen'); return;
   }
   if (tool === 'riss') { el.append(btn(`Fertigfußboden ${cm1(okffb(F()))} über Rohboden ✏️`, () => okffbDlg(F()))); hint(isTouch() ? 'An die Wand tippen' : 'An die Wand klicken'); return; }
+  if (tool === 'pipe') {
+    const mk = (title, opts, val, set) => { const e = h('select', { title, style: 'padding:5px 6px;max-width:190px' }, opts); e.value = val; e.onchange = () => { set(e.value); renderToolOpts(); requestDraw(); }; return e; }, O = L => L.map(([v, l]) => h('option', { value: v }, l));
+    if (draft && draft.pipe) {
+      const len = h('input', { inputmode: 'decimal', placeholder: 'Länge' }); el.append(len, h('span', { class: 'muted' }, 'm'));
+      for (const [deg, ar, tt] of [[180, '←', 'nach links'], [0, '→', 'nach rechts'], [90, '↑', 'nach oben'], [270, '↓', 'nach unten']]) { const b = btn(ar, () => { const v = parseLen(len.value); if (v > 0) pipeDir(v, deg); else { len.focus(); toast('Erst eine Länge eingeben.'); } }); b.title = tt; el.append(b); }
+      if (draft.pipe.length > 1) el.append(btn('↶ Punkt', pipeBack), btn(svg('check') + 'Fertig', () => finishPipe(), 'chip active')); else el.append(btn('Abbrechen', cancelDraft)); return;
+    }
+    const G = [...new Set(Object.values(MED).map(m => m.g))].map(g => h('optgroup', { label: g }, Object.entries(MED).filter(([, m]) => m.g === g).map(([k, m]) => h('option', { value: k }, m.n))));
+    el.append(mk('Was wird verlegt?', G, pipeSet.m, v => pipeSet.m = v), mk('Größe', O(MSIZ[MED[pipeSet.m].sz]), curSize(), v => pipeSet.s[pipeSet.m] = v), mk('Wo liegt die Leitung?', O(LAGE), curLage(), v => pipeSet.lage[pipeSet.m] = v));
+    if (curLage() === 'wand') el.append(btn(`Höhe ${fmt(pipeSet.z)} m ✏️`, async () => { const v = parseLen(await promptDlg('Höhe der Leitung in der Wand', 'Höhe über Fertigfußboden (m)', fmt(pipeSet.z)) || ''); if (v >= 0) pipeSet.z = clamp(v, 0, 10); renderToolOpts(); }));
+    hint('Anfang ' + (isTouch() ? 'antippen' : 'anklicken')); return;
+  }
+  if (tool === 'shaft') {
+    const P = [[0.6, 0.3], [0.9, 0.35], [1.2, 0.4], [1.2, 0.6]], i = P.findIndex(q => q[0] === shaftSize[0] && q[1] === shaftSize[1]), cm = v => cmText(v).replace(' cm', ''), T = q => `${cm(q[0])} × ${cm(q[1])} cm`;
+    const e = h('select', { title: 'Außenmaß', style: 'padding:5px 6px' }, P.map((q, j) => h('option', { value: j }, T(q))), i < 0 ? h('option', { value: 'cur' }, T(shaftSize)) : null, h('option', { value: 'own' }, 'eigenes Maß …')); e.value = i < 0 ? 'cur' : String(i);
+    e.onchange = () => { if (e.value === 'own') { shaftSizeDlg(); return; } if (P[+e.value]) shaftSize = P[+e.value]; renderToolOpts(); requestDraw(); };
+    el.append(e); placeBtns(); placeHint(); return;
+  }
   if (tool === 'item') { hint(LIBMAP[libKey].ic + ' ' + LIBMAP[libKey].name); placeBtns(); placeHint(); return; }
   if (tool === 'cut') {
     const w = draft && draft.cut && wallById(F(), draft.cut.wid);
@@ -4017,7 +4076,7 @@ const Sync = {
     const ids = new Set();
     for (const f of p.floors || []) {
       if (f.underlay && f.underlay.photo) ids.add(f.underlay.photo);
-      for (const k of ['rooms', 'items', 'openings', 'walls', 'dims']) for (const el of f[k] || []) for (const id of el.photos || []) ids.add(id);
+      for (const k of ['rooms', 'items', 'openings', 'walls', 'dims', 'pipes']) for (const el of f[k] || []) for (const id of el.photos || []) ids.add(id);
     }
     return [...ids];
   },
@@ -4244,6 +4303,7 @@ function renderPanel() {
   const f = F();
   if (tool === 'item') { renderLibrary(p); return; }
   if (tool === 'build') { renderBuild(p, f); return; }
+  if (tool === 'pipe' && !(selection && selection.kind === 'pipe' && findEl('pipe', selection.id, f))) { renderPipes(p, f); return; }
   if (selection && !findEl(selection.kind, selection.id, f)) selection = null;
   if (!selection) { renderOverview(p, f); return; }
   const { kind, id } = selection, el = findEl(kind, id, f);
@@ -4352,17 +4412,19 @@ function renderPanel() {
       if (rise > 0.2 || going < 0.21) p.append(h('div', { class: 'hint' }, 'Die Treppe ist sehr steil. Angenehm sind etwa 17–19 cm Stufenhöhe und 26–29 cm Auftritt: Tiefe oder Breite vergrößern.'));
     }
     if (isChim(el)) {
+      if (el.type === 'schacht') shaftPanel(p, f, el); else {
       const preset = () => { const P = CHIM_SIZE[el.fshape]; [el.w, el.d] = P[el.flues]; el.fs = P.fs; };
       p.append(selectRow('Bauart', CHIMS, () => el.flues, v => { el.flues = v; preset(); }), selectRow('Zug', CHIM_FORM, () => el.fshape, v => { el.fshape = v; preset(); }));
       p.append(numRow('Breite', () => el.w * 100, v => el.w = v / 100, { min: 10, step: 0.5, unit: 'cm' }), numRow('Tiefe', () => el.d * 100, v => el.d = v / 100, { min: 10, step: 0.5, unit: 'cm' }));
       p.append(numRow(el.fshape === 'square' ? 'Zug (Seite)' : 'Zug Ø', () => el.fs * 100, v => el.fs = v / 100, { min: 4, step: 0.5, unit: 'cm' }), numRow('Über oberster Decke', () => el.over, v => el.over = v, { min: 0, step: 0.1 }));
+      }
       const on = sortedFloors().reverse();
       if (on.length > 1) { p.append(h('h3', {}, 'Steht in')); for (const fl of on) p.append(checkRow(fl.name, () => !!chimOn(fl, el.cid), v => {
         const c = chimOn(fl, el.cid);
         if (v && !c) fl.items.push(chimCopy(el, fl));
         else if (!v && c) { if (chimAll(el.cid).length < 2) { toast('In einem Stockwerk muss er stehen bleiben. Ganz entfernen: „Löschen“.'); return; } fl.items = fl.items.filter(x => x !== c); removeLinksTo('item', c.id); if (c === el) selection = null; }
       })); }
-      p.append(h('div', { class: 'hint' }, 'Lage: blaue Abstände im Plan antippen und eingeben. Danach sind sie fest (schwarz), der Schornstein rückt mit der Wand mit.'));
+      p.append(h('div', { class: 'hint' }, 'Lage: blaue Abstände im Plan antippen und eingeben. Danach sind sie fest (schwarz), das Teil rückt mit der Wand mit.'));
     } else {
       if (el.type === 'treppe' && stairType(el) === 'spiral') p.append(numRow('Durchmesser', () => Math.min(el.w, el.d), v => el.w = el.d = v, { min: 0.8 }));
       else p.append(numRow('Breite', () => el.w, v => el.w = v, { min: 0.01 }), numRow('Tiefe', () => el.d, v => el.d = v, { min: 0.01 }));
@@ -4378,6 +4440,8 @@ function renderPanel() {
     const rb = h('button', { onclick: () => rotateItem(90) }); rb.innerHTML = svg('rotate') + '90° drehen';
     const db = h('button', { onclick: duplicateItem }); db.innerHTML = svg('copy') + 'Duplizieren';
     p.append(h('div', { class: 'btns' }, rb, db));
+  } else if (kind === 'pipe') {
+    pipePanel(p, f, el);
   } else if (kind === 'node') {
     p.append(numRow('X', () => el.x, v => setNodePos(f, el, v, el.y)));
     p.append(numRow('Y', () => el.y, v => setNodePos(f, el, el.x, v)));
@@ -4412,14 +4476,14 @@ function renderLibrary(p) {
   p.append(placeRow(`Platz für „${LIBMAP[libKey].name}“`, placeMode(), v => { placeSel[libKey] = v; renderPanel(); renderToolOpts(); requestDraw(); }));
   for (const c of LIB) {
     p.append(h('h3', {}, c.cat));
-    p.append(h('div', { class: 'lib' }, c.items.map(it => h('button', { class: libKey === it.key ? 'active' : '', onclick: () => { if (it.key === 'treppe' || it.key === 'schornstein') { setTool(it.key === 'treppe' ? 'stair' : 'chimney'); closeSheetOnMobile(); return; } libKey = it.key; toolRot = 0; renderPanel(); renderToolOpts(); closeSheetOnMobile(); requestDraw(); } },
+    p.append(h('div', { class: 'lib' }, c.items.map(it => h('button', { class: libKey === it.key ? 'active' : '', onclick: () => { const T1 = { treppe: 'stair', schornstein: 'chimney', schacht: 'shaft', meterriss: 'riss' }[it.key]; if (T1) { setTool(T1); closeSheetOnMobile(); return; } libKey = it.key; toolRot = 0; renderPanel(); renderToolOpts(); closeSheetOnMobile(); requestDraw(); } },
       h('span', { class: 'ic' }, it.ic), it.name))));
   }
 }
 
 // Alle Elemente des Projekts durchlaufen
 function* allElements() {
-  for (const f of project.floors) for (const kind of ['room', 'item', 'opening', 'wall', 'dim']) for (const el of f[COLL[kind]]) yield { f, kind, el };
+  for (const f of project.floors) for (const kind of ['room', 'item', 'pipe', 'opening', 'wall', 'dim']) for (const el of f[COLL[kind]]) yield { f, kind, el };
   for (const l of project.links) yield { f: floorById(l.a.floorId) || project.floors[0], kind: 'link', el: l };
 }
 function parseMoney(v) {
@@ -4471,6 +4535,7 @@ function renderOverview(p, f) {
   }
   if (!f.rooms.length) list.append(h('div', { class: 'muted' }, 'Noch keine Räume – Werkzeug „Raum“.'));
   p.append(list);
+  pipeSection(p, f);
 
   if (f.items.length) {
     p.append(h('h3', {}, `Objekte (${f.items.length})`));
@@ -4518,12 +4583,12 @@ function renderOverview(p, f) {
   if (okffb(f) > 0) p.append(numRow('Rohbauhöhe', () => f.height + okffb(f), v => f.height = r3(Math.max(1, v - okffb(f))), { min: 1.2 }));
   p.append(numRow('Deckenstärke', () => f.slab, v => f.slab = v, { min: 0 }));
   if (okffb(f) > 0) p.append(h('div', { class: 'muted', style: 'font-size:12px;margin:2px 0 6px' }, `Raumhöhe zählt ab Fertigfußboden, Rohbauhöhe ab Rohboden (${cm1(okffb(f))} tiefer). Die Deckenstärke ist mit Fußbodenaufbau.`));
-  if (f.rooms.some(r => r.fb || r.dk)) p.append(h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => matDlg('floor') }, '📋 Materialliste')));
+  if (f.pipes.length || f.rooms.some(r => r.fb || r.dk) || f.items.some(it => it.type === 'schacht')) p.append(h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => matDlg('floor') }, '📋 Materialliste')));
   const dupB = h('button', { onclick: () => addFloor('dup') }); dupB.innerHTML = svg('copy') + 'Duplizieren';
   p.append(h('div', { class: 'btns' }, dupB,
     project.floors.length > 1 ? h('button', { class: 'danger', onclick: async () => {
       if (!await confirmDlg('Stockwerk löschen?', `„${f.name}“ mit allen Wänden, Räumen und Objekten löschen? (Rückgängig ist möglich)`, 'Löschen', true)) return;
-      for (const k of ['wall', 'node', 'opening', 'room', 'item', 'dim']) for (const e of f[COLL[k]]) removeLinksTo(k, e.id);
+      for (const k of ['wall', 'node', 'opening', 'room', 'item', 'dim', 'pipe']) for (const e of f[COLL[k]]) removeLinksTo(k, e.id);
       project.floors = project.floors.filter(x => x.id !== f.id); currentFloorId = sortedFloors()[0].id; renderTabs(); changed(); zoomFit();
     } }, 'Löschen') : null));
 
@@ -4573,7 +4638,7 @@ function renderTabs() {
 }
 function remapFloorIds(nf) {
   const map = new Map();
-  for (const k of ['nodes', 'walls', 'openings', 'rooms', 'items', 'dims']) for (const e of nf[k]) { const n = uid(); map.set(e.id, n); e.id = n; }
+  for (const k of ['nodes', 'walls', 'openings', 'rooms', 'items', 'dims', 'pipes']) for (const e of nf[k]) { const n = uid(); map.set(e.id, n); e.id = n; }
   for (const w of nf.walls) { w.a = map.get(w.a); w.b = map.get(w.b); }
   for (const o of nf.openings) o.wallId = map.get(o.wallId);
   for (const r of nf.rooms) if (r.auto) r.auto.nodes = r.auto.nodes.map(x => map.get(x));
@@ -4581,6 +4646,7 @@ function remapFloorIds(nf) {
   for (const it of nf.items) { it.photos = []; if (isChim(it)) delete it.hold; else for (const ax in it.hold || {}) it.hold[ax].w = map.get(it.hold[ax].w); }
   for (const r of [...nf.openings.filter(o => o.hold).map(o => o.hold.r), ...nf.dims.filter(d => d.op).flatMap(d => [d.op.a, d.op.b])]) for (const k of ['w', 'o', 'n']) if (r[k]) r[k] = map.get(r[k]);
   for (const r of nf.rooms) r.photos = [];
+  for (const p of nf.pipes) { p.photos = []; for (const k of ['e1', 'e2']) if (p[k]) p[k] = map.has(p[k].id) ? { ...p[k], id: map.get(p[k].id) } : null; }
 }
 function addFloor(mode) {
   const fl = sortedFloors(), top = fl[fl.length - 1], bottom = fl[0], src = F();
@@ -4717,6 +4783,8 @@ function cutRolls(lens, sizes) {
 }
 const countText = (list, u) => [...new Set(list)].sort((a, b) => b - a).map(s => `${list.filter(q => q === s).length} × ${s} ${u}`).join(' + ');
 
+const ringText = (list, one, many) => [...new Set(list)].sort((a, b) => b - a).map(s => { const n = list.filter(q => q === s).length; return `${n} ${n > 1 ? many : one} à ${s} m`; }).join(' + ');
+
 /* ---------- Fußbodenheizung ---------- */
 function hkvFor(f, r) {   // nächster Verteiler im Stockwerk, Weg rechtwinklig gemessen
   let best = null; const E = r.points.map((a, i) => [a, r.points[(i + 1) % r.points.length]]);
@@ -4767,7 +4835,7 @@ const edgeLens = r => roomEdges(r.points).map(e => e.L);
    matCalc(list) sammelt den Bedarf über alle Räume; Plattenreste und Profilreste aus einem Raum werden im nächsten verwendet.
    Paketgrößen sind änderbar und stehen in project.settings.packs[key]. */
 const EPS_PACK = { 20: 12, 30: 8, 40: 6, 50: 5, 60: 4, 70: 3, 80: 3, 100: 2, 120: 2 };
-const PACK_PL = { Sack: 'Säcke', Paket: 'Pakete', Rolle: 'Rollen', Flasche: 'Flaschen', Leiste: 'Leisten' };
+const PACK_PL = { Sack: 'Säcke', Paket: 'Pakete', Rolle: 'Rollen', Flasche: 'Flaschen', Leiste: 'Leisten', Ring: 'Ringe', Stange: 'Stangen' };
 const packOf = (key, def) => { const p = (project.settings.packs || {})[key]; return p ? [p] : [].concat(def); };
 function buyPacks(need, sizes) {   // wenig übrig, dann wenige Gebinde
   const S = [...sizes].sort((a, b) => b - a); let best = null; if (need <= 1e-6) return { list: [], sum: 0 };
@@ -4776,7 +4844,7 @@ function buyPacks(need, sizes) {   // wenig übrig, dann wenige Gebinde
 }
 function matCalc(list, o = {}) {
   const M = new Map(), stock = {}, res = 1 + (project.settings.reserve || 0) / 100, S = k => stock[k] = stock[k] || newStock(), cd = {}, ud = [], rolls = {}, skirt = [];
-  const add = (sec, key, n, need, u, x = {}) => { const e = M.get(key) || { sec, key, n, need: 0, u, ...x }; e.need += need; if (x.info) e.info = x.info; M.set(key, e); };
+  const add = (sec, key, n, need, u, x = {}) => { const e = M.get(key) || { sec, key, n, need: 0, u, ...x }; e.need += need; if (x.info) e.info = x.info; M.set(key, e); return e; };
   const brd = (sec, key, n, cnt, L, W, A, x = {}) => { add(sec, key, n, cnt, 'Platten', { area: 0, L, W, ...x }); M.get(key).area += A; };
   for (const [f, r] of list) {
     const A = roomArea(f, r), U = polyPerimeter(r.points);
@@ -4819,9 +4887,10 @@ function matCalc(list, o = {}) {
   if (joins) add(KD, 'lv', 'Längsverbinder für CD 60/27', joins, 'Stück', { pack: 50, pn: 'Paket' });
   if (ud.length) { const c = cutBars(ud, 3); add(KD, 'ud', 'UD-Profil 28/27, 3,00 m', c.n, 'Stangen', { info: `${fmt(c.m, 1)} m eingebaut`, unit: 1 }); }
   if (skirt.length) add('Fußboden', 'sockel', 'Sockelleisten', skirt.reduce((a, b) => a + b, 0) * 1.05, 'm', { pack: 2.5, pn: 'Leiste' });
-  for (const p in rolls) { const c = cutRolls(rolls[p], packOf('rohr' + p, [100, 200, 500]).sort((a, b) => a - b)), sum = rolls[p].reduce((a, b) => a + b, 0); add('Fußbodenheizung', 'rohr' + p, `Heizrohr ${p.replace('x', ' × ')} mm`, sum, 'm', { buy: c.list.length ? countText(c.list, 'm') + ' Rolle' + (c.list.length > 1 ? 'n' : '') : 'Rolle zu kurz für den längsten Heizkreis', info: `${rolls[p].length} Heizkreise, jeder aus einem Stück`, pack: [100, 200, 500], pn: 'Rolle' }); }
+  for (const p in rolls) { const c = cutRolls(rolls[p], packOf('rohr' + p, [100, 200, 500]).sort((a, b) => a - b)), sum = rolls[p].reduce((a, b) => a + b, 0); add('Fußbodenheizung', 'rohr' + p, `Heizrohr ${p.replace('x', ' × ')} mm`, sum, 'm', { buy: c.list.length ? ringText(c.list, 'Rolle', 'Rollen') : 'Rolle zu kurz für den längsten Heizkreis', info: `${rolls[p].length} Heizkreise, jeder aus einem Stück`, pack: [100, 200, 500], pn: 'Rolle' }); }
   if (o.hkv) for (const f of o.hkv) for (const it of f.items) if (it.type === 'hkv') { const n = it.hk || hkvNeed(f, it).reduce((s, [, c]) => s + c.n, 0); if (!n) continue; const H = 'Fußbodenheizung'; add(H, 'hkv' + n, `Heizkreisverteiler mit ${n} Heizkreisen`, 1, 'Stück'); add(H, 'hks' + HKV_W(n), `Verteilerschrank Unterputz, ca. ${Math.round(HKV_W(n) * 1000)} mm breit`, 1, 'Stück', { info: 'Breite je nach Hersteller etwas anders' }); add(H, 'klemm', 'Klemmverschraubungen für das Heizrohr', n * 2, 'Stück', { info: '2 je Heizkreis' }); add(H, 'stell', 'Stellantriebe (wenn je Raum geregelt wird)', n, 'Stück'); }
-  const rank = e => [/^(gk|rohr|osb\d|L)/, /^cd/, /^ud$/, /^lv$/, /^(dir|nonius)/, /^kreuz/].findIndex(q => q.test(e.key)) + 1 || 9, out = [...M.values()].sort((a, b) => a.sec === b.sec ? rank(a) - rank(b) : 0);
+  if (o.floors && o.scope !== 'room') matPipes(add, S, o.floors);
+  const rank = e => [/^(gk|rohr|osb\d|lt|ht)/, /^cd/, /^ud$/, /^lv$/, /^(dir|nonius)/, /^kreuz/].findIndex(q => q.test(e.key)) + 1 || 9, out = [...M.values()].sort((a, b) => a.sec === b.sec ? rank(a) - rank(b) : 0);
   for (const e of out) {
     if (e.L) { const n = Math.ceil(e.need * res - 1e-6); e.buy = `${n} Platten`; e.info = `${fmt(n * e.L * e.W, 1)} m² für ${fmt(e.area, 1)} m², ${Math.max(0, Math.round(100 - 100 * e.area / (n * e.L * e.W)))} % Rest`; e.needT = fmt(e.area, 1) + ' m²'; continue; }
     if (e.unit) { e.buy = `${Math.ceil(e.need * res - 1e-6)} Stangen`; e.needT = e.info; e.info = ''; continue; }
@@ -5040,10 +5109,10 @@ async function matDlg(scope = 'floor') {
   const floors = () => scope === 'house' ? sortedFloors() : [F()], rooms = () => scope === 'room' ? [[F(), r]] : floors().flatMap(f => f.rooms.filter(q => q.points.length > 2).map(q => [f, q]));
   const name = () => scope === 'room' ? r.name : scope === 'floor' ? F().name : project.name, plain = () => [`Materialliste ${name()}`, ...rows.map(q => q[0] ? `\n${q[0]}` : `- ${q[1].n}: ${q[1].buy} (Bedarf ${q[1].needT})`)].join('\n');
   const draw = () => {
-    const M = matCalc(rooms(), { hkv: scope === 'room' ? null : floors(), scope, floors: floors() }); for (const e of M) { e.needT = e.needT.replace(/ (?=\S+$)/, '\u00a0'); e.buy = e.buy.replace(/à (\S+) /g, 'à\u00a0$1\u00a0'); } rows = []; const ORDER = ['Fußboden', 'Fußbodenheizung', 'Abgehängte Decke'], secs = [...new Set(M.map(e => e.sec))].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)), rv = h('input', { type: 'number', min: 0, max: 30, step: 1, value: project.settings.reserve || 0, style: 'width:64px' });
+    const M = matCalc(rooms(), { hkv: scope === 'room' ? null : floors(), scope, floors: floors() }); for (const e of M) { e.needT = e.needT.replace(/ (?=\S+$)/, '\u00a0'); e.buy = e.buy.replace(/à (\S+) /g, 'à\u00a0$1\u00a0'); } rows = []; const ORDER = ['Fußboden', 'Fußbodenheizung', 'Abgehängte Decke', 'Versorgungsschacht', 'Wasser & Heizung', 'Abwasser', 'Strom & Netzwerk', 'Lüftung'], secs = [...new Set(M.map(e => e.sec))].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)), rv = h('input', { type: 'number', min: 0, max: 30, step: 1, value: project.settings.reserve || 0, style: 'width:64px' });
     rv.onchange = () => { project.settings.reserve = clamp(parseFloat(rv.value) || 0, 0, 30); commit(); draw(); };
     body.innerHTML = ''; body.append(h('div', { class: 'noprint matbar' }, segBtns([r ? ['room', r.name] : null, ['floor', F().name], project.floors.length > 1 ? ['house', 'Ganzes Haus'] : null].filter(Boolean), scope, v => { scope = v; draw(); }), h('label', {}, 'Reserve ', rv, ' %')));
-    if (!M.length) { body.append(h('div', { class: 'hint' }, 'Hier ist noch nichts geplant. Werkzeug „Ausbau“ wählen, Raum antippen und Fußboden oder Decke festlegen.')); return; }
+    if (!M.length) { body.append(h('div', { class: 'hint' }, 'Hier ist noch nichts geplant. Werkzeug „Ausbau“ wählen, Raum antippen und Fußboden oder Decke festlegen. Leitungen zeichnest du mit „Leitung“.' + (scope === 'room' && F().pipes.length ? ' Vorhandene Leitungen stehen in der Liste für das Stockwerk.' : ''))); return; }
     for (const s of secs) {
       rows.push([s]); const t = h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, s), h('th', {}, 'Bedarf'), h('th', {}, 'Kaufen'))));
       for (const e of M.filter(q => q.sec === s)) {
@@ -5052,6 +5121,7 @@ async function matDlg(scope = 'floor') {
       }
       body.append(t);
     }
+    if (scope === 'room' && F().pipes.length) body.append(h('p', { class: 'muted noprint', style: 'font-size:12px' }, 'Leitungen stehen in der Liste für das Stockwerk.'));
     body.append(h('p', { class: 'muted', style: 'font-size:12px' }, 'Richtwerte für die Planung, Reste werden zwischen den Räumen weiterverwendet. Vor dem Kauf mit dem Datenblatt des Produkts vergleichen. Statik, Brandschutz, Heizungsauslegung und Elektroanschluss macht der Fachbetrieb.'),
       h('div', { class: 'btns noprint' }, h('button', { onclick: () => copyText(plain()) }, '⧉ Kopieren'), h('button', { onclick: () => download(`Material_${safeName(name())}.csv`, new Blob(['\ufeff' + [['Bereich', 'Material', 'Bedarf', 'Kaufen', 'Hinweis'], ...M.map(e => [e.sec, e.n, e.needT, e.buy, e.info || ''])].map(q => q.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' })) }, 'Excel (.csv)'), h('button', { onclick: () => window.print() }, '🖨 Drucken')));
   };
@@ -5075,6 +5145,312 @@ function rissPanel(p, f, it) {
   p.append(h('div', { class: 'stat' }, h('div', {}, h('b', {}, '1,00 m'), h('span', {}, 'über Fertigboden')), h('div', {}, h('b', {}, fmt(1 + b, 3) + ' m'), h('span', {}, 'über Rohboden')), h('div', {}, h('b', {}, fmt(cz - 1) + ' m'), h('span', {}, r && r.dk ? 'bis abgeh. Decke' : 'bis zur Decke'))),
     h('div', { class: 'muted', style: 'font-size:12.5px;margin:8px 0 2px' }, 'Vom Meterriss nach unten messen:'), rissTable(f, r),
     h('div', { class: 'btns' }, h('button', { onclick: () => okffbDlg(f) }, `Fertigfußboden: ${cm1(okffb(f))} über Rohboden ✏️`), r ? h('button', { onclick: () => openBuild(r, 'boden') }, '🧱 Fußbodenaufbau') : null));
+}
+
+/* =====================================================================
+   Leitungen und Versorgungsschacht
+   ---------------------------------------------------------------------
+   f.pipes = [{ id, m: Medium, s: Größe, pts: [{x, y}], lage: 'boden' | 'wand' | 'decke', z (nur Wand), e1, e2, name, notes, props }]
+   e1 / e2 = woran Anfang und Ende hängen: { k: 'item' | 'pipe', id }. Hängt das Ende an einem Objekt, wandert es mit (syncPipes).
+   Schacht = Objekt type 'schacht', läuft wie der Schornstein durch alle Stockwerke (cid); it.media = [{ m, s, n, a, b }], a / b = Stockwerk von / bis.
+   ===================================================================== */
+const MED = {
+  kw: { n: 'Kaltwasser', t: 'KW', g: 'Wasser', c: '#2f7fd6', sz: 'mv', std: '20x2' },
+  ww: { n: 'Warmwasser', t: 'WW', g: 'Wasser', c: '#dc4a3d', sz: 'mv', std: '20x2', warm: true },
+  kwww: { n: 'Kalt- + Warmwasser', t: 'KW+WW', g: 'Wasser', c: '#2f7fd6', two: ['kw', 'ww'], sz: 'mv', std: '16x2' },
+  zk: { n: 'Zirkulation', t: 'Zirk', g: 'Wasser', c: '#c65b9a', sz: 'mv', std: '16x2', warm: true },
+  hz: { n: 'Heizung Vor- + Rücklauf', t: 'VL+RL', g: 'Heizung', c: '#c0392b', two: ['vl', 'rl'], sz: 'mv', std: '20x2' },
+  vl: { n: 'Heizung Vorlauf', t: 'VL', g: 'Heizung', c: '#c0392b', sz: 'mv', std: '20x2', warm: true },
+  rl: { n: 'Heizung Rücklauf', t: 'RL', g: 'Heizung', c: '#4464c4', sz: 'mv', std: '20x2', warm: true },
+  ab: { n: 'Abwasser', t: 'AW', g: 'Abwasser', c: '#8a6a35', sz: 'ht', std: '50' },
+  el: { n: 'Stromkabel', t: '', g: 'Strom & Netzwerk', c: '#d99a00', sz: 'nym', std: '3x1,5' },
+  nw: { n: 'Netzwerkkabel', t: '', g: 'Strom & Netzwerk', c: '#2a9d5c', sz: 'cat', std: '2' },
+  lr: { n: 'Leerrohr', t: '', g: 'Strom & Netzwerk', c: '#7b8190', sz: 'leer', std: 'M25' },
+  lu: { n: 'Lüftungsrohr', t: 'Luft', g: 'Lüftung', c: '#4fb3bf', sz: 'luft', std: '125' },
+};
+// [Größe, Text, Außendurchmesser mm (Abwasser: Muffe), Gebinde m]
+const MSIZ = {
+  mv: [['16x2', '16 × 2 mm', 16, [50, 100, 200]], ['20x2', '20 × 2 mm', 20, [50, 100]], ['26x3', '26 × 3 mm', 26, [25, 50]], ['32x3', '32 × 3 mm', 32, [5]]],
+  ht: [['50', 'DN 50', 63], ['75', 'DN 75', 88], ['90', 'DN 90', 105], ['110', 'DN 110', 125]],
+  nym: [['3x1,5', 'NYM-J 3 × 1,5', 9, [50, 100]], ['5x1,5', 'NYM-J 5 × 1,5', 10, [50, 100]], ['3x2,5', 'NYM-J 3 × 2,5', 10, [50, 100]], ['5x2,5', 'NYM-J 5 × 2,5', 12, [50, 100]], ['5x4', 'NYM-J 5 × 4', 14, [50, 100]], ['5x6', 'NYM-J 5 × 6', 16, [50, 100]], ['5x10', 'NYM-J 5 × 10', 19, [50, 100]], ['5x16', 'NYM-J 5 × 16', 21, [50, 100]]],
+  cat: [['1', 'Cat 7 einfach', 8, [100, 500]], ['2', 'Cat 7 doppelt', 15, [100, 500]]],
+  leer: [['M20', 'M20', 20, [50, 100]], ['M25', 'M25', 25, [50]], ['M32', 'M32', 32, [25, 50]], ['M40', 'M40', 40, [25]]],
+  luft: [['100', 'DN 100', 100, [3]], ['125', 'DN 125', 125, [3]], ['160', 'DN 160', 160, [3]]],
+};
+const HT_LEN = [2, 1, 0.5, 0.25, 0.15];
+const sizOf = (m, s) => { const L = MSIZ[MED[m].sz]; return L.find(q => q[0] === s) || L.find(q => q[0] === MED[m].std); };
+const medParts = m => MED[m].two || [m];
+const isoOf = (m, s) => MED[m].warm ? (sizOf(m, s)[2] > 28 ? 30 : 20) : m === 'kw' || m === 'ww' ? 13 : 0;   // warm: GEG Anlage 8, kalt: gegen Tauwasser
+const medName = (m, s) => `${MED[m].n} ${sizOf(m, s)[1]}`;
+const LAGE = [['boden', 'im Fußboden'], ['wand', 'in der Wand'], ['decke', 'unter der Decke']];
+const pipeSet = { m: 'kw', s: {}, lage: {}, z: 0.3 };
+const LAGE_STD = { el: 'decke', nw: 'decke', lr: 'decke', lu: 'decke' };
+const curSize = () => pipeSet.s[pipeSet.m] || MED[pipeSet.m].std, curLage = () => pipeSet.lage[pipeSet.m] || LAGE_STD[pipeSet.m] || 'boden';
+const medHidden = m => !!(project.settings.medHide || {})[MED[m].g];
+// Anschlusshöhen über Fertigfußboden: [Wasser / Heizung, Abwasser]
+const CONN = { waschbecken: [0.55, 0.5], wc: [1.0, 0.2], bidet: [0.2, 0.1], dusche: [1.1, -0.05], badewanne: [0.7, 0.05], kueche: [0.5, 0.45], insel: [0.3, 0.3], spuele: [0.5, 0.45], geschirrspueler: [0.5, 0.45], waschmaschine: [0.75, 0.6], trockner: [0.75, 0.6], therme: [1.2, 0.5], speicher: [0.8, 0.1], hkv: [0.45, 0.45], heizung: [0.15, 0.15], waermepumpe: [0.4, 0] };
+const runZ = (f, p) => p.lage === 'wand' ? p.z ?? 0.3 : p.lage === 'decke' ? r3(f.height - 0.05) : -r3(Math.max(0.04, okffb(f) - 0.03));
+function connZ(it, m) { const c = CONN[it.type], g = MED[m].g; if (c && /Wasser|Heizung/.test(g)) return c[0]; if (c && g === 'Abwasser') return c[1]; return r3((LIBMAP[it.type] || {}).z === 'ceil' ? it.z + it.h : it.z + Math.min(it.h / 2, 1.1)); }
+function shaftPt(it, m, f) {   // im Schacht: dort, wo dieses Medium hochläuft
+  const K = shaftPack(f, it).put.filter(q => medParts(m).includes(q.m)), a = it.rot * Math.PI / 180; if (!K.length) return { x: it.x, y: it.y };
+  const T = medParts(m).map(k => K.find(q => q.m === k)).filter(Boolean), x = T.reduce((s, q) => s + q.x, 0) / T.length, y = T.reduce((s, q) => s + q.y, 0) / T.length; return { x: r3(it.x + x * Math.cos(a) - y * Math.sin(a)), y: r3(it.y + x * Math.sin(a) + y * Math.cos(a)) };
+}
+function connPt(it, m, f) { if (it.type === 'schacht' && m) return shaftPt(it, m, f); if (isChim(it) || (LIBMAP[it.type] || {}).z === 'ceil' || it.place === 'free' || it.d < 0.15) return { x: it.x, y: it.y }; const a = it.rot * Math.PI / 180, k = -(it.d / 2 - 0.06); return { x: r3(it.x - Math.sin(a) * k), y: r3(it.y + Math.cos(a) * k) }; }   // Rückseite, dort kommt die Leitung an
+const pipeRun = p => p.pts.reduce((s, q, i) => i ? s + dist(p.pts[i - 1], q) : 0, 0);
+function endInfo(f, p, e) {   // { name, z, v } v = senkrechtes Stück am Ende
+  const z = runZ(f, p); if (!e) return { name: 'offenes Ende', v: 0, z };
+  if (e.k === 'item') { const it = findEl('item', e.id, f); if (!it) return { name: 'offenes Ende', v: 0, z }; if (it.type === 'schacht') return { name: it.name, v: 0, z, it }; const c = connZ(it, p.m); return { name: it.name, v: Math.abs(c - z), z: c, it }; }
+  const q = findEl('pipe', e.id, f); return q ? { name: elName(f, 'pipe', q), v: Math.abs(runZ(f, q) - z), z: runZ(f, q), pipe: q } : { name: 'offenes Ende', v: 0, z };
+}
+function pipeLen(f, p) { const run = pipeRun(p), a = endInfo(f, p, p.e1), b = endInfo(f, p, p.e2); return { run, a, b, v: a.v + b.v, sum: run + a.v + b.v }; }
+const slopeOf = s => s === '50' ? 2 : s === '75' ? 1.4 : s === '90' ? 1.2 : 1;   // cm je m, Mindestgefälle 1:DN
+function pipeMid(p) { let h0 = pipeRun(p) / 2; for (let i = 1; i < p.pts.length; i++) { const a = p.pts[i - 1], b = p.pts[i], l = dist(a, b); if (h0 <= l || i === p.pts.length - 1) { const t = l ? clamp(h0 / l, 0, 1) : 0; return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }; } h0 -= l; } return p.pts[0]; }
+// Punkt i auf q setzen; gerade Nachbarstücke bleiben gerade. Hängt der Nachbar fest, kommt ein Eck dazwischen
+function movePipePt(p, i, q) {
+  const o = { ...p.pts[i] }, last = p.pts.length - 1, N2 = { x: r3(q.x), y: r3(q.y) }, add = [];
+  for (const j of [i - 1, i + 1]) {
+    const n = p.pts[j]; if (!n) continue; const ver = Math.abs(n.x - o.x) < 2e-3, hor = Math.abs(n.y - o.y) < 2e-3; if (!ver && !hor) continue;
+    if ((j === 0 && p.e1) || (j === last && p.e2)) { if (ver ? Math.abs(n.x - N2.x) > 2e-3 && Math.abs(n.y - N2.y) > 2e-3 : Math.abs(n.y - N2.y) > 2e-3 && Math.abs(n.x - N2.x) > 2e-3) add.push([Math.max(i, j), ver ? { x: n.x, y: N2.y } : { x: N2.x, y: n.y }]); continue; }
+    if (ver) n.x = N2.x; else n.y = N2.y;
+  }
+  p.pts[i] = N2; for (const [k, e] of add.sort((a, b) => b[0] - a[0])) p.pts.splice(k, 0, e);
+}
+// Gerades Stück i (zwischen Punkt i-1 und i) parallel verschieben; feste Enden bleiben am Anschluss
+function movePipeSeg(p, i, d) {
+  const a = p.pts[i - 1], b = p.pts[i], L = dist(a, b) || 1, n = { x: -(b.y - a.y) / L, y: (b.x - a.x) / L }, k = gridRound(d.x * n.x + d.y * n.y); if (Math.abs(k) < 1e-6) return;
+  const mv = q => ({ x: r3(q.x + n.x * k), y: r3(q.y + n.y * k) }), A = i === 1 && p.e1 ? [a, mv(a)] : [mv(a)], B = i === p.pts.length - 1 && p.e2 ? [mv(b), b] : [mv(b)]; p.pts.splice(i - 1, 2, ...A, ...B);
+}
+const tidyPts = P => { P = P.filter((q, i) => !i || dist(q, P[i - 1]) > 2e-3); return P.filter((q, i) => { const a = P[i - 1], b = P[i + 1]; return !a || !b || Math.abs((q.x - a.x) * (b.y - q.y) - (q.y - a.y) * (b.x - q.x)) > 1e-5; }); };
+function nearOnPipe(q, p) { let best = null; for (let i = 1; i < q.pts.length; i++) { const r = projOnSeg(p, q.pts[i - 1], q.pts[i]); if (!best || r.d < best.d) best = r; } return best; }
+function syncPipes(tidy = true) {   // Enden an Objekten und Abzweigen mitführen, tote Bezüge lösen
+  for (const f of project.floors) for (const k2 of ['item', 'pipe']) for (const p of f.pipes || []) for (const k of ['e1', 'e2']) {
+    const e = p[k]; if (!e || e.k !== k2) continue; const el = findEl(e.k, e.id, f); if (!el) { p[k] = null; continue; }
+    const i = k === 'e1' ? 0 : p.pts.length - 1, q = p.pts[i];
+    if (k2 === 'pipe') { const r = nearOnPipe(el, q); if (r && r.d > 2e-3) movePipePt(p, i, r.q); continue; }
+    const c = connPt(el, p.m, f); if (el.type === 'schacht' ? !inItem(el, q, 0.02) : dist(c, q) > 2e-3) movePipePt(p, i, c);
+  }
+  if (tidy) for (const f of project.floors) { for (const p of f.pipes) { const P = tidyPts(p.pts); if (P.length > 1) p.pts = P; } f.pipes = f.pipes.filter(p => p.pts.length > 1 && pipeRun(p) > 0.005); }
+}
+function inItem(it, p, tol = 0) { const a = -it.rot * Math.PI / 180, dx = p.x - it.x, dy = p.y - it.y; return Math.abs(dx * Math.cos(a) - dy * Math.sin(a)) <= it.w / 2 + tol && Math.abs(dx * Math.sin(a) + dy * Math.cos(a)) <= it.d / 2 + tol; }
+
+/* ---------- Zeichnen von Leitungen ---------- */
+const PIPE_OBJ = new Set(LIB.filter(c => /Küche|Bad|Elektro|Heizung/.test(c.cat)).flatMap(c => c.items.map(i => i.as || i.key)).filter(k => !/^(meterriss|duschglas|wannenglas|haengeschrank|hochschrank)$/.test(k)));
+function pipeSnap(f, p, skip) {   // Objekt, vorhandene Leitung, sonst Ecken / Wände / Raster
+  const prev = draft && draft.pipe && draft.pipe[draft.pipe.length - 1], tol = pxTol() / view.s, ortho = project.settings.ortho !== false;
+  const its = f.items.filter(it => PIPE_OBJ.has(it.type) && inItem(it, p, Math.min(tol * 0.7, 0.15))).sort((a, b) => a.w * a.d - b.w * b.d);
+  if (its.length) { const it = its[0]; return { ...connPt(it, skip ? skip.m : pipeSet.m, f), end: { k: 'item', id: it.id }, corner: true, name: it.name }; }
+  let best = null;
+  for (const q of f.pipes) if (q !== skip && !medHidden(q.m)) for (let i = 1; i < q.pts.length; i++) {
+    const a = q.pts[i - 1], b = q.pts[i]; let r = projOnSeg(p, a, b); if (r.d > tol) continue; let c = r.q;
+    for (const e of [a, b]) if (dist(e, p) < tol) c = e;
+    if (c === r.q && prev && ortho) { if (Math.abs(a.x - b.x) < 2e-3 && prev.y > Math.min(a.y, b.y) && prev.y < Math.max(a.y, b.y) && Math.abs(p.x - prev.x) > Math.abs(p.y - prev.y)) c = { x: a.x, y: prev.y }; else if (Math.abs(a.y - b.y) < 2e-3 && prev.x > Math.min(a.x, b.x) && prev.x < Math.max(a.x, b.x) && Math.abs(p.y - prev.y) > Math.abs(p.x - prev.x)) c = { x: prev.x, y: a.y }; }
+    if (!best || r.d < best.d) best = { d: r.d, x: r3(c.x), y: r3(c.y), end: { k: 'pipe', id: q.id }, wallId: true, name: elName(f, 'pipe', q) };
+  }
+  return best || orthoFrom(prev, snapMeasure(f, p));
+}
+// Weg zum nächsten Punkt: zu einem Anschluss geht es bei eingeschaltetem 90°-Fang automatisch über Eck
+function pipeWay(a, s) { if (!s.end || project.settings.ortho === false || Math.abs(s.x - a.x) < 3e-3 || Math.abs(s.y - a.y) < 3e-3) return [s]; return [Math.abs(s.x - a.x) >= Math.abs(s.y - a.y) ? { x: s.x, y: a.y } : { x: a.x, y: s.y }, s]; }
+function pipeClick(f, s) {
+  if (!draft || !draft.pipe) { draft = { pipe: [{ x: r3(s.x), y: r3(s.y) }], e1: s.end || null }; renderToolOpts(); requestDraw(); return; }
+  const a = draft.pipe[draft.pipe.length - 1]; if (dist(a, s) < (lastPtrType === 'touch' && !s.exact ? 10 / view.s : 0.015)) return;
+  for (const q of pipeWay(a, s)) draft.pipe.push({ x: r3(q.x), y: r3(q.y) });
+  if (s.end) finishPipe(s.end); else { renderToolOpts(); requestDraw(); }
+}
+function finishPipe(e2 = null) {
+  const f = F(), d = draft; if (!d || !d.pipe || d.pipe.length < 2) { cancelDraft(); return; }
+  const P = tidyPts(d.pipe); if (P.length < 2) { cancelDraft(); return; }
+  const p = { id: uid(), m: pipeSet.m, s: curSize(), pts: P, lage: curLage(), ...(curLage() === 'wand' ? { z: pipeSet.z } : {}), e1: d.e1, e2, name: '', notes: '', props: [] };
+  f.pipes.push(p); draft = null; selection = { kind: 'pipe', id: p.id }; changed(); renderToolOpts(); const L = pipeLen(f, p);
+  toast(`${medName(p.m, p.s)}: <b>${fmt(L.sum)} m</b>${L.v > 0.005 ? `, davon ${fmt(L.v)} m senkrecht` : ''}`, 3500);
+}
+const pipeBack = () => { if (draft && draft.pipe && draft.pipe.length > 1) { draft.pipe.pop(); renderToolOpts(); requestDraw(); } else cancelDraft(); };
+function pipeDir(len, deg) { if (!draft || !draft.pipe || !(len > 0)) return; const a = draft.pipe[draft.pipe.length - 1], k = deg * Math.PI / 180; pipeClick(F(), { x: a.x + Math.cos(k) * len, y: a.y - Math.sin(k) * len, exact: true }); requestDraw(); }
+function pipePath(pts) { ctx.beginPath(); pts.forEach((p, i) => { const q = w2s(p); ctx[i ? 'lineTo' : 'moveTo'](q.x, q.y); }); }
+function pipeStroke(pts, m, s, lage) {
+  const parts = medParts(m), od = sizOf(m, s)[2] / 1000 * view.s, w = MED[m].g === 'Abwasser' || m === 'lu' ? clamp(od, 3.5, 60) : clamp(od, 1.8, 14), k = parts.length > 1 ? Math.max(1.8, w * 0.8) : 0;
+  ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.setLineDash(lage === 'decke' ? [9, 6] : lage === 'wand' ? [2, 5] : []); ctx.lineWidth = w;
+  parts.forEach((q, i) => { ctx.save(); const o = parts.length > 1 ? (i ? k : -k) : 0; ctx.translate(o, o); ctx.strokeStyle = MED[q].c; if (w > 9) ctx.globalAlpha *= 0.6; pipePath(pts); ctx.stroke(); ctx.restore(); }); ctx.restore();
+}
+function drawPipes(f) {
+  for (const p of f.pipes) {
+    if (medHidden(p.m)) continue; ctx.save(); if (tool === 'build') ctx.globalAlpha = 0.35;
+    pipeStroke(p.pts, p.m, p.s, p.lage);
+    for (const [i, e] of [[0, p.e1], [p.pts.length - 1, p.e2]]) { const q = w2s(p.pts[i]); ctx.beginPath(); ctx.arc(q.x, q.y, e && e.k === 'pipe' ? 3.2 : 4.2, 0, 7); ctx.fillStyle = e && e.k === 'pipe' ? MED[p.m].c : '#fff'; ctx.fill(); ctx.strokeStyle = MED[p.m].c; ctx.lineWidth = 1.8; ctx.stroke(); }
+    const T = MED[p.m].t ? MED[p.m].t + ' ' + sizOf(p.m, p.s)[0].replace('x', '×') : sizOf(p.m, p.s)[1].replace('NYM-J ', '').replace(/ /g, ''); let b = null; for (let i = 1; i < p.pts.length; i++) { const l = dist(p.pts[i - 1], p.pts[i]); if (!b || l > b.l) b = { l, a: p.pts[i - 1], b: p.pts[i] }; }
+    ctx.font = '600 10px Inter, system-ui'; if (b && b.l * view.s > ctx.measureText(T).width + 34 && tool !== 'build') { const A = w2s(b.a), B = w2s(b.b); canvasLabel(A.x + (B.x - A.x) * 0.38, A.y + (B.y - A.y) * 0.38, T, { bg: MED[p.m].c, font: '600 10px Inter, system-ui', h: 15, angle: Math.atan2(B.y - A.y, B.x - A.x) }); }
+    ctx.restore();
+  }
+}
+function pipePreview(f) {
+  const s = pipeSnap(f, mouseW); let hud = '';
+  if (draft && draft.pipe) {
+    const a = draft.pipe[draft.pipe.length - 1], way = isTouch() ? [] : pipeWay(a, s), pts = [...draft.pipe, ...way]; if (pts.length > 1) { ctx.save(); ctx.globalAlpha = 0.75; pipeStroke(pts, pipeSet.m, curSize(), curLage()); ctx.restore(); }
+    for (const q of draft.pipe) { const c = w2s(q); ctx.beginPath(); ctx.arc(c.x, c.y, 4, 0, 7); ctx.fillStyle = C.sel; ctx.fill(); }
+    if (way.length) { const e = way[way.length - 1], l = dist(a, way[0]) + (way[1] ? dist(way[0], e) : 0); if (l > 0.02) hud = draft.typed ? `Länge: <b>${draft.typed}</b> m ⏎` : `${fmt(l)} m${s.end ? ' → ' + s.name : ' · Zahl tippen = genaue Länge'}`; }
+  } else if (!isTouch()) hud = s.end ? 'Start: ' + s.name : 'Klick: Anfang der Leitung';
+  if (!isTouch()) drawSnapMark(s); return hud;
+}
+
+/* ---------- Versorgungsschacht ---------- */
+const SHAFT_BAU = [['gk', 'Trockenbau 7,5 cm', 0.075], ['stein', 'gemauert 11,5 cm', 0.115], ['none', 'offen (noch ohne Wand)', 0]];
+let shaftSize = [0.9, 0.35];
+const newShaft = (f, p) => ({ id: uid(), type: 'schacht', cid: uid(), name: 'Versorgungsschacht', x: r3(p.x), y: r3(p.y), w: shaftSize[0], d: shaftSize[1], h: f.height, z: 0, rot: 0, bau: 'gk', color: LIBMAP.schacht.color, notes: '', props: [],
+  media: [{ m: 'ab', s: '110', n: 1 }, { m: 'kw', s: '26x3', n: 1 }, { m: 'ww', s: '20x2', n: 1 }, { m: 'zk', s: '16x2', n: 1 }, { m: 'hz', s: '26x3', n: 1 }, { m: 'lr', s: 'M32', n: 2 }] });
+const shaftWall = it => (SHAFT_BAU.find(q => q[0] === it.bau) || SHAFT_BAU[0])[2];
+function shaftFree(f, it) {   // Seiten ohne Wand dahinter: lokal [links, rechts, oben, unten]
+  const out = [true, true, true, true]; if (it.rot % 90) return out;
+  for (const g of chimGaps(f, it)) if (g.gap < 0.02) { const a = -it.rot * Math.PI / 180, x = g.ax === 'h' ? g.dir : 0, y = g.ax === 'v' ? g.dir : 0, lx = Math.round(x * Math.cos(a) - y * Math.sin(a)), ly = Math.round(x * Math.sin(a) + y * Math.cos(a)); out[lx < 0 ? 0 : lx > 0 ? 1 : ly < 0 ? 2 : 3] = false; }
+  return out;
+}
+function shaftInner(f, it) { const t = shaftWall(it), q = shaftFree(f, it); return { x0: -it.w / 2 + (q[0] ? t : 0), x1: it.w / 2 - (q[1] ? t : 0), y0: -it.d / 2 + (q[2] ? t : 0), y1: it.d / 2 - (q[3] ? t : 0) }; }
+const mediaFloors = (it, e) => { const L = chimAll(it.cid).map(q => q[0]).sort((a, b) => a.elevation - b.elevation), i = Math.max(0, L.findIndex(f => f.id === e.a)), j = L.findIndex(f => f.id === e.b); return L.slice(i, (j < 0 ? L.length - 1 : Math.max(i, j)) + 1); };
+// Rohre im Schacht anordnen: große zuerst, an die Rückwand, 1 cm Luft. Durchmesser mit Dämmung bzw. Muffe
+function shaftPack(f, it) {
+  const I = shaftInner(f, it), L = []; for (const e of it.media || []) { if (!mediaFloors(it, e).includes(f)) continue; for (let i = 0; i < (e.n || 1); i++) for (const m of medParts(e.m)) L.push({ m, s: e.s, od: sizOf(m, e.s)[2] / 1000, r: sizOf(m, e.s)[2] / 2000 + isoOf(m, e.s) / 1000 }); }
+  return memo('pack' + JSON.stringify([I, L]), () => {
+    const put = [], miss = [], air = 0.01; let area = 0;
+    for (const q of L.sort((a, b) => b.r - a.r)) {
+      let ok = null; area += Math.PI * q.r * q.r;
+      for (let y = I.y0 + q.r + 0.005; !ok && y <= I.y1 - q.r - 0.005 + 1e-9; y += 0.005) for (let x = I.x0 + q.r + 0.005; x <= I.x1 - q.r - 0.005 + 1e-9; x += 0.005) { const c = put.find(p => Math.hypot(p.x - x, p.y - y) < p.r + q.r + air - 1e-6); if (!c) { ok = { x, y }; break; } }
+      if (ok) put.push({ ...q, ...ok }); else miss.push(q);
+    }
+    return { I, put, miss, fill: area / Math.max(1e-6, (I.x1 - I.x0) * (I.y1 - I.y0)) };
+  });
+}
+function drawShaft(it, f = F()) {
+  const s = view.s, K = shaftPack(f, it), q = w2s(it); ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(it.rot * Math.PI / 180);
+  const R = (x0, y0, x1, y1) => [x0 * s, y0 * s, (x1 - x0) * s, (y1 - y0) * s], I = K.I;
+  ctx.fillStyle = it.bau === 'stein' ? '#d8cfc6' : '#e3e6ea'; ctx.fillRect(...R(-it.w / 2, -it.d / 2, it.w / 2, it.d / 2)); ctx.fillStyle = '#fff'; ctx.fillRect(...R(I.x0, I.y0, I.x1, I.y1));
+  ctx.strokeStyle = C.wallEdge; ctx.lineWidth = 1.6; ctx.strokeRect(...R(-it.w / 2, -it.d / 2, it.w / 2, it.d / 2)); ctx.lineWidth = 0.8; ctx.strokeRect(...R(I.x0, I.y0, I.x1, I.y1));
+  ctx.globalAlpha *= 0.35; ctx.beginPath(); ctx.moveTo(I.x0 * s, I.y1 * s); ctx.lineTo(I.x1 * s, I.y0 * s); ctx.stroke(); ctx.globalAlpha /= 0.35;
+  for (const p of K.put) { const r = p.od / 2 * s; if (p.r > p.od / 2 + 1e-6) { ctx.beginPath(); ctx.arc(p.x * s, p.y * s, p.r * s, 0, 7); ctx.fillStyle = MED[p.m].c + '33'; ctx.fill(); } ctx.beginPath(); ctx.arc(p.x * s, p.y * s, Math.max(1.5, r), 0, 7); ctx.fillStyle = MED[p.m].c; ctx.fill(); }
+  ctx.restore(); if (K.miss.length) canvasLabel(q.x, q.y, '!', { bg: '#dc2626', h: 16 });
+}
+function shaftSvg(f, it) {   // Querschnitt für die Seitenleiste
+  const K = shaftPack(f, it), I = K.I, pad = 0.02, W = it.w + 2 * pad, H = it.d + 2 * pad, r4 = v => +v.toFixed(4), C0 = p => `<circle cx="${r4(p.x)}" cy="${r4(p.y)}" r="${r4(p.r)}" fill="${MED[p.m].c}" fill-opacity=".22"/><circle cx="${r4(p.x)}" cy="${r4(p.y)}" r="${r4(p.od / 2)}" fill="${MED[p.m].c}"/>`;
+  const d = h('div', { class: 'shaftsvg' }); d.innerHTML = `<svg viewBox="${-W / 2} ${-H / 2} ${W} ${H}" width="100%" style="max-height:220px"><rect x="${-it.w / 2}" y="${-it.d / 2}" width="${it.w}" height="${it.d}" fill="#cfd4db" stroke="#1f232b" stroke-width=".004"/><rect x="${I.x0}" y="${I.y0}" width="${r4(I.x1 - I.x0)}" height="${r4(I.y1 - I.y0)}" fill="#fff" stroke="#1f232b" stroke-width=".002"/>${K.put.map(C0).join('')}</svg>`; return d;
+}
+async function shaftSizeDlg() {
+  const mk = v => h('input', { value: cmText(v).replace(' cm', ''), inputmode: 'decimal' }), a = mk(shaftSize[0]), b = mk(shaftSize[1]);
+  const ok = await modal({ title: 'Schacht: eigenes Maß', body: h('div', { class: 'grid2' }, h('div', { class: 'field' }, h('label', {}, 'Breite außen (cm)'), a), h('div', { class: 'field' }, h('label', {}, 'Tiefe außen (cm)'), b)), actions: [{ label: 'Abbrechen', value: false }, { label: 'Übernehmen', value: true, primary: true }] });
+  const x = parseLen(a.value), y = parseLen(b.value); if (ok) { if (x > 0 && y > 0) shaftSize = [clamp(x / 100, 0.15, 4), clamp(y / 100, 0.15, 4)]; else toast('Bitte zwei Zahlen eingeben.'); } renderToolOpts(); requestDraw();
+}
+function shaftHkv(f, it) {   // Heizkreisverteiler außen an die längste freie Seite
+  const q = shaftFree(f, it), S = [[q[0], it.d, -1, 0], [q[1], it.d, 1, 0], [q[2], it.w, 0, -1], [q[3], it.w, 0, 1]].filter(s => s[0]).sort((a, b) => b[1] - a[1])[0]; if (!S) { toast('Am Schacht ist keine Seite frei.'); return; }
+  const a = it.rot * Math.PI / 180, n = { x: S[2] * Math.cos(a) - S[3] * Math.sin(a), y: S[2] * Math.sin(a) + S[3] * Math.cos(a) }, v = newItem(f, 'hkv', it), o = (S[2] ? it.w : it.d) / 2 + v.d / 2;
+  v.x = r3(it.x + n.x * o); v.y = r3(it.y + n.y * o); v.rot = ((Math.round(Math.atan2(-n.x, n.y) * 180 / Math.PI) % 360) + 360) % 360; v.place = 'free'; f.items.push(v); selection = { kind: 'item', id: v.id }; changed(); toast('Heizkreisverteiler sitzt am Schacht. Vor- und Rücklauf kommen aus dem Schacht.', 4000);
+}
+function shaftPanel(p, f, it) {
+  const K = shaftPack(f, it), L = it.media = it.media || [], upd = fn => { fn(); changed(); }, fl = chimAll(it.cid).map(q => q[0]).sort((a, b) => a.elevation - b.elevation), cm = v => fmt(v * 100, 1).replace(',0', '');
+  p.append(numRow('Breite', () => it.w * 100, v => it.w = v / 100, { min: 10, step: 1, unit: 'cm' }), numRow('Tiefe', () => it.d * 100, v => it.d = v / 100, { min: 10, step: 1, unit: 'cm' }), selectRow('Verkleidung', SHAFT_BAU, () => it.bau || 'gk', v => it.bau = v));
+  p.append(shaftSvg(f, it), h('div', { class: 'hint' + (K.miss.length ? ' warn' : '') }, K.miss.length ? `⚠️ Zu eng: ${[...new Set(K.miss.map(q => medName(q.m, q.s)))].join(', ')} passt nicht mehr hinein. Schacht größer machen oder Leitungen verteilen.` : K.put.length ? `✓ Alles passt. Innen frei: ${cm(K.I.x1 - K.I.x0)} × ${cm(K.I.y1 - K.I.y0)} cm, zu ${Math.round(K.fill * 100)} % belegt. Gerechnet mit Dämmung und Rohrmuffen.` : 'Noch keine Leitungen im Schacht.'));
+  p.append(h('h3', {}, 'Leitungen im Schacht'));
+  const add = h('select', { class: 'addlay' }, h('option', { value: '' }, '+ Leitung hinzufügen …'), Object.entries(MED).map(([k, m]) => h('option', { value: k }, m.n))); add.onchange = () => { if (add.value) upd(() => L.push({ m: add.value, s: MED[add.value].std, n: 1 })); };
+  p.append(add, L.length ? h('div', { class: 'lays' }, L.map((e, i) => h('div', { class: 'lay' }, h('span', { class: 'bar', style: `height:26px;background:${MED[e.m].two ? `linear-gradient(90deg,${medParts(e.m).map((q, j) => `${MED[q].c} ${j * 50}% ${j * 50 + 50}%`).join(',')})` : MED[e.m].c}` }), h('div', { class: 'mid' }, h('b', {}, MED[e.m].n), h('div', { class: 'ctl' },
+    smallSel([1, 2, 3, 4, 5, 6, 8, 10].map(n => [n, n + ' ×']), e.n || 1, v => upd(() => e.n = +v), 'Anzahl'), smallSel(MSIZ[MED[e.m].sz].map(q => [q[0], q[1]]), e.s, v => upd(() => e.s = v), 'Größe'),
+    fl.length > 1 ? [smallSel(fl.map(q => [q.id, 'von ' + q.name]), (mediaFloors(it, e)[0] || fl[0]).id, v => upd(() => e.a = v), 'von Stockwerk'), smallSel(fl.map(q => [q.id, 'bis ' + q.name]), (mediaFloors(it, e).slice(-1)[0] || fl[0]).id, v => upd(() => e.b = v), 'bis Stockwerk')] : null)), h('div', { class: 'mvs' }, h('button', { class: 'x', title: 'Entfernen', onclick: () => upd(() => L.splice(i, 1)) }, '✕'))))) : '');
+  if (!f.items.some(q => q.type === 'hkv')) p.append(h('div', { class: 'btns' }, h('button', { onclick: () => shaftHkv(f, it) }, '♨️ Heizkreisverteiler an den Schacht setzen')));
+  const tied = fl.flatMap(q => q.pipes.filter(r => [r.e1, r.e2].some(e => e && e.k === 'item' && chimOn(q, it.cid).id === e.id)));
+  if (tied.length) p.append(h('div', { class: 'btns' }, h('button', { title: 'Leitungen, die im Plan am Schacht enden, in den Schacht legen', onclick: () => upd(() => { const n = shaftTake(it, tied); toast(n ? `${n} Leitung${n > 1 ? 'en' : ''} ergänzt.` : 'Alle angeschlossenen Leitungen sind schon im Schacht.'); }) }, `↧ ${tied.length} angeschlossene Leitung${tied.length > 1 ? 'en' : ''} übernehmen`)));
+}
+function shaftTake(it, tied) {   // fehlende Medien ergänzen (Kalt + Warm bzw. Vor- + Rücklauf zählen einzeln)
+  const have = new Set(it.media.flatMap(e => medParts(e.m))); let n = 0;
+  for (const p of tied) if (!medParts(p.m).every(m => have.has(m))) { it.media.push({ m: p.m, s: p.s, n: 1 }); medParts(p.m).forEach(m => have.add(m)); n++; } return n;
+}
+function shaftMesh(f, it, cut) {
+  const g = new THREE.Group(), K = shaftPack(f, it), q = shaftFree(f, it), t = shaftWall(it), H = cut ? Math.min(cut, f.height) : f.height, glass = tool === 'pipe' || tool === 'shaft' || sameRef(selection, 'item', it.id), m = mat(it.bau === 'stein' ? '#c9b7a6' : '#f1f1ee', glass ? { transparent: true, opacity: 0.28, depthWrite: false } : {}), add = (w, d, x, z) => { const b = box(w, H, d, m); b.position.set(x, H / 2, z); g.add(b); };
+  if (t) { if (q[0]) add(t, it.d, -it.w / 2 + t / 2, 0); if (q[1]) add(t, it.d, it.w / 2 - t / 2, 0); const x0 = K.I.x0, x1 = K.I.x1; if (q[2]) add(x1 - x0, t, (x0 + x1) / 2, -it.d / 2 + t / 2); if (q[3]) add(x1 - x0, t, (x0 + x1) / 2, it.d / 2 - t / 2); }
+  for (const p of K.put) { const c = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(0.006, p.od / 2), Math.max(0.006, p.od / 2), H + f.slab, 18), mat(MED[p.m].c, { roughness: 0.5 })); c.position.set(p.x, (H - f.slab) / 2, p.y); c.castShadow = true; g.add(c); }
+  g.position.set(it.x, 0, it.y); g.rotation.y = -it.rot * Math.PI / 180; return g;
+}
+
+/* ---------- Leitungen in 3D und in der Wandansicht ---------- */
+function pipes3D(f, fg) {
+  if (project.settings.pipes3D === false && tool !== 'pipe') return;
+  const V = (a, b, c) => new THREE.Vector3(a, b, c), xray = tool === 'pipe';
+  for (const p of f.pipes) {
+    if (medHidden(p.m)) continue; const g = new THREE.Group(), z0 = p.lage === 'boden' ? 0.015 : runZ(f, p), a = endInfo(f, p, p.e1), b = endInfo(f, p, p.e2), parts = medParts(p.m), od = sizOf(p.m, p.s)[2] / 1000; g.userData.ref = refOf('pipe', p.id, f.id);
+    parts.forEach((m, i) => {
+      const r = Math.max(0.009, od / 2), o = parts.length > 1 ? (i ? 1 : -1) * Math.max(0.025, r + 0.006) : 0, mm = mat(MED[m].c, { roughness: 0.5, ...(xray ? { depthTest: false, transparent: true, opacity: 0.85 } : {}) }), P = p.pts.map(q => V(q.x + o, z0 + r, q.y + o)); if (a.v > 0.01) P.unshift(V(P[0].x, a.z, P[0].z)); if (b.v > 0.01) P.push(V(P[P.length - 1].x, b.z, P[P.length - 1].z));
+      for (let j = 1; j < P.length; j++) { const d = P[j].clone().sub(P[j - 1]), l = d.length(); if (l < 1e-3) continue; const me = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 12), mm); me.position.copy(P[j - 1]).addScaledVector(d, 0.5); me.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); if (xray) me.renderOrder = 5; g.add(me); const s = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), mm); s.position.copy(P[j]); if (xray) s.renderOrder = 5; g.add(s); }
+    });
+    fg.add(g);
+  }
+}
+function elevPipes(c, g, rect, px, pz, s) {   // Leitungen in oder an dieser Wand
+  const near = q => { const d = ((q.x - g.A.x) * g.n.x + (q.y - g.A.y) * g.n.y) * g.k - g.t / 2; return d > -g.t - 0.06 && d < 0.2; };
+  c.save(); c.beginPath(); c.rect(px(0) - 14, pz(g.H), g.L * s + 28, g.H * s + 22); c.clip(); c.lineCap = 'round'; c.lineJoin = 'round';
+  for (const p of g.f.pipes) {
+    if (medHidden(p.m)) continue; const z = runZ(g.f, p), S = []; for (let i = 1; i < p.pts.length; i++) if (near(p.pts[i - 1]) && near(p.pts[i])) S.push([g.at(p.pts[i - 1]), z, g.at(p.pts[i]), z]);
+    for (const [i, e] of [[0, p.e1], [p.pts.length - 1, p.e2]]) if (near(p.pts[i])) { const q = endInfo(g.f, p, e); if (q.v > 0.01) S.push([g.at(p.pts[i]), z, g.at(p.pts[i]), q.z]); }
+    medParts(p.m).forEach((m, i, L) => { const o = L.length > 1 ? (i ? 3 : -3) : 0; c.strokeStyle = MED[m].c; c.lineWidth = clamp(sizOf(m, p.s)[2] / 1000 * s, 2, 14); c.globalAlpha = 0.75; for (const [x0, z0, x1, z1] of S) { if (Math.max(x0, x1) < 0 || Math.min(x0, x1) > g.L) continue; c.beginPath(); c.moveTo(px(x0) + o, pz(z0) + o); c.lineTo(px(x1) + o, pz(z1) + o); c.stroke(); } });
+  }
+  c.restore();
+}
+
+/* ---------- Leitungen: Seitenleiste ---------- */
+function pipePanel(p, f, el) {
+  const L = pipeLen(f, el), upd = fn => { fn(); changed(); }, en = q => q.it || q.pipe ? h('a', { href: '#', onclick: e => { e.preventDefault(); selection = { kind: q.it ? 'item' : 'pipe', id: (q.it || q.pipe).id }; renderPanel(); requestDraw(); } }, q.name) : h('span', { class: 'muted' }, q.name);
+  p.append(selectRow('Medium', Object.entries(MED).map(([k, m]) => [k, m.n]), () => el.m, v => { el.m = v; el.s = MED[v].std; }), selectRow('Größe', MSIZ[MED[el.m].sz].map(q => [q[0], q[1]]), () => sizOf(el.m, el.s)[0], v => el.s = v), selectRow('Verlegung', LAGE, () => el.lage, v => { el.lage = v; if (v === 'wand') el.z = el.z ?? 0.3; }));
+  if (el.lage === 'wand') p.append(numRow('Höhe', () => el.z ?? 0.3, v => el.z = v, { min: 0, step: 0.05 }));
+  p.append(textRow('Bezeichnung', () => el.name, v => el.name = v, { placeholder: el.m === 'el' ? 'z. B. Stromkreis 3 Küche' : 'z. B. Zuleitung Bad', focus: 'name' }));
+  p.append(h('div', { class: 'stat' }, h('div', {}, h('b', {}, fmt(L.sum) + ' m'), h('span', {}, medParts(el.m).length > 1 ? 'Länge je Rohr' : 'Länge')), h('div', {}, h('b', {}, fmt(L.run) + ' m'), h('span', {}, 'waagerecht')), h('div', {}, h('b', {}, fmt(L.v) + ' m'), h('span', {}, 'senkrecht'))));
+  p.append(row('Von', en(L.a)), row('Nach', en(L.b)));
+  if (el.m === 'ab') { const k = slopeOf(sizOf(el.m, el.s)[0]), need = L.run * k / 100 + sizOf(el.m, el.s)[2] / 1000, r = roomAt(f, pipeMid(el)), sp = r && r.fb && r.fb.layers.length ? r3(fbSum(r) - ['ct', 'ca', 'trock', ...COVER].reduce((s, q) => { const l = fbLay(r, q); return s + (l ? l.d / 1000 : 0); }, 0)) : null;
+    p.append(h('div', { class: 'hint' + (el.lage === 'boden' && sp != null && need > sp ? ' warn' : '') }, `Gefälle mindestens ${fmt(k, 1)} cm je m, hier also ${fmt(L.run * k, 1)} cm Höhenunterschied. Mit Rohr und Muffe brauchst du etwa ${cm1(need)} Platz.${el.lage === 'boden' && sp != null ? ` Unter dem Estrich sind in „${r.name}“ ${cm1(sp)} frei${need > sp ? ': Das reicht nicht.' : '.'}` : ''}`)); }
+  if (el.m === 'el') p.append(h('div', { class: 'hint' }, 'Querschnitt, Absicherung und Anschluss legt der Elektriker fest.'));
+  p.append(h('div', { class: 'hint' }, 'Ändern mit dem Werkzeug „Auswahl“: Ein Stück ziehen verschiebt es parallel, ein Eckpunkt versetzt die Ecke. Hängt ein Ende an einem Objekt, wandert es mit.'));
+}
+function pipeSection(p, f) {
+  if (!f.pipes.length) return; p.append(h('h3', {}, `Leitungen (${f.pipes.length})`)); const G = {};
+  for (const q of f.pipes) { const k = q.m + '|' + q.s, e = G[k] = G[k] || { m: q.m, s: q.s, n: 0, l: 0 }; e.n++; e.l += pipeLen(f, q).sum; }
+  p.append(h('div', { class: 'list' }, Object.values(G).map(e => h('div', { class: 'it', style: 'cursor:default' + (medHidden(e.m) ? ';opacity:.5' : '') }, h('span', { class: 'swatch', style: `background:${MED[e.m].c}` }), h('span', { class: 'grow' }, medName(e.m, e.s)), h('span', { class: 'sub' }, `${e.n} × · ${fmt(e.l, 1)} m`)))));
+  p.append(h('div', { class: 'muted', style: 'font-size:12px;margin:6px 0 2px' }, 'Im Plan zeigen:'), h('div', { class: 'btns', style: 'margin-top:2px' }, [...new Set(f.pipes.map(q => MED[q.m].g))].map(g => { const H = project.settings.medHide = project.settings.medHide || {}; return h('button', { class: H[g] ? '' : 'primary', onclick: () => { if (H[g]) delete H[g]; else H[g] = true; changed(); } }, (H[g] ? '' : '✓ ') + g); })), checkRow('Auch in 3D zeigen', () => project.settings.pipes3D !== false, v => project.settings.pipes3D = v));
+}
+function renderPipes(p, f) {
+  setSheetTitle('〰️ Leitungen'); p.append(h('h2', {}, '〰️ Leitungen'), h('div', { class: 'hint' }, h('b', {}, 'So geht’s: '), `Oben Medium und Größe wählen. Dann den Anfang ${isTouch() ? 'antippen' : 'anklicken'}, Ecken setzen und am Ziel aufhören: Waschbecken, Steckdose, Verteiler, Schacht oder eine vorhandene Leitung (Abzweig). Senkrechte Stücke rechne ich dazu.`));
+  pipeSection(p, f); if (f.pipes.length) p.append(h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => matDlg('floor') }, '📋 Materialliste')));
+}
+
+/* ---------- Leitungen und Schacht in der Materialliste ---------- */
+// Rohrlängen für ein gerades Stück: wenig Rest, wenige Muffen
+function htCut(l) {
+  const out = []; let r = l; for (; r > 2 + 1e-6; r -= 2) out.push(2); if (r < 0.02) return out;
+  return [...out, ...memo('ht' + Math.ceil(r * 100 - 1e-6), () => { let best = null; const go = (list, sum, from) => { if (sum >= r - 1e-6) { const c = sum + 0.06 * list.length; if (!best || c < best.c - 1e-9) best = { c, list }; return; } if (list.length < 3) HT_LEN.forEach((q, i) => { if (i >= from) go([...list, q], sum + q, i); }); }; go([], 0, 0); return best.list; })];
+}
+function matPipes(add, S, floors) {
+  const res = 1 + (project.settings.reserve || 0) / 100, R = {}, seg = {}, WH = 'Wasser & Heizung', secOf = m => MED[m].sz === 'mv' ? WH : MED[m].g, iso = {},
+    put = (m, s, l, wet) => { const k = MED[m].sz + '|' + s, e = R[k] = R[k] || { m, s, L: [], by: {} }; e.L.push(l); e.by[m] = (e.by[m] || 0) + l; if (MED[m].sz === 'mv') { const d = MED[m].warm ? isoOf(m, s) : wet ? 13 : 9, q = iso[d + '|' + s] = iso[d + '|' + s] || { d, s, l: 0, warm: MED[m].warm }; q.l += l; } }, cnt = {}, inc = (sec, key, n, k = 1, info) => { const e = cnt[key] = cnt[key] || { sec, n, k: 0, info }; e.k += k; };
+  const riser = (it, m) => { const e = it && it.type === 'schacht' && (it.media || []).find(e => medParts(e.m).includes(m)); return e ? e.s : null; };   // Größe des Strangs im Schacht
+  for (const f of floors) for (const p of f.pipes) {
+    const L = pipeLen(f, p), g = MED[p.m].g, corners = p.pts.length - 2, up = (L.a.v > 0.05 ? 1 : 0) + (L.b.v > 0.05 ? 1 : 0), sz = sizOf(p.m, p.s);
+    for (const m of medParts(p.m)) {
+      if (m === 'ab') { const k = m + '|' + sz[0]; for (let i = 1; i < p.pts.length; i++) (seg[k] = seg[k] || []).push(dist(p.pts[i - 1], p.pts[i])); for (const q of [L.a, L.b]) if (q.v > 0.05) seg[k].push(q.v); inc(g, 'ab45' + sz[0], `HT-Bogen 45°, ${sz[1]}`, 2 * corners, '2 je Ecke statt einem 87°-Bogen'); inc(g, 'ab87' + sz[0], `HT-Bogen 87°, ${sz[1]}`, up); for (const q of [L.a, L.b]) if (q.pipe) inc(g, 'aba' + q.pipe.s + sz[0], `HT-Abzweig 45°, DN ${q.pipe.s} / ${sz[0]}`); for (const q of [L.a, L.b]) { const r = riser(q.it, m); if (r) inc(g, 'abs' + r + sz[0], `HT-Abzweig 87°, DN ${r} / ${sz[0]}`, 1, 'Anschluss an das Fallrohr im Schacht'); } }
+      else {
+        put(m, sz[0], L.sum + (g === 'Strom & Netzwerk' ? 0.6 : 0), p.lage === 'decke');
+        if (MED[m].sz === 'mv') { const T = s2 => inc(WH, 't' + s2 + sz[0], s2 === sz[0] ? `T-Stück ${sz[1]}` : `T-Stück ${sizOf(m, s2)[1]} mit Abgang ${sz[1]}`);
+          if (sz[2] > 22) inc(WH, 'wi' + sz[0], `Winkel 90°, ${sz[1]}`, corners + up, 'kleinere Rohre werden gebogen'); for (const q of [L.a, L.b]) { const r = riser(q.it, m); if (q.pipe) T(q.pipe.s); else if (r) T(r); else if (q.it && g === 'Wasser' && CONN[q.it.type] && !/therme|speicher|hkv/.test(q.it.type)) inc(WH, 'ws' + sz[0], `Wandscheibe ½″ für ${sz[1]}`); } }
+        if (m === 'lu') inc(g, 'lub' + sz[0], `Bogen 90°, ${sz[1]}`, corners + up);
+      }
+    }
+  }
+  const shafts = new Map(); for (const f of floors) for (const it of f.items) if (it.type === 'schacht') shafts.set(it.cid, [...(shafts.get(it.cid) || []), [f, it]]);
+  for (const L of shafts.values()) {
+    for (const e of L[0][1].media || []) { const fl = mediaFloors(L[0][1], e); let len = 0; for (const [f] of L) { const i = fl.indexOf(f); if (i < 0) continue; len += i === fl.length - 1 && fl.length > 1 && !/^(ab|lu)$/.test(e.m) ? 0.5 : f.height + f.slab; } if (!len) continue; for (let i = 0; i < (e.n || 1); i++) for (const m of medParts(e.m)) { if (m === 'ab') (seg[m + '|' + e.s] = seg[m + '|' + e.s] || []).push(len); else put(m, e.s, len + (MED[m].g === 'Strom & Netzwerk' ? 0.6 : 0), true); } }
+    for (const [f, it] of L) if (it.bau === 'gk') { const q = shaftFree(f, it), sides = [q[0] && it.d, q[1] && it.d, q[2] && it.w, q[3] && it.w].filter(Boolean), V = 'Versorgungsschacht'; let n = 0;
+      for (const l of sides) { const P = [{ x: 0, y: 0 }, { x: f.height, y: 0 }, { x: f.height, y: l }, { x: 0, y: l }]; n += layBoards(P, 2, 1.25, 'h', { stock: S('sgk') }).n + layBoards(P, 2, 1.25, 'h', { stock: S('sgk'), shift: 0.625 }).n; }
+      if (!sides.length) continue; const sum = sides.reduce((a, b) => a + b, 0); add(V, 'sgk', 'Gipskartonplatte 12,5 mm, 2,00 × 1,25 m (zweilagig)', n, 'Platten', { L: 2, W: 1.25, area: 0 }).area += sum * f.height * 2;
+      add(V, 'scw', `CW-Profil 50, ${f.height <= 2.6 ? '2,60' : f.height <= 2.75 ? '2,75' : f.height <= 3 ? '3,00' : '4,00'} m`, sides.reduce((a, l) => a + Math.ceil(l / 0.625) + 1, 0), 'Stück'); add(V, 'suw', 'UW-Profil 50, 4,00 m', sum * 2, 'm', { pack: 4, pn: 'Stange' }); }
+  }
+  for (const { m, s, L, by } of Object.values(R)) {
+    const z = sizOf(m, s), g = secOf(m), mv = MED[m].sz === 'mv', key = 'lt' + MED[m].sz + s, sum = L.reduce((a, b) => a + b, 0), P = packOf(key, z[3]).sort((a, b) => a - b), one = P[P.length - 1] >= 20, c = one ? cutRolls(L.map(l => l * res), P) : null;
+    const x = { pack: z[3], pn: one ? 'Ring' : 'Stange', info: mv ? Object.keys(by).map(k => `${MED[k].n.replace('Heizung ', '')} ${fmt(by[k], 1)} m`).join(' · ') : `${L.length} Strecke${L.length > 1 ? 'n' : ''}${g === 'Strom & Netzwerk' ? ', mit 30 cm Zugabe je Ende' : ''}` }; if (c && c.list.length) x.buy = ringText(c.list, 'Ring', 'Ringe');
+    add(g, key, mv ? `Mehrschichtverbundrohr ${z[1]}` : medName(m, s), sum, 'm', x);
+  }
+  for (const q of Object.values(iso)) add(WH, 'iso' + q.d + q.s, `Rohrdämmung ${q.d} mm für Rohr ${sizOf('kw', q.s)[2]} mm`, q.l * 1.03, 'm', { pack: 2, pn: 'Stange', info: q.warm ? 'für warme Leitungen nach GEG Anlage 8, in Innenbauteilen kann weniger reichen' : q.d > 9 ? 'Kaltwasser im Schacht und unter der Decke' : 'Kaltwasser, gegen Tauwasser' });
+  for (const k in seg) { const s = k.split('|')[1], n = {}; for (const l of seg[k]) for (const q of htCut(l)) n[q] = (n[q] || 0) + 1;
+    add('Abwasser', 'ht' + s, `HT-Rohr ${sizOf('ab', s)[1]}`, seg[k].reduce((a, b) => a + b, 0), 'm', { buy: Object.keys(n).map(Number).sort((a, b) => b - a).map(v => `${n[v]} × ${fmt(v)} m`).join(' + '), info: 'Längen passend zu den geraden Stücken' }); }
+  for (const k in cnt) if (cnt[k].k) add(cnt[k].sec, k, cnt[k].n, cnt[k].k, 'Stück', { info: cnt[k].info });
 }
 
 /* =====================================================================
@@ -5225,10 +5601,10 @@ function build3D() {
         }
       }
     }
-    ausbau3D(f, fg, cur);
+    ausbau3D(f, fg, cur); pipes3D(f, fg);
     // Objekte
     for (const it of f.items) {
-      if (isChim(it)) { const ig = chimneyMesh(f, it, cut); ig.userData.ref = refOf('item', it.id, f.id); fg.add(ig); continue; }
+      if (isChim(it)) { const ig = (it.type === 'schacht' ? shaftMesh : chimneyMesh)(f, it, cut); ig.userData.ref = refOf('item', it.id, f.id); fg.add(ig); continue; }
       const ig = itemMesh(it); ig.position.set(it.x, it.z, it.y); ig.rotation.y = -it.rot * Math.PI / 180;
       ig.userData.ref = refOf('item', it.id, f.id); fg.add(ig);
     }
@@ -5918,7 +6294,7 @@ function drawElev() {
   if (elev.zones) elevZones(c, g, ops, rect, s);
   c.strokeStyle = C.wallEdge; c.lineWidth = 1.5; c.strokeRect(...rect(0, 0, g.L, g.H));
   for (const q of ops) elevOpening(c, q, g, rect, px, pz, s);
-  elevLevels(c, g, ops, rect, px, pz, s);
+  elevPipes(c, g, rect, px, pz, s); elevLevels(c, g, ops, rect, px, pz, s);
   for (const q of items.filter(q => q.back)) { c.save(); c.setLineDash([3, 3]); c.strokeStyle = '#8b93a3'; c.lineWidth = 1; c.strokeRect(...rect(q.a, q.z0, q.b, q.z1)); c.restore(); }
   for (const q of items.filter(q => !q.back)) elevItem(c, q, rect, px, pz, s);
   // Maße: Gesamtlänge, Höhe, Kette unten
@@ -6151,7 +6527,7 @@ const safeName = (n = project.name) => (n || 'grundriss').replace(/[^\wäöüÄ�
 async function exportJSON(p = project) {
   if (p === project) await saveNow();
   const photos = {};
-  for (const f of p.floors) for (const k of ['rooms', 'items', 'openings', 'walls', 'dims']) for (const el of f[k]) for (const id of (el.photos || [])) { const u = await photoURL(id); if (u) photos[id] = u; }
+  for (const f of p.floors) for (const k of ['rooms', 'items', 'openings', 'walls', 'dims', 'pipes']) for (const el of f[k] || []) for (const id of (el.photos || [])) { const u = await photoURL(id); if (u) photos[id] = u; }
   for (const f of p.floors) if (f.underlay) { const u = await photoURL(f.underlay.photo); if (u) photos[f.underlay.photo] = u; }
   const data = { ...p, _app: 'grundrissplaner', _version: APP_VERSION, _photos: photos };
   download(safeName(p.name) + '.json', new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
@@ -6246,7 +6622,7 @@ async function renderHome() {
   }
 }
 async function clonePhotos(p) {
-  for (const f of p.floors) for (const k of ['rooms', 'items', 'openings', 'walls', 'dims']) for (const el of f[k]) if (el.photos && el.photos.length) {
+  for (const f of p.floors) for (const k of ['rooms', 'items', 'openings', 'walls', 'dims', 'pipes']) for (const el of f[k] || []) if (el.photos && el.photos.length) {
     const ids = [];
     for (const id of el.photos) { const u = await photoURL(id); if (!u) continue; const nid = uid(); await Store.put('photos', { id: nid, projectId: p.id, data: u }); ids.push(nid); }
     el.photos = ids;
