@@ -141,6 +141,20 @@ Einstellbar unter „Bemaßung“ (`settings.dimRoom`, `dimOuter`, `dimThick`, `
 
 Technik: `floor.fix = [{ a, sa, b, sb }]` (Wand + Seite), `floor.def = { h, v, all }` (Außenmaß Breite/Tiefe, ganzer Umriss); Logik ab `sketch()`.
 
+## Wände als ein Stück
+
+Anstoßende Wände teilen die durchlaufende intern in Teilstücke (für die Raumerkennung). Bedient wird immer die ganze gerade Wand:
+`wallRun(f, w)` liefert alle Teilstücke gleicher Stärke (auswählen, Länge, Höhe, löschen). `healWalls` fügt Teilstücke wieder
+zusammen, sobald nichts mehr anstößt (nicht bei Wandfotos oder Notizen). Einzelnes Stück: „✂ Nur dieses Teilstück löschen“.
+Fällt eine Trennwand weg, verschmelzen die Räume; benannte Räume behalten ihren Namen. Achspunkte und Achsmaße gibt es nicht mehr.
+
+## Schornsteine
+
+Werkzeug „Schornstein“ (K): einzügig, mit Lüftungsschacht oder zweizügig, Zug rund oder eckig, eigene Maße. Rastet an Wänden ein.
+- `type: 'schornstein'`, ein Exemplar je Stockwerk mit gemeinsamer `cid`; `syncChimneys` gleicht Lage und Maße ab.
+- Abstände zur Wand antippen = fest (`hold`), er rückt dann mit der Wand mit. „Steht in“ wählt die Stockwerke.
+- 3D (`chimneyMesh`): durch alle Decken, oben `over` Meter über die letzte Decke. Grundfläche wird vom Raum abgezogen (`roomArea`).
+
 ## Treppen
 
 Objekt `type: 'treppe'` mit `stair` (`straight` | `quarter` | `half`), `turn` (`r` | `l`), `sw` (Laufbreite) und `steps`
