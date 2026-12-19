@@ -124,3 +124,14 @@ Einstellbar unter „Bemaßung“ (`settings.dimRoom`, `dimOuter`, `dimThick`, `
   Räume behalten Name/Farbe (Fläche unter der alten Raummitte). Abschaltbar über `settings.autoRooms = false`.
 - **Parallel ziehen**: Wand ziehen = `moveWallLine` quer zur Wand; Ecke ziehen = `moveCornerParallel` (beide
   Wandfluchten rücken, `shiftNodes` hält Öffnungen); freie Raumecken halten waagrechte/senkrechte Nachbarkanten.
+- **Wände fest** (`settings.wallsFixed`, Standard an, Schalter unter 🧲): Ziehen an Wand/Ecke verschiebt nur die Ansicht,
+  Änderungen laufen über Maße. Ausgeschaltet gilt das parallele Ziehen von oben.
+- Eigene Maße hängen wie freie Räume an den Wänden (`roomAnchors`). `guardedMove` macht eine Verschiebung rückgängig,
+  wenn dabei Wände neu kollidieren (`wallConflicts`) oder eine Wand ihre Richtung umkehrt.
+
+## Treppen
+
+Objekt `type: 'treppe'` mit `stair` (`straight` | `quarter` | `half`), `turn` (`r` | `l`), `sw` (Laufbreite) und `steps`
+(leer = automatisch, höchstens 18,5 cm Steigung). `stairPath(it)` liefert Lauflinie, Schnittlinien, Grundflächen und
+Fortschritt; 2D (`drawStair`), 3D (`itemMesh`), Treffer und Rundgang (`stairProgress`) nutzen alle dieselbe Geometrie.
+Wendelstufen laufen auf die Innenecke zu (nicht verzogen). `snapStair` schiebt die Treppe an die Raumwände.

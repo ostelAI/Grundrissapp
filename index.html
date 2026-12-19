@@ -384,7 +384,7 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const fmt = (n, d = 2) => Number(n).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
-const r3 = v => Math.round(v * 1000) / 1000;
+const r3 = v => Math.round(Math.round(v * 1e6) / 1e3) / 1e3;
 const clone = o => JSON.parse(JSON.stringify(o));
 
 function h(tag, attrs = {}, ...kids) {
@@ -403,8 +403,9 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.18';
+const APP_VERSION = '1.2.19';
 const CHANGELOG = [
+  { v: '1.2.19', items: ['Neues Werkzeug „Treppe“: gerade, viertelgewendelt oder halbgewendelt, rechts oder links herum – mit Stufen und Lauflinie im Plan, in 3D und im Rundgang begehbar', 'Laufbreite, Stufenzahl und Maße einstellbar; Stufenhöhe und Auftritt werden angezeigt', 'Wände und Ecken sind jetzt fest und ändern sich nur über die Maße. Wer doch ziehen will: 🧲 → „Wände fest“ ausschalten', 'Eigene Maße wandern mit, wenn sich Wände ändern, und eine Wand kann nicht mehr durch eine andere geschoben werden'] },
   { v: '1.2.18', items: ['Foto an einer Wand: Gleich nach dem Einfügen fragt die App, auf welcher Wandseite es in 3D liegen soll – vorher musste man das Foto erst noch antippen'] },
   { v: '1.2.17', items: ['Wand-Werkzeug: Auswahlfeld „Form“ deutlich beschriftet (Einzelne Wand, Rechteck, Quadrat, L-Form)'] },
   { v: '1.2.16', items: ['Formen sind jetzt beim Werkzeug „Wand“: Rechteck, Quadrat und L-Form als Außenwände aufziehen', '„Raum“ ist wieder einfach: in eine geschlossene Fläche tippen (oder frei zeichnen) – Räume entstehen sonst automatisch aus den Wänden'] },
@@ -453,6 +454,7 @@ const ICONS = {
   download: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
   upload: '<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/>',
   image: '<rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L5 21"/>',
+  stair: '<path d="M3 21h18V4h-4.5v4.25H12v4.25H7.5v4.25H3z"/>',
   camera: '<path d="M14.5 4h-5L7.5 6.5H4.5a2 2 0 0 0-2 2V18a2 2 0 0 0 2 2h15a2 2 0 0 0 2-2V8.5a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/>',
   cube: '<path d="M21 16V8l-9-5-9 5v8l9 5z"/><path d="m3.3 7.5 8.7 5 8.7-5M12 22V12.5"/>',
   phone: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
@@ -1041,6 +1043,85 @@ function addItem(f, key, p) {
   f.items.push(it); return it;
 }
 
+/* ---------- Treppen ----------
+   Objekt mit type 'treppe'; stair = 'straight' | 'quarter' | 'half', turn = 'r' | 'l' (Drehrichtung beim Hochgehen),
+   sw = Laufbreite (nur gewendelt), steps = Anzahl Steigungen (leer = automatisch, höchstens ca. 18,5 cm).
+   Lokal (vor der Drehung) beginnt die Treppe unten bei y = +d/2 und läuft nach oben (−y); die Lauflinie liegt in Laufmitte. */
+const STAIRS = [['straight', 'Gerade'], ['quarter', 'Viertelgewendelt'], ['half', 'Halbgewendelt']];
+const STAIR_SIZE = { straight: [1.0, 4.2], quarter: [2.2, 3.0], half: [2.0, 2.3] };
+let stairKind = 'straight', stairTurn = 'r';
+const stairType = it => it.stair || 'straight';
+function stairSteps(it) { return it.steps ? clamp(Math.round(it.steps), 2, 60) : Math.max(2, Math.ceil(it.h / 0.185 - 1e-6)); }
+function stairPath(it) {
+  const k = stairType(it), hw = it.w / 2, hd = it.d / 2, m = k !== 'straight' && it.turn === 'l' ? -1 : 1, segs = [];
+  const lim = k === 'quarter' ? Math.min(it.w, it.d) : k === 'half' ? Math.min(it.w / 2, it.d) : it.w;
+  const sw = k === 'straight' ? it.w : Math.min(it.sw || 0.95, lim), xi = -hw + sw, yi = -hd + sw, xr = hw - sw;
+  const P = (x, y) => ({ x: x * m, y });
+  const line = (len, at, inv) => { if (len > 1e-6) segs.push({ len, at, inv }); };
+  const arc = (cx, dir, ang) => segs.push({ len: sw * Math.PI / 4, arc: true,
+    at: t => { const [x, y] = dir(t / (sw * Math.PI / 4) * Math.PI / 2), r = sw / Math.max(Math.abs(x), Math.abs(y)); return [P(cx, yi), P(cx + x * r, yi + y * r)]; },
+    inv: (x, y) => { const dx = x - cx, dy = y - yi, a = ang(dx, dy); return dy <= 1e-9 && dy >= -sw - 1e-9 && Math.abs(dx) <= sw + 1e-9 && a >= -1e-9 && a <= Math.PI / 2 + 1e-9 ? a / (Math.PI / 2) * sw * Math.PI / 4 : null; } });
+  const within = (v, a, b) => v >= a - 1e-9 && v <= b + 1e-9;
+  if (k === 'straight') line(it.d, t => [P(hw, hd - t), P(-hw, hd - t)], (x, y) => within(x, -hw, hw) && within(y, -hd, hd) ? hd - y : null);
+  else {
+    line(it.d - sw, t => [P(xi, hd - t), P(-hw, hd - t)], (x, y) => within(x, -hw, xi) && within(y, yi, hd) ? hd - y : null);
+    arc(xi, a => [-Math.cos(a), -Math.sin(a)], (x, y) => Math.atan2(-y, -x));
+    const x1 = k === 'quarter' ? hw : xr;
+    line(x1 - xi, t => [P(xi + t, yi), P(xi + t, -hd)], (x, y) => within(x, xi, x1) && within(y, -hd, yi) ? x - xi : null);
+    if (k === 'half') {
+      arc(xr, a => [Math.sin(a), -Math.cos(a)], (x, y) => Math.atan2(x, -y));
+      line(it.d - sw, t => [P(xr, yi + t), P(hw, yi + t)], (x, y) => within(x, xr, hw) && within(y, yi, hd) ? y - yi : null);
+    }
+  }
+  let L = 0; for (const g of segs) { g.s = L; L += g.len; }
+  const cut = t => { const g = segs.find(q => t <= q.s + q.len + 1e-9) || segs[segs.length - 1]; return g.at(clamp(t - g.s, 0, g.len)); };
+  const brk = [...new Set(segs.flatMap(g => g.arc ? [g.s, g.s + g.len / 2] : [g.s]))];
+  // Grundfläche zwischen zwei Stellen der Lauflinie
+  const poly = (a, b) => {
+    const c = [a, ...brk.filter(t => t > a + 1e-6 && t < b - 1e-6), b].map(cut), pts = [...c.map(q => q[0]), ...c.map(q => q[1]).reverse()];
+    return pts.filter((q, i) => dist(q, pts[(i + 1) % pts.length]) > 1e-6);
+  };
+  const progress = (x, y) => { for (const g of segs) { const t = g.inv(x * m, y); if (t != null) return clamp((g.s + t) / L, 0, 1); } return null; };
+  const mid = t => { const [a, b] = cut(t), g = segs.find(q => t <= q.s + q.len + 1e-9) || segs[segs.length - 1];
+    if (!g.arc) return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const l = dist(a, b) || 1; return { x: a.x + (b.x - a.x) / l * sw / 2, y: a.y + (b.y - a.y) / l * sw / 2 }; };
+  return { L, sw, cut, mid, poly, progress };
+}
+function drawStair(it) {   // Zeichenfläche ist schon verschoben und gedreht
+  const st = stairPath(it), n = stairSteps(it), s = view.s;
+  const path = pts => { ctx.beginPath(); pts.forEach((q, i) => ctx[i ? 'lineTo' : 'moveTo'](q.x * s, q.y * s)); };
+  path(st.poly(0, st.L)); ctx.closePath(); ctx.fillStyle = it.color + '66'; ctx.fill();
+  ctx.strokeStyle = '#2b303b'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.lineWidth = 0.8; ctx.beginPath();
+  for (let i = 1; i < n; i++) { const [a, b] = st.cut(st.L * i / n); ctx.moveTo(a.x * s, a.y * s); ctx.lineTo(b.x * s, b.y * s); }
+  ctx.stroke();
+  // Lauflinie: Punkt unten, Pfeil oben
+  const N2 = 48, t0 = st.L / n / 2, t1 = st.L - t0 * 0.4, line = Array.from({ length: N2 + 1 }, (_, i) => st.mid(t0 + (t1 - t0) * i / N2));
+  ctx.lineWidth = 1.5; path(line); ctx.stroke();
+  ctx.fillStyle = '#2b303b'; ctx.beginPath(); ctx.arc(line[0].x * s, line[0].y * s, 3, 0, Math.PI * 2); ctx.fill();
+  const e = line[N2], q = line[N2 - 1], a = Math.atan2(e.y - q.y, e.x - q.x), r = 8;
+  ctx.beginPath(); ctx.moveTo(e.x * s - r * Math.cos(a - 0.45), e.y * s - r * Math.sin(a - 0.45)); ctx.lineTo(e.x * s, e.y * s); ctx.lineTo(e.x * s - r * Math.cos(a + 0.45), e.y * s - r * Math.sin(a + 0.45)); ctx.stroke();
+}
+function newStair(f, p) {
+  const L = LIBMAP.treppe, [w, d] = STAIR_SIZE[stairKind];
+  return { id: uid(), type: 'treppe', stair: stairKind, turn: stairTurn, sw: 0.95, name: 'Treppe', x: r3(p.x), y: r3(p.y), w, d, h: r3(f.height + f.slab), z: 0, rot: 0, color: L.color, notes: '', props: [] };
+}
+// Treppe an die Wände des Raums schieben (nur bei geraden Drehungen)
+function snapStair(f, it, tol = 0.2) {
+  if (project.settings.snapObj === false || it.rot % 90) return;
+  const t = it.rot % 180 !== 0, hx = (t ? it.d : it.w) / 2, hy = (t ? it.w : it.d) / 2;
+  let bx = null, by = null;
+  for (const r of f.rooms) {
+    if (!pointInPoly(it, r.points)) continue;
+    r.points.forEach((a, i) => {
+      const b = r.points[(i + 1) % r.points.length];
+      if (Math.abs(a.x - b.x) < 5e-3 && Math.max(a.y, b.y) > it.y - hy && Math.min(a.y, b.y) < it.y + hy) for (const k of [-1, 1]) { const v = a.x - (it.x + k * hx); if (Math.abs(v) < tol && (bx == null || Math.abs(v) < Math.abs(bx))) bx = v; }
+      if (Math.abs(a.y - b.y) < 5e-3 && Math.max(a.x, b.x) > it.x - hx && Math.min(a.x, b.x) < it.x + hx) for (const k of [-1, 1]) { const v = a.y - (it.y + k * hy); if (Math.abs(v) < tol && (by == null || Math.abs(v) < Math.abs(by))) by = v; }
+    });
+  }
+  it.x = r3(it.x + (bx || 0)); it.y = r3(it.y + (by || 0));
+}
+
 /* ---------- Verknüpfungen ---------- */
 function removeLinksTo(kind, id) { project.links = project.links.filter(l => !((l.a.kind === kind && l.a.id === id) || (l.b.kind === kind && l.b.id === id))); }
 function refOf(kind, id, floorId = currentFloorId) { return { floorId, kind, id }; }
@@ -1442,10 +1523,9 @@ async function editUserDim(d) {
   const dv = { x: u.x * dl, y: u.y * dl };
   if (r.choice.k === 'wall') {
     const { walls } = wallLineNodes(f, w), move = [];
-    for (const x of f.dims) for (const k of ['a', 'b']) { if (x.origin && k === 'a') continue; if (onWallLine(f, walls, x[k])) move.push(x[k]); }
-    moveWallLine(f, w, dv);
-    for (const p of move) { p.x = r3(p.x + dv.x); p.y = r3(p.y + dv.y); }
-    if (!move.includes(d.b)) { d.b.x = r3(d.b.x + dv.x); d.b.y = r3(d.b.y + dv.y); }
+    for (const x of f.dims) for (const k of ['a', 'b']) { if (x.origin && k === 'a') continue; if ((x === d && k === 'b') || onWallLine(f, walls, x[k])) move.push([x, k, { x: r3(x[k].x + dv.x), y: r3(x[k].y + dv.y) }]); }
+    if (!guardedMove(f, () => moveWallLine(f, w, dv))) { toast(WALL_BLOCKED, 4500); return; }
+    for (const [x, k, q] of move) x[k] = q;
   } else moveHouse(dv, d);
   changed(); toast(`Maß jetzt ${fmt(r.v)} m`);
 }
@@ -1464,10 +1544,11 @@ function wallLineNodes(f, w0) {
 /* Frei gezeichnete Räume hängen an Wandoberflächen: vor dem Verschieben merken, an welchen Wandflächen jede Ecke liegt,
    danach die Ecke wieder auf diese Flächen setzen (Schnittpunkt zweier Flächen oder senkrecht auf eine Fläche). */
 function roomAnchors(f) {
-  const out = [];
-  for (const r of f.rooms) {
-    if (r.auto) continue;
-    r.points.forEach((p, i) => {
+  const out = [], pts = [];
+  for (const r of f.rooms) if (!r.auto) r.points.forEach((p, i) => pts.push({ p, r, i }));
+  // eigene Maße: beide Messpunkte hängen an den Wänden (der Nullpunkt bleibt fest)
+  for (const d of f.dims) for (const k of ['a', 'b']) if (!(d.origin && k === 'a')) pts.push({ p: d[k], d, k });
+  for (const { p, r, i, d, k } of pts) {
       const lines = [];
       for (const w of f.walls) {
         const { A, L, u, n } = wallFrame(f, w), t = w.thickness / 2;
@@ -1476,19 +1557,20 @@ function roomAnchors(f) {
         if (lines.some(l => Math.abs(l.u.x * u.y - l.u.y * u.x) < 0.2)) continue;   // nur nicht-parallele Flächen
         lines.push({ w, s: Math.sign(cr) || 1, al, u }); if (lines.length === 2) break;
       }
-      if (lines.length) out.push({ r, i, lines });
-    });
+      if (d && !lines.length) { const nd = f.nodes.find(q => dist(q, p) < 0.01); if (nd) out.push({ d, k, nd }); }
+      else if (lines.length) out.push({ r, i, d, k, lines });
   }
   return out;
 }
 function applyRoomAnchors(f, anchors) {
   if (!anchors) return;
-  for (const { r, i, lines } of anchors) {
+  for (const { r, i, d, k: key, nd, lines } of anchors) {
+    if (nd) { if (f.nodes.includes(nd)) d[key] = { x: nd.x, y: nd.y }; continue; }
     const L = lines.filter(l => f.walls.includes(l.w)).map(l => {
       const { A, u, n } = wallFrame(f, l.w), k = l.s * l.w.thickness / 2;
       return { P: { x: A.x + n.x * k, y: A.y + n.y * k }, u, A, al: l.al };
     });
-    if (!L.length || !r.points[i]) continue;
+    const cur = d ? d[key] : r.points[i]; if (!L.length || !cur) continue;
     let q;
     if (L.length === 2) {
       const [a, b] = L, den = a.u.x * b.u.y - a.u.y * b.u.x;
@@ -1496,9 +1578,10 @@ function applyRoomAnchors(f, anchors) {
       const t = ((b.P.x - a.P.x) * b.u.y - (b.P.y - a.P.y) * b.u.x) / den;
       q = { x: a.P.x + a.u.x * t, y: a.P.y + a.u.y * t };
     } else {   // eine Fläche: auf ihr bleiben (Lage entlang der Wand unverändert, wenn sie mitläuft)
-      const a = L[0], o = r.points[i], al = (o.x - a.P.x) * a.u.x + (o.y - a.P.y) * a.u.y;
+      const a = L[0], o = cur, al = (o.x - a.P.x) * a.u.x + (o.y - a.P.y) * a.u.y;
       q = { x: a.P.x + a.u.x * al, y: a.P.y + a.u.y * al };
     }
+    if (d) { d[key] = { x: r3(q.x), y: r3(q.y) }; continue; }
     if (dist(q, r.points[i]) > 0.001) delete r.shape;   // Form passt sich an Wände an → keine feste Form mehr
     r.points[i] = { x: r3(q.x), y: r3(q.y) };
   }
@@ -1537,6 +1620,32 @@ function moveCornerParallel(f, nid, target) {
   }
   mv.set(nid, dv); shiftNodes(f, mv); return true;
 }
+/* Wandkonflikte: Wände, die sich ohne gemeinsamen Knoten kreuzen oder parallel übereinander liegen */
+function wallConflicts(f) {
+  const out = new Set(), W = f.walls.map(w => ({ w, ...wallFrame(f, w) })).filter(q => q.L > 1e-4);
+  for (let i = 0; i < W.length; i++) for (let j = i + 1; j < W.length; j++) {
+    const p = W[i], q = W[j], cr = p.u.x * q.u.y - p.u.y * q.u.x, dx = q.A.x - p.A.x, dy = q.A.y - p.A.y;
+    if (Math.abs(cr) < 0.02) {
+      const gap = Math.abs(dx * p.u.y - dy * p.u.x), s0 = dx * p.u.x + dy * p.u.y, s1 = s0 + q.L * (p.u.x * q.u.x + p.u.y * q.u.y);
+      if (gap < (p.w.thickness + q.w.thickness) / 2 - 0.005 && Math.min(p.L, Math.max(s0, s1)) - Math.max(0, Math.min(s0, s1)) > 0.02) out.add(p.w.id + '|' + q.w.id);
+    } else if (![q.w.a, q.w.b].some(n => n === p.w.a || n === p.w.b)) {
+      const t = (dx * q.u.y - dy * q.u.x) / cr, v = (dx * p.u.y - dy * p.u.x) / cr;
+      if (t > 0.005 && t < p.L - 0.005 && v > 0.005 && v < q.L - 0.005) out.add(p.w.id + '|' + q.w.id);
+    }
+  }
+  return out;
+}
+/* Wände verschieben nur, wenn dabei keine Wand durch eine andere rutscht; sonst alles zurück und false */
+function guardedMove(f, fn) {
+  const keys = ['nodes', 'openings', 'rooms', 'dims'], old = keys.map(k => f[k].map(e => [e, clone(e)]));
+  const before = wallConflicts(f), dirs = f.walls.map(w => ({ w, ...wallFrame(f, w) })).filter(q => q.L > 0.02);
+  const res = fn();
+  const bad = dirs.some(q => { const n = wallFrame(f, q.w); return n.L < 0.02 || n.u.x * q.u.x + n.u.y * q.u.y < 0; }) || [...wallConflicts(f)].some(k => !before.has(k));
+  if (!bad) return res === undefined ? true : res;
+  for (const list of old) for (const [e, c] of list) { for (const k in e) if (!(k in c)) delete e[k]; Object.assign(e, c); }
+  return false;
+}
+const WALL_BLOCKED = 'Das geht nicht: Die Wand würde durch eine andere Wand rutschen. Es wurde nichts geändert.';
 function moveWallLine(f, w0, d) {   // d = Verschiebung {x,y} in m
   const anchors = roomAnchors(f);
   const { nodes, walls } = wallLineNodes(f, w0);
@@ -1593,7 +1702,7 @@ async function editDim(act) {
   if (act.type === 'thick') {
     const w = f.walls.find(x => x.id === act.wallId); if (!w) return;
     const r = await lenDialog('Wandstärke', 'Neue Stärke', Math.round(w.thickness * 1000) / 10, null, 'cm'); if (!r) return;
-    w.thickness = clamp(r.v / 100, 0.01, 2); changed(); toast(`Wandstärke jetzt ${String(Math.round(w.thickness * 1000) / 10).replace('.', ',')} cm`); return;
+    const an = roomAnchors(f); w.thickness = clamp(r.v / 100, 0.01, 2); applyRoomAnchors(f, an); changed(); toast(`Wandstärke jetzt ${String(Math.round(w.thickness * 1000) / 10).replace('.', ',')} cm`); return;
   }
   if (act.type === 'room') {
     const room = f.rooms.find(x => x.id === act.roomId); if (!room) return;
@@ -1605,7 +1714,8 @@ async function editDim(act) {
     if (!ch.length) { toast('Dieser Raum hängt nicht an Wänden – Maß lässt sich hier nicht ändern.'); return; }
     const r = await lenDialog(`Lichtes Maß · ${room.name || 'Raum'}`, 'Neues lichtes Maß', fmt(L), ch); if (!r) return;
     const dl = r.v - L; if (Math.abs(dl) < 0.0005) return;
-    moveWallLine(f, r.choice.w, { x: u.x * dl * r.choice.s, y: u.y * dl * r.choice.s }); changed();
+    if (!guardedMove(f, () => moveWallLine(f, r.choice.w, { x: u.x * dl * r.choice.s, y: u.y * dl * r.choice.s }))) { toast(WALL_BLOCKED, 4500); return; }
+    changed();
     toast(`Lichtes Maß jetzt ${fmt(r.v)} m`); return;
   }
   if (act.type === 'outer') {
@@ -1623,7 +1733,8 @@ async function editDim(act) {
     if (!ch.length) return;
     const r = await lenDialog(horiz ? 'Außenmaß Breite' : 'Außenmaß Tiefe', 'Neues Außenmaß', fmt(L), ch); if (!r) return;
     const dl = r.v - L; if (Math.abs(dl) < 0.0005) return;
-    moveWallLine(f, r.choice.w, { x: dir.x * dl * r.choice.s, y: dir.y * dl * r.choice.s }); changed(); zoomFit();
+    if (!guardedMove(f, () => moveWallLine(f, r.choice.w, { x: dir.x * dl * r.choice.s, y: dir.y * dl * r.choice.s }))) { toast(WALL_BLOCKED, 4500); return; }
+    changed(); zoomFit();
     toast(`Außenmaß jetzt ${fmt(r.v)} m`);
   }
 }
@@ -1676,15 +1787,11 @@ function drawItem(it) {
   } else if (it.type === 'lampe' || it.type === 'rauchmelder' || it.type === 'pflanze') {
     ctx.beginPath(); ctx.arc(0, 0, Math.max(w, d) / 2, 0, Math.PI * 2); ctx.fillStyle = it.color + 'cc'; ctx.fill();
     ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 1; ctx.stroke();
+  } else if (it.type === 'treppe') {
+    drawStair(it); ctx.restore(); return;
   } else {
     ctx.fillStyle = it.color + (it.type === 'teppich' ? '90' : 'e6'); ctx.fillRect(-w / 2, -d / 2, w, d);
     ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 1; ctx.strokeRect(-w / 2, -d / 2, w, d);
-    if (it.type === 'treppe') {
-      const steps = Math.max(2, Math.round(it.h / 0.18)); ctx.beginPath();
-      for (let i = 1; i < steps; i++) { const y = -d / 2 + d * i / steps; ctx.moveTo(-w / 2, y); ctx.lineTo(w / 2, y); }
-      ctx.moveTo(0, d / 2 - 4); ctx.lineTo(0, -d / 2 + 6); ctx.lineTo(-5, -d / 2 + 12); ctx.moveTo(0, -d / 2 + 6); ctx.lineTo(5, -d / 2 + 12);
-      ctx.stroke();
-    }
   }
   const ic = (LIBMAP[it.type] || LIBMAP.box).ic;
   const fs = small ? 10 : clamp(Math.min(w, d) * 0.5, 9, 26);
@@ -1857,6 +1964,8 @@ function drawToolPreview(f, deg) {
       ctx.fillStyle = 'rgba(91,91,240,.4)'; ctx.fill();
       hud = `${fmt(off - width / 2)} m | ${fmt(fr.L - off - width / 2)} m`;
     } else hud = isTouch() ? '' : 'Auf eine Wand zeigen';
+  } else if (tool === 'stair') {
+    if (!isTouch()) { const it = newStair(f, snapWorld(f, mouseW, { geo: false })); snapStair(f, it); const q = w2s(it); ctx.save(); ctx.globalAlpha = 0.7; ctx.translate(q.x, q.y); drawStair(it); ctx.restore(); }
   } else if (tool === 'item') {
     const L = LIBMAP[libKey], s = snapWorld(f, mouseW, { geo: false }), q = w2s(s);
     ctx.fillStyle = L.color + '88'; ctx.strokeStyle = C.sel; ctx.lineWidth = 1.5;
@@ -1898,6 +2007,7 @@ function orthoFrom(prev, s) {
   if (!prev || project.settings.ortho === false) return s;
   return Math.abs(s.x - prev.x) >= Math.abs(s.y - prev.y) ? { ...s, y: prev.y } : { ...s, x: prev.x };
 }
+const wallsFixed = () => project.settings.wallsFixed !== false;
 /* ---------- Fang-Einstellungen (Knopf 🧲 am Plan) ---------- */
 function renderSnapPop() {
   const pop = $('#snapPop'), S = project.settings;
@@ -1907,7 +2017,8 @@ function renderSnapPop() {
   pop.append(h('div', { class: 'snaphead' }, 'Fang'),
     row(S.snapObj !== false, 'Ecken & Wände', 'Rastet an Ecken, Wandflächen und Knoten ein', () => S.snapObj = S.snapObj === false),
     row(S.snapGrid !== false, 'Raster', 'Rundet auf die Rasterweite', () => S.snapGrid = S.snapGrid === false),
-    row(S.ortho !== false, 'Ortho (90°)', 'Nur waagrecht/senkrecht zeichnen', () => S.ortho = S.ortho === false));
+    row(S.ortho !== false, 'Ortho (90°)', 'Nur waagrecht/senkrecht zeichnen', () => S.ortho = S.ortho === false),
+    row(S.wallsFixed !== false, 'Wände fest', 'Nur über Maße ändern, nicht durch Ziehen', () => S.wallsFixed = S.wallsFixed === false));
   const sel = h('select', { style: 'padding:5px 6px;margin-left:auto' }, [[0.01, '1 cm'], [0.05, '5 cm'], [0.1, '10 cm'], [0.25, '25 cm'], [0.5, '50 cm'], [1, '1 m']].map(([v, l]) => h('option', { value: v }, l)));
   sel.value = String([0.01, 0.05, 0.1, 0.25, 0.5, 1].find(v => Math.abs(v - (S.grid || 0.05)) < 1e-6) ?? 0.05);
   sel.onchange = () => { S.grid = parseFloat(sel.value); changed(); requestDraw(); };
@@ -2012,7 +2123,7 @@ function hitTest(f, p, opt = {}) {
   for (let i = f.items.length - 1; i >= 0; i--) {
     const it = f.items[i], a = -it.rot * Math.PI / 180, dx = p.x - it.x, dy = p.y - it.y;
     const lx = dx * Math.cos(a) - dy * Math.sin(a), ly = dx * Math.sin(a) + dy * Math.cos(a);
-    if (Math.abs(lx) <= Math.max(it.w / 2, tol) && Math.abs(ly) <= Math.max(it.d / 2, tol)) return { kind: 'item', id: it.id };
+    if (Math.abs(lx) <= Math.max(it.w / 2, tol) && Math.abs(ly) <= Math.max(it.d / 2, tol) && (it.type !== 'treppe' || stairPath(it).progress(lx, ly) != null)) return { kind: 'item', id: it.id };
   }
   if (!opt.noNodes) for (const n of f.nodes) if (dist(n, p) < tol) return { kind: 'node', id: n.id };
   const ps = w2s(p);
@@ -2086,7 +2197,7 @@ cv.addEventListener('pointermove', e => {
   } else if (e.pointerType !== 'touch' && (tool === 'select' || tool === 'link')) {
     const hh = hitTest(F(), mouseW, { noNodes: tool === 'link' });
     hover = hh && hh.kind !== 'roomVertex' && hh.kind !== 'dimEnd' ? hh : null;
-    cv.style.cursor = hh ? (hh.kind === 'room' || hh.kind === 'link' ? 'pointer' : 'move') : 'default';
+    cv.style.cursor = hh ? (hh.kind === 'room' || hh.kind === 'link' || (wallsFixed() && (hh.kind === 'wall' || hh.kind === 'node')) ? 'pointer' : 'move') : 'default';
     if (tool === 'link') cv.style.cursor = hh ? 'pointer' : 'crosshair';
   } else { hover = null; cv.style.cursor = tool === 'select' ? 'default' : 'crosshair'; }
   requestDraw();
@@ -2139,6 +2250,8 @@ function toolDown(p, e) {
       if (hh && hh.kind === 'link') { selection = { kind: 'link', id: hh.id }; renderPanel(); }
       return;
     }
+    // Wände und Ecken sind fest: Ziehen verschiebt die Ansicht, geändert wird nur über die Maße (abschaltbar unter 🧲)
+    if (wallsFixed() && (hh.kind === 'wall' || hh.kind === 'node')) { ptr.mode = 'clickpan'; ptr.hit = hh; return; }
     selection = { kind: hh.kind === 'roomVertex' ? 'room' : hh.kind === 'dimEnd' ? 'dim' : hh.kind, id: hh.id };
     ptr.mode = 'drag'; ptr.hit = hh;
     if (hh.kind === 'node') ptr.orig = { ...N(f, hh.id) };
@@ -2194,6 +2307,9 @@ function toolDown(p, e) {
   } else if (tool === 'door' || tool === 'window' || tool === 'passage') {
     const w = wallUnder(f, p); if (!w) { toast('Bitte direkt auf eine Wand tippen/klicken.'); return; }
     const o = addOpening(f, w, p, tool); selection = { kind: 'opening', id: o.id }; changed();
+  } else if (tool === 'stair') {
+    const it = newStair(f, snapWorld(f, p, { geo: false })); snapStair(f, it); f.items.push(it);
+    selection = { kind: 'item', id: it.id }; setTool('select'); changed(); toast('Treppe gesetzt. Ziehen = verschieben, Maße und Drehung in den Eigenschaften.');
   } else if (tool === 'item') {
     const it = addItem(f, libKey, snapWorld(f, p, { geo: false }));
     selection = { kind: 'item', id: it.id }; setTool('select'); changed();
@@ -2255,16 +2371,18 @@ function applyDrag(p) {
     const n = N(f, hh.id);
     // Ecke mit zwei Wandrichtungen: Wandfluchten rücken parallel (nichts wird schräg)
     const t = { x: r3(ptr.orig.x + g(p.x - ptr.start.x)), y: r3(ptr.orig.y + g(p.y - ptr.start.y)) };
-    if (ptr.parallel !== false && moveCornerParallel(f, n.id, t)) { ptr.parallel = true; ptr.snap = null; }
+    let par = false; if (ptr.parallel !== false) guardedMove(f, () => { par = moveCornerParallel(f, n.id, t); });
+    if (par) { ptr.parallel = true; ptr.snap = null; }
     else { ptr.parallel = false; const s = snapWorld(f, p, { exclude: new Set([n.id]) }); n.x = r3(s.x); n.y = r3(s.y); ptr.snap = s; }
   } else if (hh.kind === 'wall') {
     // Wand zieht immer parallel: nur der Anteil quer zur Wand zählt, die ganze Wandflucht rückt mit
     const w = findEl('wall', hh.id, f), L = dist(ptr.orig.a, ptr.orig.b) || 1;
     const nx = -(ptr.orig.b.y - ptr.orig.a.y) / L, ny = (ptr.orig.b.x - ptr.orig.a.x) / L;
     const off = g((p.x - ptr.start.x) * nx + (p.y - ptr.start.y) * ny), dd = off - (ptr.applied || 0);
-    if (Math.abs(dd) > 1e-6) { moveWallLine(f, w, { x: nx * dd, y: ny * dd }); ptr.applied = off; }
+    if (Math.abs(dd) > 1e-6) { if (guardedMove(f, () => moveWallLine(f, w, { x: nx * dd, y: ny * dd }))) ptr.applied = off; }
   } else if (hh.kind === 'item') {
     const it = findEl('item', hh.id, f); it.x = r3(ptr.orig.x + g(p.x - ptr.start.x)); it.y = r3(ptr.orig.y + g(p.y - ptr.start.y));
+    if (it.type === 'treppe') snapStair(f, it);
   } else if (hh.kind === 'dim') {
     const d = findEl('dim', hh.id, f); d.off = r3(dimOffsetAt(d, p) - ptr.orig.grab);   // Maßlinie parallel verschieben
   } else if (hh.kind === 'dimEnd') {
@@ -2380,6 +2498,7 @@ const TOOLS = [
   { id: 'door', label: 'Tür', key: 't', hint: 'Auf Wand klicken, um eine Tür einzusetzen', mhint: 'Auf eine Wand tippen' },
   { id: 'window', label: 'Fenster', key: 'f', hint: 'Auf Wand klicken, um ein Fenster einzusetzen', mhint: 'Auf eine Wand tippen' },
   { id: 'passage', label: 'Durchgang', key: 'g', hint: 'Auf Wand klicken, um eine offene Öffnung einzusetzen', mhint: 'Auf eine Wand tippen' },
+  { id: 'stair', label: 'Treppe', key: 's', hint: 'Form oben wählen, dann in den Plan klicken · Q/E = drehen · rastet an den Wänden ein', mhint: 'In den Plan tippen' },
   { id: 'item', label: 'Objekt', key: 'o', hint: 'Objekt in der Seitenleiste wählen und im Plan platzieren', mhint: 'Objekt unten wählen, dann in den Plan tippen' },
   { id: 'link', label: 'Verknüpfen', key: 'l', hint: 'Zwei Elemente nacheinander anklicken (z. B. Schalter → Lampe). Stockwerk wechseln geht dazwischen.',
     mhint: 'Erstes Element antippen, dann das zweite' },
@@ -2388,7 +2507,7 @@ const TOOLS = [
 function renderTools() {
   const el = $('#tools'); el.innerHTML = '';
   TOOLS.forEach((t, i) => {
-    if (i === 3 || i === 6) el.append(h('hr'));
+    if (i === 3 || i === 7) el.append(h('hr'));
     const b = h('button', { class: tool === t.id ? 'active' : '', title: `${t.label} (${t.key.toUpperCase()})`, onclick: () => setTool(t.id) });
     b.innerHTML = svg(t.id) + `<span>${t.label}</span>`;
     el.append(b);
@@ -2411,6 +2530,18 @@ function renderToolOpts() {
   if (tool === 'bgmove') {
     hint('✋ Vorlage ziehen, bis sie passt');
     el.append(btn(svg('check') + 'Fertig', () => setTool('select'), 'chip active')); return;
+  }
+  if (tool === 'stair') {
+    const lab = x => h('span', { class: 'muted', style: 'font-size:12.5px' }, x);
+    const sel = h('select', { title: 'Treppenform', style: 'padding:5px 6px' }, STAIRS.map(([v, l]) => h('option', { value: v }, l)));
+    sel.value = stairKind; sel.onchange = () => { stairKind = sel.value; renderToolOpts(); requestDraw(); };
+    el.append(lab('Form'), sel);
+    if (stairKind !== 'straight') {
+      const tr = h('select', { title: 'Drehrichtung beim Hochgehen', style: 'padding:5px 6px' }, h('option', { value: 'r' }, '↱ rechts herum'), h('option', { value: 'l' }, '↰ links herum'));
+      tr.value = stairTurn; tr.onchange = () => { stairTurn = tr.value; requestDraw(); };
+      el.append(tr);
+    }
+    hint(isTouch() ? 'In den Plan tippen' : 'In den Plan klicken'); return;
   }
   if (tool === 'wall') {
     const opts = [[0.115, '11,5 cm'], [0.175, '17,5 cm'], [0.24, '24 cm'], [0.30, '30 cm'], [0.365, '36,5 cm'], [0.49, '49 cm']];
@@ -2943,7 +3074,7 @@ function renderPanel() {
     p.append(numRow('Länge', () => wallLen(f, el), v => {
       const fr = wallFrame(f, el), B = N(f, el.b); B.x = r3(fr.A.x + fr.u.x * v); B.y = r3(fr.A.y + fr.u.y * v); clampOpenings(f);
     }, { min: 0.05 }));
-    p.append(numRow('Stärke', () => el.thickness * 100, v => el.thickness = v / 100, { step: 0.5, min: 1, unit: 'cm' }));
+    p.append(numRow('Stärke', () => el.thickness * 100, v => { const an = roomAnchors(f); el.thickness = v / 100; applyRoomAnchors(f, an); }, { step: 0.5, min: 1, unit: 'cm' }));
     p.append(numRow('Höhe', () => el.height, v => el.height = v, { allowEmpty: true, placeholder: `Stockwerk (${fmt(f.height)})`, min: 0.1 }));
     p.append(h('div', { class: 'btns' },
       h('button', { onclick: () => { const fr = wallFrame(f, el); const nid = splitWall(f, el, { x: (fr.A.x + fr.B.x) / 2, y: (fr.A.y + fr.B.y) / 2 }); selection = { kind: 'node', id: nid }; changed(); } }, '✂ In der Mitte teilen'),
@@ -3000,6 +3131,20 @@ function renderPanel() {
     }
   } else if (kind === 'item') {
     p.append(textRow('Name', () => el.name, v => el.name = v, { focus: 'name' }));
+    if (el.type === 'treppe') {
+      const st = stairPath(el), n = stairSteps(el), rise = el.h / n, going = st.L / n;
+      p.append(selectRow('Form', STAIRS, () => stairType(el), v => { el.stair = v; [el.w, el.d] = STAIR_SIZE[v]; if (v !== 'straight') { el.sw = el.sw || 0.95; el.turn = el.turn || 'r'; } }));
+      if (stairType(el) !== 'straight') {
+        p.append(selectRow('Drehrichtung', [['r', 'rechts herum'], ['l', 'links herum']], () => el.turn || 'r', v => el.turn = v));
+        p.append(numRow('Laufbreite', () => st.sw, v => el.sw = v, { min: 0.4 }));
+      }
+      p.append(numRow('Stufen', () => el.steps, v => el.steps = v == null ? null : Math.round(v), { step: 1, min: 2, max: 60, unit: '', allowEmpty: true, placeholder: n + ' (automatisch)' }));
+      p.append(h('div', { class: 'stat' },
+        h('div', {}, h('b', {}, String(n)), h('span', {}, 'Steigungen')),
+        h('div', {}, h('b', {}, fmt(rise * 100, 1) + ' cm'), h('span', {}, 'Stufenhöhe')),
+        h('div', {}, h('b', {}, fmt(going * 100, 1) + ' cm'), h('span', {}, 'Auftritt'))));
+      if (rise > 0.2 || going < 0.21) p.append(h('div', { class: 'hint' }, 'Die Treppe ist sehr steil. Angenehm sind etwa 17–19 cm Stufenhöhe und 26–29 cm Auftritt: Tiefe oder Breite vergrößern.'));
+    }
     p.append(numRow('Breite', () => el.w, v => el.w = v, { min: 0.01 }));
     p.append(numRow('Tiefe', () => el.d, v => el.d = v, { min: 0.01 }));
     p.append(numRow('Höhe', () => el.h, v => el.h = v, { min: 0.01 }));
@@ -3017,7 +3162,7 @@ function renderPanel() {
     p.append(numRow('X', () => el.x, v => el.x = v));
     p.append(numRow('Y', () => el.y, v => el.y = v));
     p.append(row('Wände', h('span', {}, String(f.walls.filter(w => w.a === el.id || w.b === el.id).length))));
-    p.append(h('div', { class: 'hint' }, 'Eckpunkt ziehen verändert alle angeschlossenen Wände. Auf einen anderen Punkt ziehen = verbinden.'));
+    p.append(h('div', { class: 'hint' }, wallsFixed() ? 'Wände sind fest: Maß im Plan antippen und Wert eingeben. Frei ziehen: 🧲 → „Wände fest“ ausschalten.' : 'Eckpunkt ziehen verändert alle angeschlossenen Wände. Auf einen anderen Punkt ziehen = verbinden.'));
   } else if (kind === 'dim') {
     p.append(h('div', { class: 'stat' },
       h('div', {}, h('b', {}, fmt(dimGeom(el).L) + ' m'), h('span', {}, 'Maß')),
@@ -3045,7 +3190,7 @@ function renderLibrary(p) {
   p.append(h('div', { class: 'hint' }, isTouch() ? 'Objekt antippen, dann an die gewünschte Stelle im Plan tippen.' : 'Objekt wählen und in den Plan klicken. Danach Maße, Farbe, Fotos & Notizen anpassen.'));
   for (const c of LIB) {
     p.append(h('h3', {}, c.cat));
-    p.append(h('div', { class: 'lib' }, c.items.map(it => h('button', { class: libKey === it.key ? 'active' : '', onclick: () => { libKey = it.key; renderPanel(); closeSheetOnMobile(); requestDraw(); } },
+    p.append(h('div', { class: 'lib' }, c.items.map(it => h('button', { class: libKey === it.key ? 'active' : '', onclick: () => { if (it.key === 'treppe') { setTool('stair'); closeSheetOnMobile(); return; } libKey = it.key; renderPanel(); closeSheetOnMobile(); requestDraw(); } },
       h('span', { class: 'ic' }, it.ic), it.name))));
   }
 }
@@ -3565,8 +3710,7 @@ function walkTeleport(p, floorId = currentFloorId) {
 function stairProgress(it, x, y) {
   const a = -it.rot * Math.PI / 180, dx = x - it.x, dy = y - it.y;
   const lx = dx * Math.cos(a) - dy * Math.sin(a), ly = dx * Math.sin(a) + dy * Math.cos(a);
-  if (Math.abs(lx) > it.w / 2 || Math.abs(ly) > it.d / 2) return null;
-  return clamp((it.d / 2 - ly) / it.d, 0, 1);
+  return stairPath(it).progress(lx, ly);
 }
 // Massive Wandstücke (Türen und Durchgänge sind begehbar)
 function solidSegments(f) {
@@ -3719,8 +3863,12 @@ function itemMesh(it) {
       break;
     }
     case 'treppe': {
-      const n = Math.max(2, Math.round(hh / 0.18)), sd = d / n;
-      for (let i = 0; i < n; i++) add(w, hh / n * (i + 1), sd, 0, hh / n * (i + 1) / 2, d / 2 - sd * (i + 0.5));
+      const st = stairPath(it), n = stairSteps(it), rise = hh / n;
+      for (let i = 0; i < n; i++) {
+        const sh = new THREE.Shape(st.poly(st.L * i / n, st.L * (i + 1) / n).map(q => new THREE.Vector2(q.x, -q.y)));
+        const b = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: rise * (i + 1), bevelEnabled: false }), m);
+        b.rotation.x = -Math.PI / 2; b.castShadow = b.receiveShadow = true; g.add(b);
+      }
       break;
     }
     case 'badewanne':
@@ -3787,7 +3935,9 @@ function makeThumb(p) {
     const s = Math.min((W - 48) / Math.max(x1 - x0, 1), (H - 48) / Math.max(y1 - y0, 1)), ox = W / 2 - (x0 + x1) / 2 * s, oy = H / 2 - (y0 + y1) / 2 * s;
     const T = q => [q.x * s + ox, q.y * s + oy];
     for (const r of fl.rooms) { g.beginPath(); r.points.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](...T(q))); g.closePath(); g.fillStyle = r.color; g.fill(); }
-    for (const it of fl.items) { if (it.w < 0.2) continue; const [x, y] = T(it); g.save(); g.translate(x, y); g.rotate(it.rot * Math.PI / 180); g.fillStyle = it.color + 'cc'; g.fillRect(-it.w * s / 2, -it.d * s / 2, it.w * s, it.d * s); g.restore(); }
+    for (const it of fl.items) { if (it.w < 0.2) continue; const [x, y] = T(it); g.save(); g.translate(x, y); g.rotate(it.rot * Math.PI / 180); g.fillStyle = it.color + 'cc';
+      if (it.type === 'treppe') { const st = stairPath(it); g.beginPath(); st.poly(0, st.L).forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](q.x * s, q.y * s)); g.fill(); }
+      else g.fillRect(-it.w * s / 2, -it.d * s / 2, it.w * s, it.d * s); g.restore(); }
     g.strokeStyle = '#3a404c'; g.lineCap = 'square';
     for (const w of fl.walls) { const a = nodes.get(w.a), b = nodes.get(w.b); if (!a || !b) continue; g.lineWidth = Math.max(2, w.thickness * s); g.beginPath(); g.moveTo(...T(a)); g.lineTo(...T(b)); g.stroke(); }
     return c.toDataURL('image/jpeg', 0.82);
