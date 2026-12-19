@@ -162,6 +162,14 @@ daraus bei jedem Zeichnen Wand, Raum und sichtbaren Bereich. Koordinaten: X ab l
 - Maße antippen (`elevEdit`): der Abstand zur Raumecke wird als fester `hold` gespeichert, alles andere ist einmalig.
 - Leitungszonen (`elevZones`) sind eine Orientierung nach DIN 18015-3, kein Ersatz für die Planung durch den Elektriker.
 
+## Lage von Fenstern und Türen
+
+`o.hold = { r, k, dir, v, free }`: Abstand `v` vom Bezug `r` bis zum Messpunkt `k` der Öffnung (Kante −1/1, Mitte 0). Bezug = Wandfläche `{ w, s, q }`,
+andere Öffnung `{ o, k }` oder freies Wandende `{ n }`. Eingeben = fest, `free` = nur gemessen.
+- `syncOpenings()` stellt feste Abstände nach jeder Änderung wieder her (Bezugsöffnungen zuerst) und warnt, wenn einer nicht mehr passt (rot im Plan).
+- `openRefs` = alle Bezüge auf der Wandflucht, `refAt` = Bezug unter dem Zeiger (Werkzeug `opref`), `openGapDlg` = Dialog für Plan, Maßkette, eigene Maße und Wandansicht.
+- Eigene Maße an einer Fensterkante merken ihre Bezüge in `d.op` und gehen mit.
+
 ## Objekte und 3D
 
 `LIB` = Auswahl (`as`/`set`: Variante eines anderen Typs), `OBJ` = 3D-Form je Typ, `OBJ_OPTS` = Auswahlfelder in den Eigenschaften. Rückseite = −d/2.

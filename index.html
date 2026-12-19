@@ -168,7 +168,9 @@ body.elev.full3d #wrap3d{left:50%}
 .row{display:grid;grid-template-columns:112px 1fr auto;gap:8px;align-items:center;margin-bottom:7px}
 .row label{color:var(--muted);font-size:12.5px}
 .row .unit{color:var(--muted);font-size:12px;min-width:18px}
-.row input:not([type=checkbox]):not([type=color]),.row select{width:100%}
+.row input:not([type=checkbox]):not([type=color]),.row select,.wrow select{width:100%}
+.wrow{margin-bottom:8px}
+.wrow label{display:block;color:var(--muted);font-size:12.5px;margin-bottom:4px}
 .btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .list{display:flex;flex-direction:column;gap:1px}
 .list .it{display:flex;gap:10px;align-items:center;padding:7px 8px;border-radius:10px;cursor:pointer}
@@ -433,8 +435,9 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.27';
+const APP_VERSION = '1.2.28';
 const CHANGELOG = [
+  { v: '1.2.28', items: ['Fenster, Türen und Durchgänge: Du bestimmst selbst, von wo gemessen wird (Raumecke, Außenkante, andere Wand, Kante oder Mitte eines anderen Fensters) und bis wohin (linke Kante, Mitte, rechte Kante)', 'Der eingegebene Abstand ist fest wie in SolidWorks: Rückt eine Wand, geht das Fenster mit. Ändern oder lösen über das Maß', 'Maße am ausgewählten Fenster und in der äußeren Maßkette sind antippbar, auch in der Wandansicht', 'Messen rastet jetzt an Fenster- und Türkanten ein, das Maß lässt sich danach festlegen'] },
   { v: '1.2.27', items: ['Wandansicht: In 3D eine Wand antippen (oder im Plan die Wand wählen), dann siehst du sie von vorne und setzt Schalter, Steckdosen, Türen, Durchgänge und Fenster mit genauen Maßen',
     'In 3D frei bewegen: WASD oder Pfeiltasten, Q/E runter und hoch, Mausrad zoomt zum Zeiger', 'Viele neue Objekte, z. B. Duschabtrennungen aus Glas, Ecksofa, Doppelwaschtisch, Wärmepumpe, Mehrfach-Steckdosen. Alle Objekte, Türen und Fenster sind in 3D richtig ausgeformt'] },
   { v: '1.2.26', items: ['Neues Werkzeug „Trennen“ (X): ein Stück aus einer Wand herausschneiden (Anfang und Ende antippen oder Länge eingeben), bis zur nächsten Wand wegnehmen oder die Wand nur auftrennen'] },
@@ -824,7 +827,7 @@ function undo() { if (!undoStack.length) return; redoStack.push(lastState); rest
 function redo() { if (!redoStack.length) return; undoStack.push(lastState); restore(redoStack.pop()); updateUndoBtns(); }
 function updateUndoBtns() { $('#undoBtn').disabled = !undoStack.length; $('#redoBtn').disabled = !redoStack.length; }
 function changed(rerender = true) {
-  healWalls(F()); syncChimneys(); autoRooms(F()); refreshRooms(F()); commit(); requestDraw(); dirty3d = true; if (rerender) renderPanel();
+  healWalls(F()); syncChimneys(); syncOpenings(); autoRooms(F()); refreshRooms(F()); commit(); requestDraw(); dirty3d = true; if (rerender) renderPanel();
   bauSendRooms();
 }
 
@@ -990,9 +993,10 @@ function snapToGeometry(f, p, tol) {
 }
 function removeWall(f, id) {
   const gone = wallById(f, id);
-  if (gone && (f.fix || []).some(x => x.a === id || x.b === id)) {   // festes Maß auf ein verbleibendes Stück derselben geraden Wand übertragen
+  if (gone && N(f, gone.a) && N(f, gone.b)) {   // feste Maße auf ein verbleibendes Stück derselben geraden Wand übertragen
     const o = [...wallLineNodes(f, gone).walls].map(i => wallById(f, i)).find(w => w && w !== gone && Math.abs(w.thickness - gone.thickness) < 0.002);
-    f.fix = f.fix.filter(x => { for (const [k, s] of [['a', 'sa'], ['b', 'sb']]) if (x[k] === id) { if (!o) return false; x[s] = sideAs(f, gone, x[s], o); x[k] = o.id; } return true; });
+    if (o) swapHoldWall(f, gone, o);
+    f.fix = (f.fix || []).filter(x => { for (const [k, s] of [['a', 'sa'], ['b', 'sb']]) if (x[k] === id) { if (!o) return false; x[s] = sideAs(f, gone, x[s], o); x[k] = o.id; } return true; });
   }
   f.walls = f.walls.filter(w => w.id !== id);
   const dead = f.openings.filter(o => o.wallId === id).map(o => o.id);
@@ -1035,6 +1039,7 @@ function healWalls(f) {
     const outw = (N(f, near).x - n.x) * (N(f, far).x - n.x) + (N(f, near).y - n.y) * (N(f, far).y - n.y); if (outw > 0) continue;
     const same = P.u.x * Q.u.x + P.u.y * Q.u.y > 0, pos = f.openings.filter(x => x.wallId === k.id || x.wallId === o.id).map(x => { const fr = x.wallId === k.id ? P : Q; return [x, { x: fr.A.x + fr.u.x * x.offset, y: fr.A.y + fr.u.y * x.offset }, x.wallId === o.id]; });
     for (const x of f.fix || []) for (const [e, sd] of [['a', 'sa'], ['b', 'sb']]) if (x[e] === o.id) { x[sd] = sideAs(f, o, x[sd], k); x[e] = k.id; }
+    swapHoldWall(f, o, k);
     if (k.a === n.id) k.a = far; else k.b = far;
     const R = wallFrame(f, k);
     for (const [x, c, moved] of pos) { x.wallId = k.id; x.offset = r3((c.x - R.A.x) * R.u.x + (c.y - R.A.y) * R.u.y); if (moved && !same) { x.flip = !x.flip; x.side = !x.side; } }
@@ -1633,6 +1638,234 @@ function chimCutArea(f, pts) {
 }
 const roomArea = (f, r) => Math.max(0, Math.abs(polyArea(r.points)) - chimCutArea(f, r.points));
 
+/* ---------- Lage von Fenstern, Türen und Durchgängen ----------
+   o.hold = { r, k, dir, v, free }: Messpunkt k der Öffnung (-1/1 = Kante, 0 = Mitte) liegt im Abstand v vom Bezug r, dir = auf welcher Seite.
+   Bezug r: { w, s, q } = Fläche s der Wand w (Schnitt mit der Wandseite q), { o, k } = Kante/Mitte einer anderen Öffnung, { n } = freies Wandende.
+   Gerechnet wird mit t = Strecke auf der Wandachse u; u zeigt immer nach rechts bzw. unten, egal wie herum die Wand gezeichnet wurde.
+   free = nur gemessen. Sonst ist das Maß fest: syncOpenings() stellt es nach jeder Änderung wieder her. */
+const dot2 = (a, b) => a.x * b.x + a.y * b.y;
+const r5 = v => Math.round(v * 1e5) / 1e5;   // feiner als 1 mm, damit sich beim Wechseln des Bezugs nichts aufsummiert
+const fmtMm = v => fmt(r3(v), 3).replace(/0$/, '');
+const openFixed = o => !!(o.hold && !o.hold.free);
+const opById = (f, id) => f.openings.find(o => o.id === id);
+const OPEN_TOOLS = ['door', 'window', 'passage'];
+const OPEN_FIXED = 'Der Abstand ist fest. Maß antippen zum Ändern oder Lösen.';
+const OPEN_BLOCKED = 'Das passt hier nicht: Die Wand ist zu Ende, getrennt oder eine andere Wand stößt dort an. Es wurde nichts geändert.';
+function openAxis(f, o) {
+  const w = wallById(f, o.wallId); if (!w || !N(f, w.a) || !N(f, w.b)) return null;
+  const fr = wallFrame(f, w), g = (Math.abs(fr.u.x) > 0.05 ? fr.u.x : fr.u.y) > 0 ? 1 : -1, u = { x: fr.u.x * g, y: fr.u.y * g }, n = { x: -u.y, y: u.x }, t0 = dot2(fr.A, u);
+  return { w, fr, g, u, n, t0, c: t0 + g * o.offset, th: w.thickness / 2, B: (t, q = 0) => ({ x: fr.A.x + u.x * (t - t0) + n.x * q, y: fr.A.y + u.y * (t - t0) + n.y * q }) };
+}
+function refT(f, r, X) {   // Lage des Bezugs auf der Achse X, null = gibt es nicht (mehr)
+  if (r.o) { const o = opById(f, r.o), Y = o && openAxis(f, o); return Y && Math.abs(Y.u.x * X.u.y - Y.u.y * X.u.x) < 0.002 ? Y.c + r.k * o.width / 2 : null; }
+  if (r.n) { const n = N(f, r.n); return n ? dot2(n, X.u) : null; }
+  const w = wallById(f, r.w); if (!w) return null;
+  const { A, n } = wallFrame(f, w), d = dot2(n, X.u), P = X.B(0, (r.q || 0) * X.th); if (Math.abs(d) < 0.2) return null;
+  return (r.s * w.thickness / 2 + (A.x - P.x) * n.x + (A.y - P.y) * n.y) / d;
+}
+const sameR = (a, b) => a.o ? a.o === b.o && a.k === b.k : a.n ? a.n === b.n : !!b.w && a.w === b.w && a.s === b.s;
+// hängt die Lage der Öffnung id (über feste Maße) an der Öffnung on?
+function openDepends(f, id, on) { for (let i = 0; i < 99 && id; i++) { if (id === on) return true; const o = opById(f, id); id = o && openFixed(o) ? o.hold.r.o : null; } return false; }
+const openIsFix = (f, o, X, t, k) => { if (!openFixed(o) || o.hold.k !== k) return false; const h0 = refT(f, o.hold.r, X); return h0 != null && Math.abs(h0 - t) < 0.002; };
+const openOff = (o, X, t) => Math.abs(o.hold.dir * (X.c + o.hold.k * o.width / 2 - t) - o.hold.v) > 0.002;   // festes Maß passt gerade nicht
+function openSetT(f, o, t) {   // Mitte genau auf t setzen; false = dort nicht möglich
+  const X = openAxis(f, o), s = project.settings.snapGrid; project.settings.snapGrid = false; placeOpening(f, o, X.B(t)); project.settings.snapGrid = s;
+  const Y = openAxis(f, o), ok = Math.abs(Y.c - t) < 0.002; if (ok) o.offset = r5(Y.g * (t - Y.t0)); return ok;
+}
+const openPose = o => { const v = ['width', 'wallId', 'offset', 'flip', 'side'].map(k => [k, o[k]]); return () => { for (const [k, x] of v) o[k] = x; }; };
+function setOpenHold(f, o, r, k, v) {   // Abstand eingeben = festlegen
+  if (r.o && openDepends(f, r.o, o.id)) { toast(`Das geht nicht: „${elName(f, 'opening', opById(f, r.o))}“ ist selbst schon von hier aus bemaßt.`, 4500); return false; }
+  const X = openAxis(f, o), t = X && refT(f, r, X); if (t == null) return false;
+  const back = openPose(o), dir = Math.sign(r3(X.c + k * o.width / 2 - t)) || Math.sign(X.c - t) || 1;
+  if (!openSetT(f, o, t + dir * v - k * o.width / 2)) { back(); toast(OPEN_BLOCKED, 5000); return false; }
+  o.hold = { r: { ...r }, k, dir, v: r5(v) }; return true;
+}
+function openMeasureFrom(f, o, r, k) {   // Bezug wechseln, ohne die Öffnung zu bewegen; festes Maß bleibt fest
+  const X = openAxis(f, o), t = X && refT(f, r, X); if (t == null) return; const m = X.c + k * o.width / 2, free = !openFixed(o);
+  o.hold = { r: { ...r }, k, dir: Math.sign(r3(m - t)) || Math.sign(X.c - t) || 1, v: r5(Math.abs(m - t)), ...(free ? { free } : {}) };
+}
+const openFacing = (f, o, r) => { const X = openAxis(f, o), t = refT(f, r, X); return t > X.c ? 1 : -1; };   // dem Bezug zugewandte Kante
+function setOpenWidth(f, o, v) {   // die feste Kante bleibt stehen, sonst die Mitte
+  const back = openPose(o), X = openAxis(f, o), H = o.hold, t = openFixed(o) ? refT(f, H.r, X) : null; o.width = v;
+  const ok = openSetT(f, o, t != null ? t + H.dir * H.v - H.k * v / 2 : X.c) || (t == null && wallLen(f, wallById(f, o.wallId)) >= v - 1e-6);
+  if (!ok) { back(); toast(OPEN_BLOCKED, 5000); } return ok;
+}
+/* Nach jeder Änderung: feste Abstände wiederherstellen (Bezugsöffnungen zuerst), angehängte eigene Maße mitführen */
+let badOpen = new Set();
+function syncOpenings() {
+  const bad = [];
+  for (const f of project.floors) {
+    const done = new Set(), go = o => {
+      if (done.has(o.id)) return; done.add(o.id); const H = o.hold; if (!H) return; const p = H.r.o && opById(f, H.r.o); if (p) go(p);
+      const X = openAxis(f, o), t = X && refT(f, H.r, X); if (t == null) { delete o.hold; return; }
+      if (!H.free) { const c = t + H.dir * H.v - H.k * o.width / 2; if (Math.abs(c - X.c) > 5e-4 && !openSetT(f, o, c)) bad.push(o); }
+    };
+    f.openings.forEach(go);
+    f.dims = f.dims.filter(d => {
+      if (!d.op) return true; const ids = [d.op.a.o, d.op.b.o].filter(Boolean); if (ids.some(id => !opById(f, id))) { removeLinksTo('dim', d.id); return false; }   // Öffnung weg → Maß weg
+      const X = openAxis(f, opById(f, ids[0])), T = X && ['a', 'b'].map(e => refT(f, d.op[e], X)); if (!T || T.includes(null)) { delete d.op; return true; }
+      ['a', 'b'].forEach((e, i) => { const p = d[e], m = T[i] - dot2(p, X.u); if (Math.abs(m) > 5e-4) d[e] = { x: r3(p.x + X.u.x * m), y: r3(p.y + X.u.y * m) }; }); return true;
+    });
+  }
+  const neu = bad.filter(o => !badOpen.has(o.id)); badOpen = new Set(bad.map(o => o.id));
+  if (neu.length) setTimeout(() => toast(`„${neu[0].name || { door: 'Tür', window: 'Fenster', passage: 'Durchgang' }[neu[0].type]}“ passt mit dem festen Abstand ${fmtMm(neu[0].hold.v)} m nicht mehr (rot im Plan). Maß ändern oder lösen.`, 6000), 60);
+}
+function swapHoldWall(f, a, b) {   // Abstände, die an Wandstück a hängen, auf b in derselben Flucht umhängen
+  const R = [...f.openings.filter(o => o.hold).map(o => o.hold.r), ...f.dims.filter(d => d.op).flatMap(d => [d.op.a, d.op.b]), ...f.items.flatMap(it => Object.values(it.hold || {}))];
+  for (const r of R) if (r.w === a.id) { r.s = sideAs(f, a, r.s, b); r.w = b.id; }
+}
+const thisOp = o => o.name || { door: 'diese Tür', window: 'dieses Fenster', passage: 'dieser Durchgang' }[o.type];
+/* Bezüge benennen, sammeln und im Plan treffen */
+const roomAt = (f, p) => f.rooms.filter(r => r.points.length > 2 && pointInPoly(p, r.points)).sort((a, b) => Math.abs(polyArea(a.points)) - Math.abs(polyArea(b.points)))[0] || null;
+function openWords(X) {   // links/rechts bzw. oben/unten, in der Wandansicht aus Sicht des Betrachters
+  let W = Math.abs(X.u.x) > 0.3 ? ['links', 'rechts', 'linke', 'rechte', '←', '→'] : ['oben', 'unten', 'obere', 'untere', '↑', '↓'], g = 1;
+  const e = elev.on && elevGeom(); if (e) { const p = e.P(0), q = e.P(1), d = (q.x - p.x) * X.u.x + (q.y - p.y) * X.u.y; if (Math.abs(d) > 0.9) { W = ['links', 'rechts', 'linke', 'rechte', '←', '→']; g = Math.sign(d); } }
+  const i = k => k * g > 0 ? 1 : 0; return { side: k => W[i(k)], adj: k => W[2 + i(k)], arrow: k => W[4 + i(k)], edge: k => k ? W[2 + i(k)] + ' Kante' : 'Mitte' };
+}
+function refLabel(f, r, X) {
+  const W = openWords(X), t = refT(f, r, X); if (t == null) return '?';
+  if (r.o) { const o = opById(f, r.o); return `${o.name || elName(f, 'opening', o) + ' ' + W.side(t - X.c)}, ${W.edge(r.k)}`; }   // ohne Namen: „Fenster links“
+  if (r.n) return N(f, r.n).cut ? 'Trennstelle der Wand' : 'Wandende ' + W.side(t - X.c);
+  const w = wallById(f, r.w), fr = wallFrame(f, w), k = Math.sign(r.s * dot2(fr.n, X.u)) || 1, L = wallLineNodes(f, X.w).nodes, near = L.has(w.a) || L.has(w.b);   // k = wohin die Fläche zeigt
+  const m = mid(fr.A, fr.B), z = r.s * (w.thickness / 2 + 0.1), room = roomAt(f, near ? X.B(t + k * 0.2, (r.q || 1) * (X.th + 0.08)) : { x: m.x + fr.n.x * z, y: m.y + fr.n.y * z });
+  return room ? `${room.name || 'Raum'}, ${W.adj(-k)} ${near ? 'Ecke' : 'Wand'}` : `${near ? 'Außenkante' : 'Außenseite der Wand'} ${W.side(t - X.c)}`;
+}
+// alle Bezüge auf der Wandflucht der Öffnung: { r, t, sd, label }; sd = Wandseite, auf der er sichtbar ist (0 = beide)
+function openRefs(f, o, all) {
+  const X = openAxis(f, o); if (!X) return []; const { nodes, walls } = wallLineNodes(f, X.w), out = [];
+  const add = (r, sd) => { const t = refT(f, r, X); if (t == null) return; const label = refLabel(f, r, X), q = out.find(q => Math.abs(q.t - t) < 0.002 && q.label === label); if (!q) out.push({ r, t, sd, label }); else if (q.sd !== sd) q.sd = 0; };
+  for (const w of f.walls) {
+    const id = !walls.has(w.id) && [w.a, w.b].find(i => nodes.has(i)); if (!id) continue;
+    const p = N(f, id), z = N(f, w.a === id ? w.b : w.a), sd = Math.sign((z.x - p.x) * X.n.x + (z.y - p.y) * X.n.y) || 1; for (const s of [1, -1]) add({ w: w.id, s, q: sd }, sd);
+  }
+  for (const id of nodes) { const at = f.walls.filter(w => w.a === id || w.b === id); if (at.length === 1 || (N(f, id).cut && at.every(w => walls.has(w.id)))) add({ n: id }, 0); }
+  for (const q of f.openings) if (q !== o && walls.has(q.wallId) && (all || !openDepends(f, q.id, o.id))) for (const k of [-1, 1, 0]) add({ o: q.id, k }, 0);
+  return out;
+}
+function openSide(f, o, X) {   // Wandseite für die Maße: innen, bei Innenwänden auf der Seite ohne Türaufschlag
+  if (o.hold && o.hold.r.q) return o.hold.r.q;
+  const [a, b] = [1, -1].map(q => !!roomAt(f, X.B(X.c, q * (X.th + 0.15)))); if (a !== b) return a ? 1 : -1;
+  return o.type === 'door' ? (o.side ? 1 : -1) * X.g : 1;
+}
+function openNear(f, o, X, sd) {   // nächster Bezug auf jeder Seite
+  const run = wallRun(f, X.w), ends = [run.from, run.to].map(k => X.t0 + X.g * k), a = X.c - o.width / 2, b = X.c + o.width / 2;
+  const R = openRefs(f, o, true).filter(q => (q.sd === 0 || q.sd === sd || ends.some(e => Math.abs(e - q.t) < 0.003)) && q.r.k !== 0);
+  return [R.filter(q => q.t <= a + 1e-3).sort((p, q) => q.t - p.t)[0] || null, R.filter(q => q.t >= b - 1e-3).sort((p, q) => p.t - q.t)[0] || null];
+}
+function openMeas(f, o) {   // geltendes Maß: gewählter Bezug, sonst der nächste links/oben
+  const X = openAxis(f, o); if (!X) return null; let H = o.hold, t = H && refT(f, H.r, X);
+  if (t == null) { const [l, r] = openNear(f, o, X, openSide(f, o, X)), q = l || r; if (!q) return null; H = { r: q.r, k: l ? -1 : 1, free: true }; t = q.t; }
+  const m = X.c + H.k * o.width / 2; return { X, r: H.r, k: H.k, t, m, v: Math.abs(m - t), fixed: !H.free, want: H.v, bad: !H.free && openOff(o, X, t) };
+}
+function refAt(f, o, p) {   // Bezug unter dem Zeiger: Wandfläche, Ecke, Öffnungskante oder freies Wandende
+  const X = openAxis(f, o); if (!X) return null; const tol = (lastPtrType === 'touch' ? 26 : 12) / view.s; let best = null, bd = 1e9;
+  const put = (d, r, inside) => { if ((d < tol || inside) && d < bd && refT(f, r, X) != null && !(r.o && openDepends(f, r.o, o.id))) { bd = d; best = r; } };
+  for (const q of f.openings) { const Y = q !== o && openAxis(f, q); if (!Y || Math.abs(dot2(p, Y.n) - dot2(Y.B(0), Y.n)) > Y.th + tol) continue; for (const k of [-1, 1, 0]) put(Math.abs(dot2(p, Y.u) - Y.c - k * q.width / 2), { o: q.id, k }); }
+  for (const w of f.walls) {
+    const { A, L, u, n } = wallFrame(f, w), al = (p.x - A.x) * u.x + (p.y - A.y) * u.y, ac = (p.x - A.x) * n.x + (p.y - A.y) * n.y, t = w.thickness / 2; if (al < -t - tol || al > L + t + tol) continue;
+    for (const s of [1, -1]) put(Math.abs(ac - s * t), { w: w.id, s, q: Math.sign(dot2(p, X.n) - dot2(X.B(0), X.n)) || 1 }, Math.abs(ac) < t);
+  }
+  const R = openRefs(f, o); for (const q of R) if (q.r.n) put(dist(p, N(f, q.r.n)), q.r);
+  if (!best || !best.w) return best; const line = wallLineNodes(f, wallById(f, best.w)).walls, t = refT(f, best, X), same = R.find(q => q.r.w && line.has(q.r.w) && Math.abs(q.t - t) < 0.002); return same ? same.r : best;
+}
+let tipOpen = false;
+let pickOp = null;   // Öffnung, für die gerade ein Bezug gewählt wird (Werkzeug „opref“)
+function pickRefFor(o) { pickOp = o.id; setTool('opref'); closeSheetOnMobile(); }
+async function pickRefDown(f, p) {
+  const o = opById(f, pickOp); if (!o) { setTool('select'); return; }
+  const r = refAt(f, o, p); if (!r) { toast('Bitte eine Wand, eine Ecke oder die Kante eines anderen Fensters oder einer Tür antippen, die quer zu dieser Wand liegt.', 4500); return; }
+  const k = o.hold && o.hold.k === 0 ? 0 : openFacing(f, o, r); openMeasureFrom(f, o, r, k); selection = { kind: 'opening', id: o.id }; setTool('select'); changed(); await openGapDlg(f, r, { o: o.id, k }, o.id);
+}
+function drawPickRef(f) {   // Vorschau, liefert den Hinweistext am Zeiger
+  const o = opById(f, pickOp), X = o && openAxis(f, o); if (!X) return ''; const e = X.th + 7 / view.s, r = isTouch() ? null : refAt(f, o, mouseW);
+  const tick = (t, col, lw) => { const a = w2s(X.B(t, e)), b = w2s(X.B(t, -e)); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke(); };
+  for (const q of openRefs(f, o)) tick(q.t, 'rgba(47,111,236,.75)', 2.5);
+  if (!r) return isTouch() ? '' : 'Wand, Ecke oder Kante anklicken';
+  const t = refT(f, r, X), m = X.c + (o.hold && o.hold.k === 0 ? 0 : openFacing(f, o, r)) * o.width / 2, sd = openSide(f, { ...o, hold: null }, X);
+  if (r.w) { const w = wallById(f, r.w), { A, B, n } = wallFrame(f, w), z = r.s * w.thickness / 2, a = w2s({ x: A.x + n.x * z, y: A.y + n.y * z }), b = w2s({ x: B.x + n.x * z, y: B.y + n.y * z }); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.strokeStyle = '#e8590c'; ctx.lineWidth = 3; ctx.stroke(); }
+  tick(t, '#e8590c', 4); if (Math.abs(t - m) > 0.002) dimLine(X.B(Math.min(t, m), sd * X.th), X.B(Math.max(t, m), sd * X.th), sd * 32, fmtMm(Math.abs(t - m)), { force: true, color: '#e8590c' });
+  return `${refLabel(f, r, X)}: ${fmtMm(Math.abs(t - m))} m`;
+}
+/* Maße der Öffnung im Plan: ausgewählt links, Breite, rechts und der gewählte Bezug; sonst nur das feste Maß */
+let chainFix = new Set();   // feste Maße, die schon in der Außenmaßkette stehen
+function drawOpeningDims(f, o) {
+  const sel = sameRef(selection, 'opening', o.id), fixed = openFixed(o); if (!sel && (!fixed || !project.settings.dimRoom || view.s <= 22 || chainFix.has(o.id))) return;
+  const M = openMeas(f, o); if (!M) return; const { X } = M, sd = openSide(f, o, X), hw = o.width / 2, near = openNear(f, o, X, sd); let shown = false;
+  const own = (t, k) => f.dims.some(d => d.op && [['a', 'b'], ['b', 'a']].some(([p, q]) => d.op[p].o === o.id && d.op[p].k === k && Math.abs(refT(f, d.op[q], X) - t) < 0.002));
+  const line = (t, m, px, look, act, key) => { if (Math.abs(t - m) < 0.002) return; const a = Math.min(t, m), b = Math.max(t, m); dimLine(X.B(a, sd * X.th), X.B(b, sd * X.th), sd * px, fmtMm(b - a), { force: true, ...dimLook(look), act, mv: { store: o, key, sg: sd, keep: true } }); };
+  near.forEach((q, i) => {
+    if (!q) return; const k = i ? 1 : -1, is = M.k === k && Math.abs(q.t - M.t) < 0.002; if (is) shown = true; if (!sel && !is) return; if (own(q.t, k)) return;
+    line(q.t, X.c + k * hw, 32, is && fixed ? (M.bad ? 'bad' : 'fix') : fixed ? 'dep' : 'free', { type: 'opgap', id: o.id, k, r: q.r }, is ? 'm' : k < 0 ? 'l' : 'r');
+  });
+  const tight = sel && [near[0] && X.c - hw - near[0].t, o.width, near[1] && near[1].t - X.c - hw].some(v => v > 0.002 && v * view.s < 44);   // zu eng: Breite eine Zeile weiter
+  if (sel) line(X.c - hw, X.c + hw, tight ? 52 : 32, 'wide', { type: 'opw', id: o.id }, 'w');
+  if (!shown && !own(M.t, M.k)) line(M.t, M.m, tight ? 74 : 56, fixed ? (M.bad ? 'bad' : 'fix') : 'free', { type: 'opgap', id: o.id, k: M.k, r: M.r }, 'm');
+}
+/* Maß zwischen zwei Bezügen, mindestens einer ist eine Öffnung: eingeben = die Öffnung rückt und das Maß ist fest */
+async function openGapDlg(f, a, b, prefer) {
+  if (a.o && a.o === b.o) { await openWidthDlg(f, opById(f, a.o)); return; }
+  let ch = [[a, b], [b, a]].map(([me, r]) => { const o = me.o && opById(f, me.o), X = o && openAxis(f, o), t = X && refT(f, r, X); return t != null && X && !(r.o && openDepends(f, r.o, o.id)) ? { o, X, t, r, at: me.k, fx: openIsFix(f, o, X, t, me.k) } : null; }).filter(Boolean); if (!ch.length) return;
+  const rank = c => c.fx ? 0 : c.o.id === prefer ? 1 : openFixed(c.o) ? 3 : 2; ch.sort((p, q) => rank(p) - rank(q)); if (ch[0].fx) ch = [ch[0]];
+  const c0 = ch[0], nm = o => elName(f, 'opening', o), M = !c0.fx && openFixed(c0.o) && openMeas(f, c0.o), W = openWords(c0.X), where = c => `${nm(c.o)} ${W.side(c.X.c - c.t)}`;   // zwei Öffnungen: links/rechts unterscheiden
+  const r = await lenDialog(`${nm(c0.o)}: Abstand`, ch.length > 1 ? `Zwischen „${where(c0)}“ und „${where(ch[1])}“` : `Von „${refLabel(f, c0.r, c0.X)}“ bis ${thisOp(c0.o)}, ${W.edge(c0.at)}`, fmtMm(Math.abs(c0.X.c + c0.at * c0.o.width / 2 - c0.t)),
+    ch.map(c => ({ c, k: 'house', label: `${where(c)} rückt${openFixed(c.o) && !c.fx ? ' (ersetzt den bisherigen festen Abstand)' : ''}` })), 'm',
+    M && ch.length === 1 ? `Schon fest: ${fmtMm(M.v)} m von „${refLabel(f, M.r, M.X)}“. Mit „Übernehmen“ gilt stattdessen dieses Maß.` : null, { fixed: c0.fx, zero: true }); if (!r) return;
+  if (r.unlock) { c0.o.hold.free = true; changed(); toast('Maß gelöst.'); return; }
+  const c = (r.choice && r.choice.c) || c0; if (!setOpenHold(f, c.o, c.r, c.at, r.v)) return;
+  changed(); toast(`Abstand ${fmtMm(r.v)} m ist jetzt fest`);
+}
+async function openWidthDlg(f, o) {
+  const M = openFixed(o) && openMeas(f, o), r = await lenDialog(`${elName(f, 'opening', o)}: Breite`, 'Neue Breite', fmtMm(o.width), null, 'm', `${M && M.k ? `Die ${openWords(M.X).edge(M.k)}` : 'Die Mitte'} bleibt stehen. Rückgängig mit ↶.`); if (!r) return;
+  if (r.v < 0.2) { toast('Mindestens 0,20 m.'); return; } if (!setOpenWidth(f, o, r3(r.v))) return; changed(); toast(`Breite jetzt ${fmtMm(r.v)} m`);
+}
+function openPosPanel(p, f, o) {   // Seitenleiste: von wo bis wo gemessen wird
+  const M = openMeas(f, o); if (!M) return; const { X } = M, W = openWords(X), refs = openRefs(f, o);
+  let cur = refs.findIndex(q => sameR(q.r, M.r)); if (cur < 0) cur = refs.findIndex(q => Math.abs(q.t - M.t) < 0.002 && !q.r.o === !M.r.o); if (cur < 0) cur = refs.push({ r: M.r, t: M.t, label: refLabel(f, M.r, X) }) - 1;
+  const grp = k => { const L = refs.map((q, i) => [q, i]).filter(([q]) => (q.t > X.c ? 1 : -1) === k).sort(([a], [b]) => Math.abs(a.t - X.c) - Math.abs(b.t - X.c)); return L.length ? h('optgroup', { label: `${W.arrow(k)} ${W.side(k)}` }, L.map(([q, i]) => h('option', { value: i }, `${q.label} (${fmtMm(Math.abs(M.m - q.t))} m)`))) : null; };
+  const sel = h('select', {}, grp(-1), grp(1)); sel.value = String(cur); sel.addEventListener('change', () => { const q = refs[+sel.value]; openMeasureFrom(f, o, q.r, M.k ? openFacing(f, o, q.r) : 0); changed(); });
+  p.append(h('h3', {}, 'Lage'), h('div', { class: 'wrow' }, h('label', {}, 'Gemessen von'), sel));
+  const to = h('select', {}, [-1, 0, 1].map(k => h('option', { value: k }, `${thisOp(o)}, ${W.edge(k)}`))); to.value = String(M.k); to.addEventListener('change', () => { openMeasureFrom(f, o, M.r, +to.value); changed(); });
+  p.append(h('div', { class: 'wrow' }, h('label', {}, 'bis'), to));
+  p.append(numRow('Abstand', () => M.v, v => { if (setOpenHold(f, o, M.r, M.k, v)) toast(`Abstand ${fmtMm(v)} m ist jetzt fest`); }, { min: 0 }));
+  const B = (t, fn, c) => h('button', { class: c || '', onclick: fn }, t);
+  p.append(h('div', { class: 'hint' }, M.bad ? `⚠️ Das feste Maß ${fmtMm(M.want)} m passt hier nicht mehr. Ändere oder löse es.` : M.fixed ? `🔒 Fest: ${fmtMm(M.v)} m. Nichts anderes verändert dieses Maß, bis du es löst.` : '🔵 Noch frei. Abstand eingeben, dann ist er fest.',
+    h('div', { class: 'btns' }, M.fixed ? B('🔓 Lösen', () => { o.hold.free = true; changed(); toast('Maß gelöst.'); }) : B(`🔒 ${fmtMm(M.v)} m festlegen`, () => { if (setOpenHold(f, o, M.r, M.k, M.v)) { changed(); toast(`Abstand ${fmtMm(M.v)} m ist jetzt fest`); } }, 'primary'),
+      elev.on ? null : B('📍 Bezug im Plan antippen', () => pickRefFor(o)))));
+}
+/* Eigene Maße (Messen) an einer Fenster- oder Türkante: d.op = { a, b } merkt beide Bezüge, das Maß geht mit und lässt sich festlegen */
+function linkOpDim(f, d) {
+  delete d.op; if (d.origin) return;
+  const edge = p => { for (const o of f.openings) { const X = openAxis(f, o); if (!X || Math.abs(dot2(p, X.n) - dot2(X.B(0), X.n)) > X.th + 0.004) continue; for (const k of [-1, 1]) if (Math.abs(dot2(p, X.u) - X.c - k * o.width / 2) < 0.003) return { X, r: { o: o.id, k } }; } return null; };
+  const ea = edge(d.a), eb = edge(d.b), X = (ea || eb || {}).X; if (!X) return;
+  const face = p => { for (const w of f.walls) { const { A, L, u, n } = wallFrame(f, w), al = (p.x - A.x) * u.x + (p.y - A.y) * u.y, ac = (p.x - A.x) * n.x + (p.y - A.y) * n.y; if (Math.abs(dot2(n, X.u)) < 0.2 || al < -0.5 || al > L + 0.5) continue; for (const s of [1, -1]) if (Math.abs(ac - s * w.thickness / 2) < 0.004) return { w: w.id, s, q: Math.sign(dot2(p, X.n) - dot2(X.B(0), X.n)) || 1 }; } return null; };
+  const wa = face(d.a), wb = face(d.b); if (wa && wb) return;   // Wand zu Wand: normales Maß
+  const a = wa && eb ? wa : ea ? ea.r : wa, b = wb && ea ? wb : eb ? eb.r : wb; if (!a || !b || refT(f, a, X) == null || refT(f, b, X) == null) return;
+  const ax = Math.abs(X.u.x) > 0.99 ? 'h' : Math.abs(X.u.y) > 0.99 ? 'v' : null; if (d.mode && d.mode !== 'al' && d.mode !== ax) return;
+  if (!d.mode || d.mode === 'al') { const v = { x: d.b.x - d.a.x, y: d.b.y - d.a.y }; if (Math.abs(dot2(v, X.n)) > 0.002) { if (!ax) return; d.mode = ax; } }
+  d.op = { a, b };
+}
+function opDimState(f, d) {
+  const st = [['a', 'b'], ['b', 'a']].map(([p, q]) => { const o = d.op[p].o && opById(f, d.op[p].o), X = o && openAxis(f, o); if (!X) return null; const t = refT(f, d.op[q], X); return t != null && openIsFix(f, o, X, t, d.op[p].k) ? (openOff(o, X, t) ? 'bad' : 'fix') : openFixed(o) ? 'dep' : 'free'; }).filter(Boolean);
+  return st.includes('bad') ? 'bad' : st.includes('fix') || d.op.a.o === d.op.b.o ? 'fix' : st.includes('free') ? 'free' : 'dep';
+}
+// steht in der Außenmaßkette ein festes Maß? Dann muss es innen nicht noch einmal stehen
+function chainIsFix(f, ids, stops, i, hid, si) {
+  for (const [p, q] of [[i, i + 1], [i + 1, i]]) {
+    const o = ids[p] !== 'start' && ids[p] !== 'ende' && opById(f, ids[p].slice(0, -1)), X = o && openFixed(o) && openAxis(f, o); if (!X || !openIsFix(f, o, X, stops[q], stops[p] > X.c ? 1 : -1) || openOff(o, X, stops[q])) continue;
+    if (!hid[`c${si}:${ids[i]}>${ids[i + 1]}`]) chainFix.add(o.id); return true;
+  }
+  return false;
+}
+// Glied der Außenmaßkette → Bezug: Öffnungskante oder die Wandfläche am Ende der Kette
+function chainRefs(f, act) {
+  const id = act.ids.find(i => i !== 'start' && i !== 'ende'), o = id && opById(f, id.slice(0, -1)), X = o && openAxis(f, o); if (!X) return null;
+  const R = act.ids.map((i, j) => {
+    const t = act.t[j]; if (i !== 'start' && i !== 'ende') { const q = opById(f, i.slice(0, -1)), Y = q && openAxis(f, q); return Y && { o: q.id, k: t > Y.c ? 1 : -1 }; }
+    let best = null, bd = 1e9; for (const w of f.walls) for (const s of [1, -1]) { const r = { w: w.id, s, q: 0 }, T = refT(f, r, X); if (T == null || Math.abs(T - t) > 0.003) continue; const d = Math.min(...[w.a, w.b].map(i => Math.abs(dot2(N(f, i), X.n) - dot2(X.B(0), X.n)))); if (d < bd) { bd = d; best = r; } } return best;
+  });
+  return R.every(Boolean) ? R : null;
+}
+
 /* ---------- Verknüpfungen ---------- */
 function removeLinksTo(kind, id) { project.links = project.links.filter(l => !((l.a.kind === kind && l.a.id === id) || (l.b.kind === kind && l.b.id === id))); }
 function refOf(kind, id, floorId = currentFloorId) { return { floorId, kind, id }; }
@@ -1737,7 +1970,7 @@ function sameRef(a, kind, id) { return a && a.kind === kind && a.id === id; }
 let dimHits = [];   // antippbare Maßzahlen (Bildschirm-Koordinaten), wird bei jedem Zeichnen neu gefüllt
 function draw() {
   if (elev.on) { drawElev(); return; }
-  const f = F(); dimHits = [];
+  const f = F(); dimHits = []; chainFix.clear();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = C.paper; ctx.fillRect(0, 0, CW, CH);
   drawGrid();
@@ -1786,10 +2019,11 @@ function draw() {
   // lichte Maße über den Möbeln, damit nichts verdeckt wird
   if (view.s > 22) for (const r of f.rooms) if (r.points.length >= 3 && (S.dimRoom || r.shape)) drawRoomDims(r);
   if (view.s > 22) for (const it of f.items) if (canHold(it)) drawChimneyDims(f, it);
+  if (view.s > 8) for (const o of f.openings) drawOpeningDims(f, o);
   // Verknüpfungen
   drawLinks(f);
   // Bemaßungen
-  for (const d of f.dims) drawDim(d, sameRef(selection, 'dim', d.id) ? C.sel : DIM_COL[dimInfo(f).dims.get(d.id)] || C.measure);
+  for (const d of f.dims) drawDim(d, sameRef(selection, 'dim', d.id) ? C.sel : DIM_COL[d.op ? opDimState(f, d) : dimInfo(f).dims.get(d.id)] || C.measure);
   if (ptr.down && ptr.mode === 'drag' && ptr.hit && (ptr.hit.kind === 'dimEnd' || ptr.hit.kind === 'roomVertex' || ptr.hit.kind === 'itemCorner') && ptr.snap) drawSnapMark(ptr.snap);   // Fang beim Ziehen zeigen
   // Eckpunkte nur zeigen, wenn Wände frei gezogen werden dürfen und einer gerade angefasst wird
   if (tool === 'select' && !wallsFixed()) for (const n of f.nodes) if (sameRef(hover, 'node', n.id) || sameRef(selection, 'node', n.id)) {
@@ -1888,15 +2122,13 @@ function dimLine(a, b, off, text, o = {}) {   // a, b in Welt-Koordinaten; off =
   ctx.fillStyle = 'rgba(251,251,248,.75)'; ctx.fillRect(-tw / 2 - 1, -5, tw + 2, 10);   // nur leicht freistellen
   ctx.fillStyle = col; ctx.fillText(text, 0, 0);
   if (o.act) {   // änderbar: dezent unterstreichen und merken
-    if (o.act.type !== 'chain') {
-      ctx.strokeStyle = col; ctx.globalAlpha = 0.45; ctx.lineWidth = 1; ctx.setLineDash([2, 2]);
-      ctx.beginPath(); ctx.moveTo(-tw / 2, 6); ctx.lineTo(tw / 2, 6); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
-    }
+    ctx.strokeStyle = col; ctx.globalAlpha = 0.45; ctx.lineWidth = 1; ctx.setLineDash([2, 2]);
+    ctx.beginPath(); ctx.moveTo(-tw / 2, 6); ctx.lineTo(tw / 2, 6); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
     dimHits.push({ cx: (P.x + Q.x) / 2 + nx * ts * 7.5, cy: (P.y + Q.y) / 2 + ny * ts * 7.5, ang, w: tw + 4, h: 12, act: o.act, mv: mv && { ...mv, a, b, def: def / view.s * mv.sg, P, Q } });
   }
   ctx.restore();
 }
-const dimLook = st => ({ color: DIM_COL[st] || '#5b6b85', font: st === 'fix' ? '700 11.5px Inter, system-ui' : undefined });
+const dimLook = st => ({ color: DIM_COL[st] || '#5b6b85', font: st === 'fix' || st === 'bad' ? '700 11.5px Inter, system-ui' : undefined });
 // Lichte Maße: Raumkanten liegen auf den Wandoberflächen → Kantenlänge = lichtes Maß
 // Raumkanten von Ecke zu Ecke (Zwischenpunkte auf gerader Wand zählen nicht); i = Index des Startpunkts in P
 function roomEdges(P) {
@@ -1941,7 +2173,7 @@ function drawOuterDims(f, quads) {
     for (const [w, q] of quads) {
       const onSide = q.some((p, i) => { const r = q[(i + 1) % 4]; return Math.abs(p[cross] - sd.at) < tol && Math.abs(r[cross] - sd.at) < tol && Math.abs(p[sd.ax] - r[sd.ax]) > 0.05; });
       if (!onSide) continue;
-      const { A, u } = wallFrame(f, w);
+      const { A, u } = wallFrame(f, w); if (Math.abs(u[sd.ax]) < 0.9) continue;   // Stirnseite der Querwand: deren Fenster gehören nicht in diese Kette
       for (const o of f.openings) if (o.wallId === w.id) for (const k of [-1, 1]) { const t = o.offset + k * o.width / 2; cuts.push({ v: A[sd.ax] + u[sd.ax] * t, id: o.id + (k < 0 ? 'a' : 'b') }); }
     }
     const stops = [sd.a], ids = ['start'], si = sides.indexOf(sd), hid = f.dimHide || {};
@@ -1951,7 +2183,7 @@ function drawOuterDims(f, quads) {
     const base = 22, step = 22;
     let lvl = 1;
     if (stops.length > 2 && !hid['c' + si]) {
-      for (let i = 0; i < stops.length - 1; i++) dimLine(sd.pt(stops[i]), sd.pt(stops[i + 1]), sd.off * base, fmt(stops[i + 1] - stops[i]), { extFrom: 4, act: { type: 'chain' }, mv: { store: f, key: 'c' + si, hide: `c${si}:${ids[i]}>${ids[i + 1]}`, sg: sd.off } });
+      for (let i = 0; i < stops.length - 1; i++) dimLine(sd.pt(stops[i]), sd.pt(stops[i + 1]), sd.off * base, fmt(stops[i + 1] - stops[i]), { extFrom: 4, ...(chainIsFix(f, ids, stops, i, hid, si) ? dimLook('fix') : {}), act: { type: 'chain', ids: [ids[i], ids[i + 1]], t: [stops[i], stops[i + 1]] }, mv: { store: f, key: 'c' + si, hide: `c${si}:${ids[i]}>${ids[i + 1]}`, sg: sd.off } });
       lvl = 2;
     }
     dimLine(sd.pt(sd.a), sd.pt(sd.b), sd.off * (base + step * (lvl - 1)), fmt(sd.b - sd.a), { extFrom: 4, font: '600 12px Inter, system-ui', color: DIM_COL[defOf(f)[sd.ax === 'x' ? 'h' : 'v'] ? 'fix' : 'free'], act: { type: 'outer', side: sides.indexOf(sd) }, mv: { store: f, key: 'o' + sides.indexOf(sd), sg: sd.off } });
@@ -1987,13 +2219,15 @@ function drawWallThickness(f, w) {
   ctx.fillStyle = C.wallEdge; ctx.fillText(txt, 0, 0.5); ctx.restore();
   dimHits.push({ cx: q.x, cy: q.y, ang, w: ctx.measureText(txt).width + 8, h: Math.max(px, 12), act: { type: 'thick', wallId: w.id } });
 }
-function dimHitAt(x, y) {
+function dimHitAt(x, y) {   // liegen mehrere Zahlen dicht beieinander, zählt die nächste
+  let best = null, bd = 1e9;
   for (let i = dimHits.length - 1; i >= 0; i--) {
     const d = dimHits[i], c = Math.cos(-d.ang), s = Math.sin(-d.ang), dx = x - d.cx, dy = y - d.cy;
     const lx = dx * c - dy * s, ly = dx * s + dy * c, pad = lastPtrType === 'touch' ? 8 : 3;
-    if (Math.abs(lx) <= d.w / 2 + pad && Math.abs(ly) <= d.h / 2 + pad) return d;
+    if (Math.abs(lx) > d.w / 2 + pad || Math.abs(ly) > d.h / 2 + pad) continue;
+    const q = 100 * Math.hypot(Math.max(0, Math.abs(lx) - d.w / 2), Math.max(0, Math.abs(ly) - d.h / 2)) + Math.hypot(lx, ly); if (q < bd - 1e-9) { bd = q; best = d; }
   }
-  return null;
+  return best;
 }
 // Maßlinie selbst (nicht nur die Zahl): zum Verschieben, nur wo nichts anderes liegt
 function dimLineHitAt(x, y) {
@@ -2048,6 +2282,7 @@ function moveHouse(dv, keepDim) {
   }
 }
 async function editUserDim(d) {
+  if (!d.op) linkOpDim(F(), d); if (d.op) { await openGapDlg(F(), d.op.a, d.op.b); return; }
   const f = F(), g = dimGeom(d), S = sketch(f), { u, A, B } = userDimEnds(f, d), two = A && B && S.line(A.w) !== S.line(B.w), ch = [];
   const ax = Math.abs(u.x) > 0.99 ? 'h' : Math.abs(u.y) > 0.99 ? 'v' : null, fx = two ? findFix(S, A, B) : null;
   if (two) {
@@ -2316,7 +2551,7 @@ function userDimEnds(f, d) {
   return { u, A, B };
 }
 const endsState = (S, A, B) => findFix(S, A, B) ? 'fix' : S.line(A.w) === S.line(B.w) || fixPath(S, S.line(A.w), S.line(B.w)) ? 'dep' : 'free';
-const DIM_COL = { fix: '#1d2330', dep: '#8d95a5', free: '#2f6fec' };
+const DIM_COL = { fix: '#1d2330', wide: '#1d2330', dep: '#8d95a5', free: '#2f6fec', bad: '#e12d39' };
 /* Zustand aller Maße und Wände fürs Zeichnen, nur neu berechnet, wenn sich etwas geändert hat */
 let dimInfoKey = '', dimInfoVal = null;
 function dimInfo(f) {
@@ -2431,12 +2666,14 @@ function hideDim(mv, key) {
 }
 async function tapDim(hit) {
   const { act, mv } = hit;
+  const R = act.type === 'chain' && chainRefs(F(), act);
+  if (R) { dimEditing = { ...mv, key: mv.hide, all: mv.key }; try { await openGapDlg(F(), ...R); } finally { dimEditing = null; } return; }
   if (act.type === 'chain') {
     const r = await modal({ title: 'Maß in der Maßkette', body: h('p', { class: 'muted', style: 'margin:0' }, 'Dieses Maß ergibt sich aus Fenstern und Türen. Zum Ändern das Fenster oder die Tür antippen.'),
       actions: [{ label: 'Abbrechen', value: null }, { label: 'Ganze Kette löschen', value: 'all', danger: true }, { label: 'Dieses Maß löschen', value: 'one', danger: true }] });
     if (r) hideDim(mv, r === 'all' ? mv.key : mv.hide); return;
   }
-  dimEditing = mv || null; try { await editDim(act); } finally { dimEditing = null; }
+  dimEditing = mv && !mv.keep ? mv : null; try { await editDim(act); } finally { dimEditing = null; }
 }
 async function lenDialog(title, label, value, choices, unit = 'm', note, lock) {   // lock: { fixed } = Maß kann fest sein
   const inp = h('input', { value: String(value).replace('.', ','), inputmode: 'decimal', style: 'width:100%;font-size:18px' });
@@ -2446,8 +2683,9 @@ async function lenDialog(title, label, value, choices, unit = 'm', note, lock) {
       return h('label', { style: 'display:flex;gap:8px;align-items:center;font-size:14px;color:var(--text);padding:4px 0' }, rb, c.label); })) : null;
   const ok = await modal({ title, body: h('div', {}, h('div', { class: 'field' }, h('label', {}, label + ` (${unit})`), inp), chs,
     h('p', { class: 'muted', style: 'font-size:12px;margin:6px 0 0' }, note || (lock ? (lock.fixed ? '🔒 Dieses Maß ist fest. Nichts anderes kann es verändern, bis du es löst.' : 'Mit „Übernehmen“ wird dieses Maß fest. Danach kann nichts anderes es verändern, bis du es löst.') : 'Alles rückt parallel. Rückgängig mit ↶.'))),
-    actions: [...(dimEditing ? [{ label: 'Maß löschen', value: 'del', danger: true }] : []), ...(lock && lock.fixed ? [{ label: '🔓 Lösen', value: 'unlock' }] : []), { label: 'Abbrechen', value: false }, { label: 'Übernehmen', value: true, primary: true }] });
+    actions: [...(dimEditing && dimEditing.all ? [{ label: 'Ganze Kette löschen', value: 'delall', danger: true }] : []), ...(dimEditing ? [{ label: 'Maß löschen', value: 'del', danger: true }] : []), ...(lock && lock.fixed ? [{ label: '🔓 Lösen', value: 'unlock' }] : []), { label: 'Abbrechen', value: false }, { label: 'Übernehmen', value: true, primary: true }] });
   if (ok === 'unlock') return { unlock: true };
+  if (ok === 'delall') { hideDim(dimEditing, dimEditing.all); return null; }
   if (ok === 'del') { if (lock && lock.drop) lock.drop(); hideDim(dimEditing, dimEditing.key); return null; }
   if (!ok) return null;
   const v = parseLen(inp.value); if (v == null || v < 0 || (v === 0 && !(lock && lock.zero))) { toast('Bitte eine Zahl eingeben.'); return null; }
@@ -2456,6 +2694,8 @@ async function lenDialog(title, label, value, choices, unit = 'm', note, lock) {
 async function editDim(act) {
   const f = F();
   if (act.type === 'chim') { await editChimDim(f, act); return; }
+  if (act.type === 'opgap') { await openGapDlg(f, act.r, { o: act.id, k: act.k }, act.id); return; }
+  if (act.type === 'opw') { const o = opById(f, act.id); if (o) await openWidthDlg(f, o); return; }
   if (act.type === 'shape') {
     const room = f.rooms.find(x => x.id === act.roomId), sh = room && shapeOf(room); if (!sh) return;
     const names = { circle: ['Durchmesser'], square: ['Seite A'], tri: ['Schenkel A', 'Schenkel B'], rect: ['Seite A', 'Seite B'] }[sh.type];
@@ -2542,6 +2782,7 @@ function snapMeasure(f, p, skip) {
       if (dist(c, nd) < 1.5 && onFace(a, c) && onFace(b, c) && visible(c)) pts.push(c);
     }
   }
+  for (const o of f.openings) { const X = openAxis(f, o); if (X) for (const k of [-1, 1]) for (const q of [-1, 1]) pts.push(X.B(X.c + k * o.width / 2, q * X.th)); }   // Fenster- und Türkanten
   // Knoten (Wandmitte) bewusst nicht: gemessen wird an Oberflächen und Ecken
   for (const q of pts) { const d = dist(q, p); if (d < bd) { bd = d; best = { x: q.x, y: q.y, corner: true }; } }
   if (best) return best;
@@ -2770,6 +3011,8 @@ function drawToolPreview(f, deg) {
       }
       hud = isTouch() ? '' : `Von: <b>${refName(draft.from)}</b> → Ziel anklicken`;
     }
+  } else if (tool === 'opref') {
+    hud = drawPickRef(f);
   } else if (tool === 'measure') {
     const s = snapMeasure(f, mouseW);
     if (draft && draft.setOrigin) { drawSnapMark(s); hud = isTouch() ? '' : 'Nullpunkt hier setzen'; }
@@ -2963,6 +3206,7 @@ cv.addEventListener('pointerdown', e => {
   if (e.button === 1 || (e.button === 0 && keys.space)) { ptr.mode = 'pan'; return; }
   if (e.button === 2) { ptr.mode = 'rpan'; return; }
   if (e.button === 0) {
+    if (OPEN_TOOLS.includes(tool)) { const n = dimHitAt(e.offsetX, e.offsetY); if (n && (n.act.type === 'opgap' || n.act.type === 'opw')) { ptr.mode = 'dimtap'; ptr.dim = n; ptr.onNum = true; return; } }
     if (tool === 'select') { const n = dimHitAt(e.offsetX, e.offsetY), dh = n || dimLineHitAt(e.offsetX, e.offsetY); if (dh) { ptr.mode = 'dimtap'; ptr.dim = dh; ptr.onNum = !!n; return; } }
     if (e.pointerType === 'touch' && tool !== 'select' && tool !== 'bgmove') { ptr.mode = 'tap'; return; }  // Ausführung beim Loslassen
     toolDown(p, e);
@@ -3042,6 +3286,7 @@ cv.addEventListener('wheel', e => {
 function toolDown(p, e) {
   const f = F();
   if (tool === 'bgscale' || tool === 'bgmove') { underlayDown(f, p); return; }
+  if (tool === 'opref') { pickRefDown(f, p); return; }
   if (tool === 'select') {
     const hh = hitTest(f, p);
     if (!hh || hh.kind === 'room' || hh.kind === 'link') {
@@ -3108,6 +3353,7 @@ function toolDown(p, e) {
   } else if (tool === 'door' || tool === 'window' || tool === 'passage') {
     const w = wallUnder(f, p); if (!w) { toast('Bitte direkt auf eine Wand tippen/klicken.'); return; }
     const o = addOpening(f, w, p, tool); selection = { kind: 'opening', id: o.id }; changed();
+    if (!tipOpen) { tipOpen = true; toast('Blaues Maß antippen und eingeben, dann ist die Lage fest. Von wo gemessen wird, stellst du in den Details unter „Lage“ ein.', 5500); }
   } else if (tool === 'stair') {
     const [it, m] = toolItem(f, p); f.items.push(it); autoHold(f, it); autoRail(f, it);
     selection = { kind: 'item', id: it.id }; setTool('select'); changed(); toast(placedText(it, m), 4500);
@@ -3138,8 +3384,8 @@ function toolDown(p, e) {
     if (dist(a0, s) < 0.005) return;
     const d = { id: uid(), a: { x: r3(a0.x), y: r3(a0.y) }, b: { x: r3(s.x), y: r3(s.y) }, label: '', notes: '', props: [] };
     if (mode) { d.mode = mode; d.origin = true; }
-    f.dims.push(d); draft = null; selection = { kind: 'dim', id: d.id }; changed(); renderToolOpts();
-    toast(`📏 Gemessen: <b>${fmt(dimGeom(d).L)} m</b> – bleibt als Bemaßung im Plan`);
+    linkOpDim(f, d); f.dims.push(d); draft = null; selection = { kind: 'dim', id: d.id }; changed(); renderToolOpts();
+    toast(`📏 Gemessen: <b>${fmt(dimGeom(d).L)} m</b>${d.op ? '. Zum Festlegen rechts „Maß ändern“ oder das Maß doppelt antippen.' : ' – bleibt als Bemaßung im Plan'}`, d.op ? 4500 : undefined);
   }
 }
 function placeWallTo(s) {
@@ -3208,9 +3454,10 @@ function applyDrag(p) {
   } else if (hh.kind === 'dim') {
     const d = findEl('dim', hh.id, f); d.off = r3(dimOffsetAt(d, p) - ptr.orig.grab);   // Maßlinie parallel verschieben
   } else if (hh.kind === 'dimEnd') {
-    const d = findEl('dim', hh.id, f), s = snapMeasure(f, p); d[hh.end] = { x: r3(s.x), y: r3(s.y) }; ptr.snap = s;
+    const d = findEl('dim', hh.id, f), s = snapMeasure(f, p); d[hh.end] = { x: r3(s.x), y: r3(s.y) }; delete d.op; ptr.snap = s;
   } else if (hh.kind === 'opening') {
-    placeOpening(f, findEl('opening', hh.id, f), { x: p.x - ptr.grab.x, y: p.y - ptr.grab.y });
+    const o = findEl('opening', hh.id, f);
+    if (openFixed(o)) { if (!ptr.told) { ptr.told = true; toast(OPEN_FIXED, 4000); } } else placeOpening(f, o, { x: p.x - ptr.grab.x, y: p.y - ptr.grab.y });
   } else if (hh.kind === 'roomVertex') {
     const r = findEl('room', hh.id, f), s = snapMeasure(f, p, r.points[hh.index]), O = ptr.orig.pts, i = hh.index, n = O.length;
     const pts = O.map(q => ({ ...q })); pts[i] = { x: r3(s.x), y: r3(s.y) }; ptr.snap = s;
@@ -3245,6 +3492,7 @@ function finishDrag(m) {
     }
     cleanupNodes(f);
   }
+  if (m.hit.kind === 'dimEnd') { const d = findEl('dim', m.hit.id, f); if (d) linkOpDim(f, d); }
   if (m.hit.kind === 'item' || m.hit.kind === 'itemCorner') { const it = findEl('item', m.hit.id, f); if (it && m.moved !== false) { if (m.hit.kind === 'itemCorner') it.place = placeFromGaps(f, it); autoHold(f, it); } }
   changed();
 }
@@ -3361,6 +3609,10 @@ function renderToolOpts() {
     hint(draft && draft.a ? '2. Punkt: Ende der bekannten Strecke antippen' : '📏 1. Punkt: Anfang einer bekannten Strecke auf der Vorlage antippen (z. B. Außenwand)');
     el.append(btn('Abbrechen', () => setTool('select'))); return;
   }
+  if (tool === 'opref') {
+    const o = opById(F(), pickOp); hint(`Von wo aus soll „${o ? elName(F(), 'opening', o) : ''}“ gemessen werden? Wand, Ecke oder Fensterkante ${isTouch() ? 'antippen' : 'anklicken'}`);
+    el.append(btn('Abbrechen', () => setTool('select'))); return;
+  }
   if (tool === 'bgmove') {
     hint('✋ Vorlage ziehen, bis sie passt');
     el.append(btn(svg('check') + 'Fertig', () => setTool('select'), 'chip active')); return;
@@ -3462,6 +3714,7 @@ function renderToolOpts() {
 function status(msg) {
   if (elev.on) { $('#status').innerHTML = '<b>Wandansicht:</b> oben auswählen und auf die Wand klicken · blaue Maße anklicken und eintippen · Pfeiltasten = 1 cm · Esc = zurück'; return; }
   if (tool === 'bgscale') { $('#status').innerHTML = '<b>Maßstab:</b> Zwei Punkte einer Strecke anklicken, deren echte Länge du kennst – dann die Länge eingeben · Esc = abbrechen'; return; }
+  if (tool === 'opref') { $('#status').innerHTML = '<b>Bezug wählen:</b> blaue Striche = Ecken und Kanten auf dieser Wand, jede andere querliegende Wand geht auch · Esc = abbrechen'; return; }
   if (tool === 'bgmove') { $('#status').innerHTML = '<b>Vorlage verschieben:</b> ziehen, bis sie zu den Wänden passt · Esc = fertig'; return; }
   const t = TOOLS.find(t => t.id === tool);
   $('#status').innerHTML = msg || (t ? `<b>${t.label}:</b> ${t.hint}` : '');
@@ -3955,17 +4208,14 @@ function renderPanel() {
   } else if (kind === 'opening') {
     p.append(selectRow('Art', [['door', 'Tür'], ['window', 'Fenster'], ['passage', 'Durchgang']], () => el.type, v => el.type = v));
     p.append(textRow('Bezeichnung', () => el.name, v => el.name = v, { placeholder: el.type === 'window' ? 'z. B. Fenster Küche' : 'z. B. Haustür', focus: 'name' }));
-    p.append(numRow('Breite', () => el.width, v => el.width = v, { min: 0.2 }));
+    p.append(numRow('Breite', () => el.width, v => { setOpenWidth(f, el, r3(v)); }, { min: 0.2 }));
     p.append(numRow('Höhe', () => el.height, v => el.height = v, { min: 0.2 }));
     p.append(numRow('Brüstung', () => el.sill, v => el.sill = v, { min: 0 }));
-    p.append(numRow('Abstand Wandanfang', () => { const w = wallById(f, el.wallId); return el.offset - el.width / 2 - wallRun(f, w).from; }, v => {
-      const w = wallById(f, el.wallId), { A, u } = wallFrame(f, w), k = wallRun(f, w).from + v + el.width / 2, g = project.settings.snapGrid; project.settings.snapGrid = false;
-      placeOpening(f, el, { x: A.x + u.x * k, y: A.y + u.y * k }); project.settings.snapGrid = g;
-    }, { min: 0 }));
     if (el.type === 'door') {
       p.append(checkRow('Anschlag wechseln', () => el.flip, v => el.flip = v));
       p.append(checkRow('Andere Seite öffnen', () => el.side, v => el.side = v));
     }
+    openPosPanel(p, f, el);
   } else if (kind === 'room') {
     const A = roomArea(f, el), cutA = chimCutArea(f, el.points);
     p.append(textRow('Name', () => el.name, v => { el.name = v; setSheetTitle('⬚ ' + v); }, { list: 'roomNames', focus: 'name' }));
@@ -4251,6 +4501,7 @@ function remapFloorIds(nf) {
   for (const r of nf.rooms) if (r.auto) r.auto.nodes = r.auto.nodes.map(x => map.get(x));
   nf.fix = (nf.fix || []).map(x => ({ ...x, id: uid(), a: map.get(x.a), b: map.get(x.b) })).filter(x => x.a && x.b);
   for (const it of nf.items) { it.photos = []; if (isChim(it)) delete it.hold; else for (const ax in it.hold || {}) it.hold[ax].w = map.get(it.hold[ax].w); }
+  for (const r of [...nf.openings.filter(o => o.hold).map(o => o.hold.r), ...nf.dims.filter(d => d.op).flatMap(d => [d.op.a, d.op.b])]) for (const k of ['w', 'o', 'n']) if (r[k]) r[k] = map.get(r[k]);
   for (const r of nf.rooms) r.photos = [];
 }
 function addFloor(mode) {
@@ -5154,12 +5405,16 @@ function elevRefs(g, q, ops) {
 }
 const elevAxis = g => Math.abs(g.u.x) > 0.999 ? 'h' : Math.abs(g.u.y) > 0.999 ? 'v' : null;
 function elevHold(g, it) { const ax = elevAxis(g), H = ax && holdOf(it, ax); return H && !H.h.auto ? H.h : null; }
+// Öffnung in der Wandansicht: geltendes Maß, umgerechnet auf X (k = linke/rechte Kante aus Sicht des Betrachters)
+function elevOpenMeas(g, o) { const M = openMeas(g.f, o); if (!M) return null; const p = g.P(0), q = g.P(1), sg = Math.sign((q.x - p.x) * M.X.u.x + (q.y - p.y) * M.X.u.y) || 1; return { ...M, sg, ref: g.at(M.X.B(M.t)), pos: g.at(M.X.B(M.m)), is: (ref, k) => M.k * sg === k && Math.abs(g.at(M.X.B(M.t)) - ref) < 0.003 }; }
 function elevSelDims(c, g, q, ops, px, pz) {
+  const O = q.kind === 'opening' && elevOpenMeas(g, q.o), oc = (ref, k) => O && O.fixed ? O.is(ref, k) ? (O.bad ? DIM_COL.bad : '#111827') : DIM_COL.dep : null;
   const free = '#2f6fec', fix = '#111827', R = elevRefs(g, q, ops), zc = q.mount ? (q.z0 + q.z1) / 2 : q.kind === 'opening' ? Math.min(q.z0 + (q.z1 - q.z0) * 0.5, g.H - 0.1) : (q.z0 + q.z1) / 2, y = pz(zc);
   const H = q.kind === 'item' && elevHold(g, q.o), left = H && Math.sign((g.k > 0 ? 1 : -1) * (elevAxis(g) === 'h' ? g.u.x : g.u.y)) !== H.dir;
   const D = (X0, X1, yy, k, ref, col) => { if (Math.abs(X1 - X0) > 0.002) elevDim(c, px(X0), yy, px(X1), yy, fmt(Math.abs(X1 - X0)), col, { k, ref, id: q.id, kind: q.kind }); };
-  D(R.left, R.a, y, 'left', R.left, H && left && R.left === 0 ? fix : free); D(R.b, R.right, y, 'right', R.right, H && !left && R.right === g.L ? fix : free);
-  if (R.left > 0) D(0, R.a, y - 30, 'left', 0, H && left ? fix : free); if (R.right < g.L) D(R.b, g.L, y - 30, 'right', g.L, H && !left ? fix : free);
+  D(R.left, R.a, y, 'left', R.left, oc(R.left, -1) || (H && left && R.left === 0 ? fix : free)); D(R.b, R.right, y, 'right', R.right, oc(R.right, 1) || (H && !left && R.right === g.L ? fix : free));
+  if (R.left > 0) D(0, R.a, y - 30, 'left', 0, oc(0, -1) || (H && left ? fix : free)); if (R.right < g.L) D(R.b, g.L, y - 30, 'right', g.L, oc(g.L, 1) || (H && !left ? fix : free));
+  if (O && q.o.hold && O.ref > -0.01 && O.ref < g.L + 0.01 && ![[R.left, -1], [0, -1], [R.right, 1], [g.L, 1]].some(([x, k]) => O.is(x, k))) D(O.ref, O.pos, y - 60, 'hold', O.ref, O.fixed ? (O.bad ? DIM_COL.bad : fix) : free);
   const V = (z0, z1, x, k) => { if (Math.abs(z1 - z0) > 0.002) elevDim(c, x, pz(z0), x, pz(z1), fmt(z1 - z0), free, { k, id: q.id, kind: q.kind }); };
   if (q.mount) V(0, zc, px(q.c), 'zc');
   else if (q.kind === 'item') { if (q.z0 > 0.002) V(0, q.z0, px(q.c), 'z'); }
@@ -5200,6 +5455,11 @@ function elevMoveOpening(g, o, X) {   // true = genau dort; sonst verhindert ein
 }
 async function elevEdit(act) {
   const g = elevGeom(); if (!g || !act.k) return; const ops = elevOpenings(g), q = [...elevItems(g), ...ops].find(e => e.kind === act.kind && e.id === act.id); if (!q) return; const o = q.o;
+  if (q.kind === 'opening' && (act.k === 'hold' || act.k === 'left' || act.k === 'right')) {   // Abstand zu Ecke oder Nachbaröffnung: eingeben = fest
+    const M = elevOpenMeas(g, o); if (act.k === 'hold') { if (M) await openGapDlg(g.f, M.r, { o: o.id, k: M.k }, o.id); return; }
+    const t = M && dot2(g.P(act.ref), M.X.u), sd = M && Math.sign((g.n.x * M.X.n.x + g.n.y * M.X.n.y) * g.k), r = M && openRefs(g.f, o, true).filter(e => Math.abs(e.t - t) < 0.004).sort((a, b) => (b.sd === sd) - (a.sd === sd))[0];
+    if (r) { await openGapDlg(g.f, r.r, { o: o.id, k: (act.k === 'left' ? -1 : 1) * M.sg }, o.id); return; }
+  }
   const R = elevRefs(g, q, ops), half = q.mount ? 0 : (q.b - q.a) / 2, cur = { left: R.a - act.ref, right: act.ref - R.b, zc: (q.z0 + q.z1) / 2, z: q.z0, h: q.z1 - q.z0, w: q.b - q.a }[act.k], corner = act.k === 'left' ? act.ref === 0 : act.k === 'right' ? act.ref === g.L : false;
   const name = { left: 'Abstand links', right: 'Abstand rechts', zc: 'Höhe über Boden (Mitte)', z: act.kind === 'opening' ? 'Brüstungshöhe' : 'Höhe über Boden', h: 'Höhe', w: 'Breite' }[act.k], H = q.kind === 'item' && corner && elevHold(g, o), ax = elevAxis(g), D = ax === 'h' ? 'x' : 'y';
   const ref = () => { const dir = Math.sign(g.P(act.ref)[D] - o[D]) || 1; return chimGaps(g.f, o).find(e => e.ax === ax && e.dir === dir && Math.abs(e.w ? e.gap + (q.b - q.a) / 2 - Math.abs(g.P(act.ref)[D] - o[D]) : 9) < 0.03); }, can = q.kind === 'item' && corner && ax && ref();
@@ -5211,12 +5471,12 @@ async function elevEdit(act) {
     else { elevMoveItem(g, o, X); if (ax) { if (o.hold) delete o.hold[ax]; if (corner) { const n = ref(); if (n) (o.hold = o.hold || {})[ax] = { w: n.w.id, s: n.s, dir: n.dir, v: r3(n.gap) }; } } }
   } else if (act.k === 'zc' || act.k === 'z') { const z = act.k === 'zc' ? v - (q.z1 - q.z0) / 2 : v; if (z < -0.001 || z + (q.z1 - q.z0) > g.H + 0.001) { toast('Das passt nicht in die Wandhöhe.'); return; } if (q.kind === 'opening') o.sill = r3(Math.max(0, z)); else o.z = r3(Math.max(0, z)); }
   else if (act.k === 'h') { if (q.z0 + v > g.H + 0.001 || v < 0.1) { toast('Das passt nicht in die Wandhöhe.'); return; } o.height = r3(v); }
-  else if (act.k === 'w') { if (v < 0.2 || v > g.L) { toast('Das passt nicht auf diese Wand.'); return; } o.width = r3(v); if (!elevMoveOpening(g, o, clamp(q.c, v / 2, g.L - v / 2))) toast('Etwas verschoben, weil dahinter eine Wand anstößt.', 4000); }
+  else if (act.k === 'w') { if (v < 0.2 || v > g.L) { toast('Das passt nicht auf diese Wand.'); return; } if (openFixed(o)) { if (setOpenWidth(g.f, o, r3(v))) changed(); return; } o.width = r3(v); if (!elevMoveOpening(g, o, clamp(q.c, v / 2, g.L - v / 2))) toast('Etwas verschoben, weil dahinter eine Wand anstößt.', 4000); }
   changed();
 }
 function elevNudge(dx, dz) {   // Pfeiltasten: ausgewähltes Element verschieben
   const g = elevGeom(), q = g && elevSel(g, [...elevItems(g), ...elevOpenings(g)]); if (!q) return false; const half = (q.b - q.a) / 2, X = clamp(q.c + dx, half, g.L - half), hh = q.z1 - q.z0;
-  if (q.kind === 'opening') { if (dx) elevMoveOpening(g, q.o, X); if (dz && q.o.type === 'window') q.o.sill = r3(clamp(q.z0 + dz, 0, g.H - hh)); }
+  if (q.kind === 'opening') { if (dx) { if (openFixed(q.o)) { toast(OPEN_FIXED); return true; } elevMoveOpening(g, q.o, X); } if (dz && q.o.type === 'window') q.o.sill = r3(clamp(q.z0 + dz, 0, g.H - hh)); }
   else { if (dx) { if (elevHold(g, q.o)) { toast('Der Abstand ist fest. Maß antippen zum Ändern oder Lösen.'); return true; } elevMoveItem(g, q.o, X); autoHold(g.f, q.o); } if (dz) q.o.z = r3(clamp(q.z0 + dz, 0, Math.max(0, g.H - hh))); }
   changed(); return true;
 }
@@ -5241,7 +5501,7 @@ function initElevInput() {
     if (!d.q) { if (elev.zoom > 1) elev.px = d.px + e.offsetX - d.x; elev.zoom > 1 && (elev.py = d.py + e.offsetY - d.y); requestDraw(); return; }
     const g = elevGeom(); if (!g) return; const items = elevItems(g), ops = elevOpenings(g), q = [...items, ...ops].find(o => o.kind === d.q.kind && o.id === d.q.id); if (!q) return; const half = (q.b - q.a) / 2, hh = q.z1 - q.z0, m = elev.mouse;
     let [X, Z] = elevSnap(g, m.X - d.gx, m.Z - d.gz, q.o, ops, items, q.mount ? q.o.type : null); X = clamp(X, Math.min(half, g.L / 2), Math.max(g.L - half, g.L / 2));
-    if (q.kind === 'opening') { elevMoveOpening(g, q.o, X); if (q.o.type === 'window') q.o.sill = r3(clamp(Z - hh / 2, 0, Math.max(0, g.H - hh))); else elev.guides = elev.guides.filter(v => v.x != null); }
+    if (q.kind === 'opening') { if (!openFixed(q.o)) elevMoveOpening(g, q.o, X); else if (!d.told && Math.abs(X - q.c) > 0.05) { d.told = true; toast(OPEN_FIXED, 3500); } if (q.o.type === 'window') q.o.sill = r3(clamp(Z - hh / 2, 0, Math.max(0, g.H - hh))); else elev.guides = elev.guides.filter(v => v.x != null); }
     else { if (elevHold(g, q.o)) { if (!d.told && Math.abs(X - q.c) > 0.05) { d.told = true; toast('Der Abstand ist fest. Maß antippen zum Ändern oder Lösen.', 3500); } } else elevMoveItem(g, q.o, X); if (q.mount || q.z0 > 0.05) q.o.z = r3(clamp(Z - hh / 2, 0, Math.max(0, g.H - hh))); else elev.guides = []; }
     dirty3d = true; requestDraw();
   });
