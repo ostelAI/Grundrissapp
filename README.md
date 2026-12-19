@@ -141,3 +141,5 @@ Die Raumfläche in m² bleibt unverändert (Loch wird nicht abgezogen).
 
 **Automatische Maße verschieben**: `dimLine(..., { mv: { store, key, sg } })`; der Abstand (m) liegt in `room.dimOff` bzw.
 `floor.dimOff` (`o0–3` Gesamtmaße, `c0–3` Maßketten, `h`/`v`/`k<i>` Raumkanten). Ohne Eintrag gilt der Standardabstand.
+**Automatische Maße löschen**: `tapDim` → `hideDim` setzt `dimHide[key]` am Raum bzw. Stockwerk (gleiche Schlüssel wie `dimOff`;
+einzelne Kettenabschnitte `c<Seite>:<Öffnungskante>><Öffnungskante>`). Zurückholen löscht `dimHide`.

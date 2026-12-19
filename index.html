@@ -403,8 +403,9 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.21';
+const APP_VERSION = '1.2.22';
 const CHANGELOG = [
+  { v: '1.2.22', items: ['Maße löschen: Zahl antippen → „Maß löschen“, bei Maßketten einzeln oder die ganze Kette. Zurückholen in der Seitenleiste unter „Bemaßung“'] },
   { v: '1.2.21', items: ['Alle Maße lassen sich verschieben: Raummaße, Außenmaße und Maßketten an der Zahl oder Maßlinie ziehen. Zurücksetzen in der Seitenleiste unter „Bemaßung“'] },
   { v: '1.2.20', items: ['Treppenloch: Über jeder Treppe ist die Decke offen, in 3D und im Rundgang', 'Im Plan des oberen Stockwerks ist die Treppe von unten blass eingezeichnet; pro Treppe abschaltbar'] },
   { v: '1.2.19', items: ['Neues Werkzeug „Treppe“: gerade, viertelgewendelt oder halbgewendelt, rechts oder links herum – mit Stufen und Lauflinie im Plan, in 3D und im Rundgang begehbar', 'Laufbreite, Stufenzahl und Maße einstellbar; Stufenhöhe und Auftritt werden angezeigt', 'Wände und Ecken sind jetzt fest und ändern sich nur über die Maße. Wer doch ziehen will: 🧲 → „Wände fest“ ausschalten', 'Eigene Maße wandern mit, wenn sich Wände ändern, und eine Wand kann nicht mehr durch eine andere geschoben werden'] },
@@ -1410,6 +1411,7 @@ function dimDots(pts, col, r = 2.6) {
 function dimLine(a, b, off, text, o = {}) {   // a, b in Welt-Koordinaten; off = Abstand in Bildschirm-Pixeln (Vorzeichen = Seite)
   const A = w2s(a), B = w2s(b), dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy); if (L < 4) return;
   const ux = dx / L, uy = dy / L, nx = -uy, ny = ux, mv = o.mv, def = off;
+  if (mv && mv.store.dimHide && (mv.store.dimHide[mv.key] || mv.store.dimHide[mv.hide])) return;   // vom Benutzer gelöscht
   // verschobene Maßlinie: Abstand in Metern am Raum/Stockwerk gemerkt (dimOff), sonst Standardabstand
   const moved = mv && mv.store.dimOff && mv.store.dimOff[mv.key];
   if (moved != null) { off = moved * mv.sg * view.s; if (o.ext === false && Math.abs(off) > 20) o = { ...o, ext: true }; }
@@ -1427,7 +1429,10 @@ function dimLine(a, b, off, text, o = {}) {   // a, b in Welt-Koordinaten; off =
   dimDots(o.ext !== false ? [A, B, P, Q] : [P, Q], col);   // kleine offene Kreise wie in der SolidWorks-Zeichnung
   let ang = Math.atan2(uy, ux); if (ang > Math.PI / 2 + 1e-3 || ang < -Math.PI / 2 - 1e-3) ang += Math.PI;
   ctx.font = o.font || '500 11.5px Inter, system-ui'; const tw = ctx.measureText(text).width;
-  if (tw + 6 > L && !o.force) { ctx.restore(); return; }
+  if (tw + 6 > L && !o.force) {   // Zahl passt nicht: die kurze Linie selbst bleibt antippbar
+    if (o.act) dimHits.push({ cx: (P.x + Q.x) / 2, cy: (P.y + Q.y) / 2, ang, w: L, h: 8, act: o.act, mv: mv && { ...mv, a, b, def: def / view.s * mv.sg, P, Q } });
+    ctx.restore(); return;
+  }
   const ts = Math.sign(off) || 1;   // Zahl auf der von der Kante abgewandten Seite der Maßlinie
   ctx.translate((P.x + Q.x) / 2 + nx * ts * 7.5, (P.y + Q.y) / 2 + ny * ts * 7.5); ctx.rotate(ang);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1481,16 +1486,16 @@ function drawOuterDims(f, quads) {
       const onSide = q.some((p, i) => { const r = q[(i + 1) % 4]; return Math.abs(p[cross] - sd.at) < tol && Math.abs(r[cross] - sd.at) < tol && Math.abs(p[sd.ax] - r[sd.ax]) > 0.05; });
       if (!onSide) continue;
       const { A, u } = wallFrame(f, w);
-      for (const o of f.openings) if (o.wallId === w.id) for (const k of [-1, 1]) { const t = o.offset + k * o.width / 2; cuts.push(A[sd.ax] + u[sd.ax] * t); }
+      for (const o of f.openings) if (o.wallId === w.id) for (const k of [-1, 1]) { const t = o.offset + k * o.width / 2; cuts.push({ v: A[sd.ax] + u[sd.ax] * t, id: o.id + (k < 0 ? 'a' : 'b') }); }
     }
-    const stops = [sd.a];
-    for (const v of cuts.filter(v => v > sd.a + 0.05 && v < sd.b - 0.05).sort((p, q) => p - q)) if (v - stops[stops.length - 1] > 0.05) stops.push(v);
-    stops.push(sd.b);   // Kette nur, wenn sie wirklich unterteilt ist (sonst stünde das Gesamtmaß doppelt da)
+    const stops = [sd.a], ids = ['start'], si = sides.indexOf(sd), hid = f.dimHide || {};
+    for (const { v, id } of cuts.filter(c => c.v > sd.a + 0.05 && c.v < sd.b - 0.05).sort((p, q) => p.v - q.v)) if (v - stops[stops.length - 1] > 0.05) { stops.push(v); ids.push(id); }
+    stops.push(sd.b); ids.push('ende');   // Kette nur, wenn sie wirklich unterteilt ist (sonst stünde das Gesamtmaß doppelt da)
     // Der Abstand zeigt nach außen: oben/links negativ bzw. positiv je nach Richtung der Maßlinie
     const base = 22, step = 22;
     let lvl = 1;
-    if (stops.length > 2) {
-      for (let i = 0; i < stops.length - 1; i++) dimLine(sd.pt(stops[i]), sd.pt(stops[i + 1]), sd.off * base, fmt(stops[i + 1] - stops[i]), { extFrom: 4, act: { type: 'chain' }, mv: { store: f, key: 'c' + sides.indexOf(sd), sg: sd.off } });
+    if (stops.length > 2 && !hid['c' + si]) {
+      for (let i = 0; i < stops.length - 1; i++) dimLine(sd.pt(stops[i]), sd.pt(stops[i + 1]), sd.off * base, fmt(stops[i + 1] - stops[i]), { extFrom: 4, act: { type: 'chain' }, mv: { store: f, key: 'c' + si, hide: `c${si}:${ids[i]}>${ids[i + 1]}`, sg: sd.off } });
       lvl = 2;
     }
     dimLine(sd.pt(sd.a), sd.pt(sd.b), sd.off * (base + step * (lvl - 1)), fmt(sd.b - sd.a), { extFrom: 4, font: '600 12px Inter, system-ui', color: '#4b5263', act: { type: 'outer', side: sides.indexOf(sd) }, mv: { store: f, key: 'o' + sides.indexOf(sd), sg: sd.off } });
@@ -1748,6 +1753,21 @@ function sideRoomName(f, p, dir, w) {   // Raum hinter der Wand in Richtung dir
   return r ? `„${r.name || 'Raum'}“` : 'außen';
 }
 const parseLen = v => { const x = parseFloat(String(v).replace(',', '.').replace(/[^\d.\-]/g, '')); return isFinite(x) ? x : null; };
+/* Automatisches Maß löschen (= ausblenden); zurückholen unter „Bemaßung“ */
+let dimEditing = null;   // Maß, dessen Dialog gerade offen ist (für „Maß löschen“)
+function hideDim(mv, key) {
+  (mv.store.dimHide = mv.store.dimHide || {})[key] = true; changed();
+  toast('Maß gelöscht. Zurückholen: ↶ oder in der Seitenleiste unter „Bemaßung“.', 3500);
+}
+async function tapDim(hit) {
+  const { act, mv } = hit;
+  if (act.type === 'chain') {
+    const r = await modal({ title: 'Maß in der Maßkette', body: h('p', { class: 'muted', style: 'margin:0' }, 'Dieses Maß ergibt sich aus Fenstern und Türen. Zum Ändern das Fenster oder die Tür antippen.'),
+      actions: [{ label: 'Abbrechen', value: null }, { label: 'Ganze Kette löschen', value: 'all', danger: true }, { label: 'Dieses Maß löschen', value: 'one', danger: true }] });
+    if (r) hideDim(mv, r === 'all' ? mv.key : mv.hide); return;
+  }
+  dimEditing = mv || null; try { await editDim(act); } finally { dimEditing = null; }
+}
 async function lenDialog(title, label, value, choices, unit = 'm', note) {
   const inp = h('input', { value: String(value).replace('.', ','), inputmode: 'decimal', style: 'width:100%;font-size:18px' });
   let pick = choices && choices.length ? 0 : -1;
@@ -1756,7 +1776,8 @@ async function lenDialog(title, label, value, choices, unit = 'm', note) {
       return h('label', { style: 'display:flex;gap:8px;align-items:center;font-size:14px;color:var(--text);padding:4px 0' }, rb, c.label); })) : null;
   const ok = await modal({ title, body: h('div', {}, h('div', { class: 'field' }, h('label', {}, label + ` (${unit})`), inp), chs,
     h('p', { class: 'muted', style: 'font-size:12px;margin:6px 0 0' }, note || 'Alles rückt parallel (nie nur eine Ecke). Bei einer Wand wird die ganze gerade Wandflucht verschoben; angrenzende Wände werden länger oder kürzer. Rückgängig mit ↶.')),
-    actions: [{ label: 'Abbrechen', value: false }, { label: 'Übernehmen', value: true, primary: true }] });
+    actions: [...(dimEditing ? [{ label: 'Maß löschen', value: 'del', danger: true }] : []), { label: 'Abbrechen', value: false }, { label: 'Übernehmen', value: true, primary: true }] });
+  if (ok === 'del') { hideDim(dimEditing, dimEditing.key); return null; }
   if (!ok) return null;
   const v = parseLen(inp.value); if (v == null || v <= 0) { toast('Bitte eine Zahl eingeben.'); return null; }
   return { v, choice: choices && choices[pick] };
@@ -1785,7 +1806,12 @@ async function editDim(act) {
     const nm = (p, dv, w) => { const n = sideRoomName(f, p, dv, w); return n === 'außen' ? 'Außenwand' : 'Wand zu ' + n; };
     if (wb) ch.push({ w: wb, s: 1, label: nm(b, u, wb) });
     if (wa && wa !== wb) ch.push({ w: wa, s: -1, label: nm(a, { x: -u.x, y: -u.y }, wa) });
-    if (!ch.length) { toast('Dieser Raum hängt nicht an Wänden – Maß lässt sich hier nicht ändern.'); return; }
+    if (!ch.length) {
+      const mv = dimEditing; if (!mv) return;
+      if (await modal({ title: 'Maß', body: h('p', { class: 'muted', style: 'margin:0' }, 'Dieser Raum hängt nicht an Wänden, deshalb lässt sich das Maß hier nicht ändern.'),
+        actions: [{ label: 'Abbrechen', value: null }, { label: 'Maß löschen', value: 'del', danger: true }] })) hideDim(mv, mv.key);
+      return;
+    }
     const r = await lenDialog(`Lichtes Maß · ${room.name || 'Raum'}`, 'Neues lichtes Maß', fmt(L), ch); if (!r) return;
     const dl = r.v - L; if (Math.abs(dl) < 0.0005) return;
     if (!guardedMove(f, () => moveWallLine(f, r.choice.w, { x: u.x * dl * r.choice.s, y: u.y * dl * r.choice.s }))) { toast(WALL_BLOCKED, 4500); return; }
@@ -2270,7 +2296,7 @@ cv.addEventListener('pointermove', e => {
     } else if (ptr.mode === 'drag' && ptr.moved) applyDrag(mouseW);
     else if (ptr.mode === 'bgdrag' && ptr.moved) { const u = F().underlay; if (u) { u.x = r3(ptr.orig.x + mouseW.x - ptr.start.x); u.y = r3(ptr.orig.y + mouseW.y - ptr.start.y); } }
   } else if (e.pointerType !== 'touch' && tool === 'select' && dimHitAt(e.offsetX, e.offsetY)) {
-    hover = null; cv.style.cursor = dimHitAt(e.offsetX, e.offsetY).act.type === 'chain' ? 'move' : 'text';
+    hover = null; cv.style.cursor = 'pointer';
   } else if (e.pointerType !== 'touch' && tool === 'select' && dimLineHitAt(e.offsetX, e.offsetY)) {
     hover = null; cv.style.cursor = 'move';
   } else if (e.pointerType !== 'touch' && (tool === 'select' || tool === 'link')) {
@@ -2294,7 +2320,7 @@ function pointerEnd(e) {
   else if (m.mode === 'bgdrag') { if (m.moved) commit(); }
   else if (m.mode === 'tap' && !m.moved) toolDown(m.start, e);
   else if (m.mode === 'dimdrag') { commit(); renderPanel(); }
-  else if (m.mode === 'dimtap' && !m.moved) { if (m.onNum) editDim(m.dim.act); else { const hh = hitTest(F(), m.start); selection = hh ? { kind: hh.kind, id: hh.id } : null; renderPanel(); dirty3d = true; } }
+  else if (m.mode === 'dimtap' && !m.moved) { if (m.onNum) tapDim(m.dim); else { const hh = hitTest(F(), m.start); selection = hh ? { kind: hh.kind, id: hh.id } : null; renderPanel(); dirty3d = true; } }
   else if (m.mode === 'clickpan' && !m.moved) { selection = m.hit ? { kind: m.hit.kind, id: m.hit.id } : null; renderPanel(); dirty3d = true; }
   // Doppeltippen erkennen (Touch)
   if (m.type === 'touch' && !m.moved) {
@@ -3398,7 +3424,8 @@ function renderOverview(p, f) {
   p.append(checkRow('Außenmaße (Maßketten)', () => project.settings.dimOuter, v => project.settings.dimOuter = v));
   p.append(checkRow('Wandstärken überall (cm)', () => project.settings.dimThick, v => project.settings.dimThick = v));
   p.append(checkRow('Wandlängen (Wandmitte)', () => project.settings.showDims, v => project.settings.showDims = v));
-  p.append(h('p', { class: 'muted', style: 'font-size:12px;margin:4px 0 0' }, 'Jedes Maß lässt sich an der Zahl ziehen. Eigene Maße: Werkzeug „Messen“ – fängt an Raumecken und Wandoberflächen.'));
+  p.append(h('p', { class: 'muted', style: 'font-size:12px;margin:4px 0 0' }, 'Maß an der Zahl ziehen = verschieben, antippen = ändern oder löschen. Eigene Maße: Werkzeug „Messen“ – fängt an Raumecken und Wandoberflächen.'));
+  if (f.dimHide || f.rooms.some(r => r.dimHide)) p.append(h('div', { class: 'btns' }, h('button', { onclick: () => { delete f.dimHide; f.rooms.forEach(r => delete r.dimHide); changed(); } }, 'Gelöschte Maße wieder anzeigen')));
   if (f.dimOff || f.rooms.some(r => r.dimOff)) p.append(h('div', { class: 'btns' }, h('button', { onclick: () => { delete f.dimOff; f.rooms.forEach(r => delete r.dimOff); changed(); } }, 'Verschobene Maße zurücksetzen')));
   p.append(checkRow('Etage darunter', () => project.settings.showGhost, v => project.settings.showGhost = v));
   p.append(h('p', { class: 'muted', style: 'font-size:12px;margin-top:16px' }, h('span', { class: 'sync-info' }, syncText()), ` · Version ${APP_VERSION}`));
