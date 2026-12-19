@@ -155,6 +155,18 @@ Werkzeug „Schornstein“ (K): einzügig, mit Lüftungsschacht oder zweizügig,
 - Abstände zur Wand antippen = fest (`hold`), er rückt dann mit der Wand mit. „Steht in“ wählt die Stockwerke.
 - 3D (`chimneyMesh`): durch alle Decken, oben `over` Meter über die letzte Decke. Grundfläche wird vom Raum abgezogen (`roomArea`).
 
+## Platz im Raum (alle Objekte)
+
+Vor dem Setzen und in den Eigenschaften wählbar: `place` = `corner` (nächste Raumecke), `wall` (nächste Wand, Rücken zur Wand) oder `free`.
+`placeItem` setzt und dreht das Objekt, `autoHold` merkt sich anliegende Wände in `hold` (`auto: true`), `syncChimneys` hält es beim
+Verschieben der Wand dort. Eingetippte Abstände sind feste `hold`-Einträge ohne `auto`. Voreinstellung je Objekt: `PLACE_DEF`.
+
+## Treppenarten
+
+Form (`stair`): gerade, U-/L-Form mit Podest (`uland`, `lland`), viertel-/halbgewendelt, Spindeltreppe (`spiral`).
+Bauart (`build`): `beton`, `massiv`, `stahl` (Stahlwangen), `holz` (Holzwangen), `holm` (Mittelholm), `krag` (nur an der Wand befestigt).
+Dazu Setzstufen (`riser`) und Geländer (`rail`; `railAuto` wählt die freie Seite). 3D: `stairMesh`. Alte Treppen ohne `build` sind `massiv`.
+
 ## Treppen
 
 Objekt `type: 'treppe'` mit `stair` (`straight` | `quarter` | `half`), `turn` (`r` | `l`), `sw` (Laufbreite) und `steps`

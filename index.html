@@ -158,7 +158,7 @@ body.full3d #wrap3d .floatbar{top:calc(10px + env(safe-area-inset-top))}
 .kv button{padding:4px 9px}
 textarea{width:100%;min-height:72px;resize:vertical}
 .total{display:flex;justify-content:space-between;font-weight:600;padding:8px;border-top:1px solid var(--line);margin-top:4px}
-.lib{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.lib{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .lib button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;font-size:11.5px;text-align:center;white-space:normal;background:var(--surface-2);border:1px solid var(--line)}
 .lib button .ic{font-size:24px}
 .lib button.active{background:var(--accent-weak);border-color:var(--accent)}
@@ -403,8 +403,10 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.24';
+const APP_VERSION = '1.2.25';
 const CHANGELOG = [
+  { v: '1.2.25', items: ['Alle Objekte (Treppe, Dusche, Schrank, WC …): Platz wählen: „Ecke“, „Wand“ oder „Frei“. In der Ecke und an der Wand sitzen sie fest, drehen sich passend und rücken mit der Wand mit',
+    'Treppenarten: Beton (Treppenhaus), massiv, Stahlwangen, Holzwangen, Mittelholm, freitragend nur an der Wand befestigt', 'Neue Treppenformen: U- und L-Form mit Podest, Spindeltreppe. Dazu Geländer und Setzstufen'] },
   { v: '1.2.24', items: ['Schornstein: einzügig, mit Lüftungsschacht oder zweizügig, Zug rund oder eckig, eigene Maße. Steht in allen Stockwerken an derselben Stelle, in 3D bis über das Dach, Fläche wird vom Raum abgezogen',
     'Eine Wand bleibt ein Stück, auch wenn andere Wände dagegenstoßen: auswählen und löschen gilt für die ganze Wand. Fällt eine Trennwand weg, werden die Räume zu einem', 'Achspunkte und Achsmaße (Wandmitte) sind weg; Wandlängen zählen von Wandfläche zu Wandfläche'] },
   { v: '1.2.23', items: ['Feste Maße wie in SolidWorks: Ein eingegebenes Maß ist fest, nichts anderes kann es verändern. Antippen → „Lösen“ gibt es wieder frei', 'Das Außenmaß bleibt stehen, wenn du innen etwas änderst: Es rücken nur Innenwände',
@@ -1125,34 +1127,47 @@ function addOpening(f, w, p, type) {
 }
 
 /* ---------- Objekte ---------- */
-function addItem(f, key, p) {
+function newItem(f, key, p) {
   const L = LIBMAP[key] || LIBMAP.box;
   const z = L.z === 'ceil' ? f.height - L.h : (L.z || 0);
   const it = { id: uid(), type: L.key, name: L.name, x: r3(p.x), y: r3(p.y), w: L.w, d: L.d, h: L.h, z: r3(z), rot: 0,
     color: L.color, notes: '', props: [] };
-  f.items.push(it); return it;
+  return it;
 }
+function addItem(f, key, p) { const it = newItem(f, key, p); f.items.push(it); return it; }
 
 /* ---------- Treppen ----------
-   Objekt mit type 'treppe'; stair = 'straight' | 'quarter' | 'half', turn = 'r' | 'l' (Drehrichtung beim Hochgehen),
+   Objekt mit type 'treppe'; stair = 'straight' | 'lland' | 'uland' | 'quarter' | 'half' | 'spiral', turn = 'r' | 'l' (Drehrichtung beim Hochgehen),
    sw = Laufbreite (nur gewendelt), steps = Anzahl Steigungen (leer = automatisch, höchstens ca. 18,5 cm).
+   build = Bauart ('massiv' | 'beton' | 'stahl' | 'holz' | 'holm' | 'krag'), riser = Setzstufen, rail = Geländer ('l' | 'r' | 'both').
+   lland/uland: gleiche Grundform wie quarter/half, der Wendelbereich ist aber ein ebenes Podest (stops liefert die Stufengrenzen).
    Lokal (vor der Drehung) beginnt die Treppe unten bei y = +d/2 und läuft nach oben (−y); die Lauflinie liegt in Laufmitte. */
-const STAIRS = [['straight', 'Gerade'], ['quarter', 'Viertelgewendelt'], ['half', 'Halbgewendelt']];
-const STAIR_SIZE = { straight: [1.0, 4.2], quarter: [2.2, 3.0], half: [2.0, 2.3] };
-let stairKind = 'straight', stairTurn = 'r';
+const STAIRS = [['straight', 'Gerade'], ['uland', 'U-Form mit Podest (Treppenhaus)'], ['lland', 'L-Form mit Podest'], ['quarter', 'Viertelgewendelt'], ['half', 'Halbgewendelt'], ['spiral', 'Spindeltreppe (rund)']];
+const STAIR_SIZE = { straight: [1.0, 4.2], uland: [2.1, 3.2], lland: [3.2, 3.2], quarter: [2.2, 3.0], half: [2.0, 2.3], spiral: [1.8, 1.8] };
+const BUILDS = [['beton', 'Beton (Treppenhaus)'], ['massiv', 'Massiv, unten geschlossen'], ['stahl', 'Stahlwangentreppe'], ['holz', 'Holzwangentreppe'], ['holm', 'Mittelholmtreppe (Stahl)'], ['krag', 'Freitragend, nur an der Wand befestigt']];
+const SPIRAL_BUILDS = [['stahl', 'Stahl mit Holzstufen'], ['holz', 'Holz'], ['beton', 'Beton']];
+const BUILD_COL = { beton: '#b9b6ae', massiv: '#9c8468', stahl: '#b98a5a', holz: '#b98a5a', holm: '#b98a5a', krag: '#a9794b' };
+const buildsFor = k => k === 'spiral' ? SPIRAL_BUILDS : BUILDS;
+const stairBuildOf = it => it.build || 'massiv';
+const hasRiser = it => it.riser != null ? it.riser : stairBuildOf(it) === 'holz' && stairType(it) !== 'spiral';
+let stairKind = 'straight', stairTurn = 'r', stairBuild = 'holz';
 const stairType = it => it.stair || 'straight';
 function stairSteps(it) { return it.steps ? clamp(Math.round(it.steps), 2, 60) : Math.max(2, Math.ceil(it.h / 0.185 - 1e-6)); }
 function stairPath(it) {
-  const k = stairType(it), hw = it.w / 2, hd = it.d / 2, m = k !== 'straight' && it.turn === 'l' ? -1 : 1, segs = [];
+  const k0 = stairType(it), k = k0 === 'uland' ? 'half' : k0 === 'lland' ? 'quarter' : k0, flat = k !== k0, hw = it.w / 2, hd = it.d / 2, m = k !== 'straight' && it.turn === 'l' ? -1 : 1, segs = [];
   const lim = k === 'quarter' ? Math.min(it.w, it.d) : k === 'half' ? Math.min(it.w / 2, it.d) : it.w;
-  const sw = k === 'straight' ? it.w : Math.min(it.sw || 0.95, lim), xi = -hw + sw, yi = -hd + sw, xr = hw - sw;
+  const R = Math.min(it.w, it.d) / 2, pole = 0.05, sw = k === 'spiral' ? R - pole : k === 'straight' ? it.w : Math.min(it.sw || 0.95, lim), xi = -hw + sw, yi = -hd + sw, xr = hw - sw;
   const P = (x, y) => ({ x: x * m, y });
   const line = (len, at, inv) => { if (len > 1e-6) segs.push({ len, at, inv }); };
   const arc = (cx, dir, ang) => segs.push({ len: sw * Math.PI / 4, arc: true,
     at: t => { const [x, y] = dir(t / (sw * Math.PI / 4) * Math.PI / 2), r = sw / Math.max(Math.abs(x), Math.abs(y)); return [P(cx, yi), P(cx + x * r, yi + y * r)]; },
     inv: (x, y) => { const dx = x - cx, dy = y - yi, a = ang(dx, dy); return dy <= 1e-9 && dy >= -sw - 1e-9 && Math.abs(dx) <= sw + 1e-9 && a >= -1e-9 && a <= Math.PI / 2 + 1e-9 ? a / (Math.PI / 2) * sw * Math.PI / 4 : null; } });
   const within = (v, a, b) => v >= a - 1e-9 && v <= b + 1e-9;
-  if (k === 'straight') line(it.d, t => [P(hw, hd - t), P(-hw, hd - t)], (x, y) => within(x, -hw, hw) && within(y, -hd, hd) ? hd - y : null);
+  if (k === 'spiral') {   // rund um die Spindel, knapp eine volle Drehung
+    const th = 330 * Math.PI / 180, len = th * R * 0.65, dir = t => { const a = Math.PI / 2 + t / len * th; return [Math.cos(a), Math.sin(a)]; };
+    segs.push({ len, arc: true, brk: Array.from({ length: 55 }, (_, i) => len * i / 55), at: t => { const [x, y] = dir(t); return [P(x * pole, y * pole), P(x * R, y * R)]; },
+      inv: (x, y) => { if (Math.hypot(x, y) > R) return null; const a = ((Math.atan2(y, x) - Math.PI / 2) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI); return a <= th ? a / th * len : null; } });
+  } else if (k === 'straight') line(it.d, t => [P(hw, hd - t), P(-hw, hd - t)], (x, y) => within(x, -hw, hw) && within(y, -hd, hd) ? hd - y : null);
   else {
     line(it.d - sw, t => [P(xi, hd - t), P(-hw, hd - t)], (x, y) => within(x, -hw, xi) && within(y, yi, hd) ? hd - y : null);
     arc(xi, a => [-Math.cos(a), -Math.sin(a)], (x, y) => Math.atan2(-y, -x));
@@ -1165,28 +1180,47 @@ function stairPath(it) {
   }
   let L = 0; for (const g of segs) { g.s = L; L += g.len; }
   const cut = t => { const g = segs.find(q => t <= q.s + q.len + 1e-9) || segs[segs.length - 1]; return g.at(clamp(t - g.s, 0, g.len)); };
-  const brk = [...new Set(segs.flatMap(g => g.arc ? [g.s, g.s + g.len / 2] : [g.s]))];
+  const brk = [...new Set(segs.flatMap(g => g.brk || (g.arc ? [g.s, g.s + g.len / 2] : [g.s])))];
+  // Stufengrenzen auf der Lauflinie; ein Podest ist eine einzige große Stufe
+  const n = stairSteps(it), l1 = flat ? (segs[0].arc ? 0 : segs[0].len) : 0, lastS = segs[segs.length - 1], l2 = flat && !lastS.arc ? lastS.len : 0;
+  let stops, going = L / n, land = -1;
+  if (flat && l1 + l2 > 0.01 && n > 2) {
+    land = clamp(Math.round((n - 1) * l1 / (l1 + l2)), l1 ? 1 : 0, l2 ? n - 2 : n - 1); going = (l1 + l2) / (n - 1); const r = n - 1 - land;
+    stops = [...Array.from({ length: land }, (_, i) => l1 * i / land), l1, ...Array.from({ length: r }, (_, i) => L - l2 + l2 * i / r), L];
+  } else stops = Array.from({ length: n + 1 }, (_, i) => L * i / n);
+  const rise = t => { let i = 0; while (i < n - 1 && t > stops[i + 1]) i++; return clamp((i + (t - stops[i]) / Math.max(1e-9, stops[i + 1] - stops[i])) / n, 0, 1); };   // Höhenanteil 0…1
   // Grundfläche zwischen zwei Stellen der Lauflinie
   const poly = (a, b) => {
     const c = [a, ...brk.filter(t => t > a + 1e-6 && t < b - 1e-6), b].map(cut), pts = [...c.map(q => q[0]), ...c.map(q => q[1]).reverse()];
     return pts.filter((q, i) => dist(q, pts[(i + 1) % pts.length]) > 1e-6);
   };
-  const progress = (x, y) => { for (const g of segs) { const t = g.inv(x * m, y); if (t != null) return clamp((g.s + t) / L, 0, 1); } return null; };
+  const progress = (x, y) => { for (const g of segs) { const t = g.inv(x * m, y); if (t != null) return rise(g.s + t); } return null; };
   const mid = t => { const [a, b] = cut(t), g = segs.find(q => t <= q.s + q.len + 1e-9) || segs[segs.length - 1];
     if (!g.arc) return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     const l = dist(a, b) || 1; return { x: a.x + (b.x - a.x) / l * sw / 2, y: a.y + (b.y - a.y) / l * sw / 2 }; };
-  return { L, sw, cut, mid, poly, progress };
+  return { L, sw, cut, mid, poly, progress, stops, rise, going, land, brk, right: m > 0 ? 0 : 1, turns: segs.filter(g => g.arc && !g.brk).map(g => g.s + g.len / 2), pole: k === 'spiral' ? pole : 0 };
 }
+const railSides = (it, st) => it.rail === 'both' ? [0, 1] : it.rail === 'r' ? [st.right] : it.rail === 'l' ? [1 - st.right] : [];
 function drawStair(it) {   // Zeichenfläche ist schon verschoben und gedreht
   const st = stairPath(it), n = stairSteps(it), s = view.s;
   const path = pts => { ctx.beginPath(); pts.forEach((q, i) => ctx[i ? 'lineTo' : 'moveTo'](q.x * s, q.y * s)); };
   path(st.poly(0, st.L)); ctx.closePath(); ctx.fillStyle = it.color + '66'; ctx.fill();
   ctx.strokeStyle = '#2b303b'; ctx.lineWidth = 1.2; ctx.stroke();
   ctx.lineWidth = 0.8; ctx.beginPath();
-  for (let i = 1; i < n; i++) { const [a, b] = st.cut(st.L * i / n); ctx.moveTo(a.x * s, a.y * s); ctx.lineTo(b.x * s, b.y * s); }
+  const bd = stairBuildOf(it), gap = bd === 'krag' ? 0.02 : 0;
+  for (let i = 1; i < n; i++) for (const o of gap ? [-gap, gap] : [0]) { const [a, b] = st.cut(st.stops[i] + o); ctx.moveTo(a.x * s, a.y * s); ctx.lineTo(b.x * s, b.y * s); }
   ctx.stroke();
+  const ts = [...new Set([...st.brk, ...st.stops])].sort((a, b) => a - b);
+  const edge = (side, inset) => ts.map(t => { const c = st.cut(t), p = c[side], q = c[1 - side], l = dist(p, q) || 1; return { x: p.x + (q.x - p.x) / l * inset, y: p.y + (q.y - p.y) / l * inset }; });
+  if ((bd === 'stahl' || bd === 'holz') && !st.pole) for (const sd of [0, 1]) {   // Wangen als Doppellinie
+    path(edge(sd, bd === 'holz' ? 0.05 : 0.025)); ctx.lineWidth = bd === 'stahl' ? 2 : 0.8; ctx.stroke();
+  }
+  if (bd === 'holm' && !st.pole) { ctx.setLineDash([6, 4]); ctx.lineWidth = 0.8; for (const k of [-0.08, 0.08]) { path(edge(0, st.sw / 2 + k)); ctx.stroke(); } ctx.setLineDash([]); }
+  if (st.pole) { ctx.beginPath(); ctx.arc(0, 0, Math.max(2.5, st.pole * s), 0, Math.PI * 2); ctx.fillStyle = '#2b303b'; ctx.fill(); }
+  for (const sd of railSides(it, st)) { path(edge(sd, 0.08)); ctx.strokeStyle = '#2b303b'; ctx.lineWidth = 2; ctx.setLineDash([1, 5]); ctx.lineCap = 'round'; ctx.stroke(); ctx.setLineDash([]); ctx.lineCap = 'butt'; }
+  ctx.strokeStyle = '#2b303b';
   // Lauflinie: Punkt unten, Pfeil oben
-  const N2 = 48, t0 = st.L / n / 2, t1 = st.L - t0 * 0.4, line = Array.from({ length: N2 + 1 }, (_, i) => st.mid(t0 + (t1 - t0) * i / N2));
+  const N2 = 48, t0 = st.stops[1] / 2, t1 = st.L - t0 * 0.4, line = Array.from({ length: N2 + 1 }, (_, i) => st.mid(t0 + (t1 - t0) * i / N2));
   ctx.lineWidth = 1.5; path(line); ctx.stroke();
   ctx.fillStyle = '#2b303b'; ctx.beginPath(); ctx.arc(line[0].x * s, line[0].y * s, 3, 0, Math.PI * 2); ctx.fill();
   const e = line[N2], q = line[N2 - 1], a = Math.atan2(e.y - q.y, e.x - q.x), r = 8;
@@ -1200,7 +1234,8 @@ function stairsInto(f) {
 // Lochfläche als konvexe Rechtecke im Plan (halbgewendelt: samt Treppenauge, viertelgewendelt: L-Form)
 function stairHole(it) {
   const hw = it.w / 2, hd = it.d / 2, rects = [];
-  if (stairType(it) === 'quarter') {
+  if (stairType(it) === 'spiral') { const R = Math.min(hw, hd) / Math.cos(Math.PI / 16); return [Array.from({ length: 16 }, (_, i) => { const a = (i + 0.5) * Math.PI / 8; return { x: it.x + R * Math.cos(a), y: it.y + R * Math.sin(a) }; })]; }
+  if (stairType(it) === 'quarter' || stairType(it) === 'lland') {
     const sw = stairPath(it).sw, m = it.turn === 'l' ? -1 : 1;
     rects.push([-hw, -hd, -hw + sw, hd], [-hw + sw, -hd, hw, -hd + sw]);
     if (m < 0) for (const r of rects) [r[0], r[2]] = [-r[2], -r[0]];
@@ -1240,22 +1275,104 @@ function roomShapes(pts, stairs) {
 }
 function newStair(f, p) {
   const L = LIBMAP.treppe, [w, d] = STAIR_SIZE[stairKind];
-  return { id: uid(), type: 'treppe', stair: stairKind, turn: stairTurn, sw: 0.95, name: 'Treppe', x: r3(p.x), y: r3(p.y), w, d, h: r3(f.height + f.slab), z: 0, rot: 0, color: L.color, notes: '', props: [] };
+  return { id: uid(), type: 'treppe', stair: stairKind, turn: stairTurn, build: stairBuild, rail: 'none', sw: /land/.test(stairKind) ? 1.0 : 0.95, name: 'Treppe', x: r3(p.x), y: r3(p.y), w, d, h: r3(f.height + f.slab), z: 0, rot: 0, color: BUILD_COL[stairBuild] || L.color, notes: '', props: [] };
 }
 // Treppe an die Wände des Raums schieben (nur bei geraden Drehungen)
-function snapStair(f, it, tol = 0.2) {
-  if (project.settings.snapObj === false || it.rot % 90) return;
-  const t = it.rot % 180 !== 0, hx = (t ? it.d : it.w) / 2, hy = (t ? it.w : it.d) / 2;
-  let bx = null, by = null;
-  for (const r of f.rooms) {
-    if (!pointInPoly(it, r.points)) continue;
-    r.points.forEach((a, i) => {
-      const b = r.points[(i + 1) % r.points.length];
-      if (Math.abs(a.x - b.x) < 5e-3 && Math.max(a.y, b.y) > it.y - hy && Math.min(a.y, b.y) < it.y + hy) for (const k of [-1, 1]) { const v = a.x - (it.x + k * hx); if (Math.abs(v) < tol && (bx == null || Math.abs(v) < Math.abs(bx))) bx = v; }
-      if (Math.abs(a.y - b.y) < 5e-3 && Math.max(a.x, b.x) > it.x - hx && Math.min(a.x, b.x) < it.x + hx) for (const k of [-1, 1]) { const v = a.y - (it.y + k * hy); if (Math.abs(v) < tol && (by == null || Math.abs(v) < Math.abs(by))) by = v; }
-    });
+/* ---------- Platz im Raum: Ecke, Wand oder frei (alle Objekte) ----------
+   it.place = 'corner' | 'wall' | 'free'.
+   it.hold = { h|v: { w, s, dir, v, auto } }: fester Abstand v zur Fläche s der Wand w. auto = liegt an (Abstand 0): rückt mit der
+   Wand mit, lässt sich aber durch Ziehen wieder lösen. Ohne auto = eingegebenes Maß, fest bis zum Lösen. */
+const PLACES = [['corner', '📐 Ecke', 'Sitzt fest in der Raumecke'], ['wall', '🧱 Wand', 'Steht fest an der Wand'], ['free', '✥ Frei', 'Steht frei im Raum']];
+const PLACE_DEF = { treppe: 'corner', schornstein: 'corner', dusche: 'corner', badewanne: 'corner', kueche: 'corner', kuehlschrank: 'corner', waschmaschine: 'corner', schrank: 'corner',
+  tisch: 'free', stuhl: 'free', sessel: 'free', insel: 'free', lampe: 'free', rauchmelder: 'free', pflanze: 'free', teppich: 'free', box: 'free' };
+const placeSel = {};
+let toolRot = 0;
+const toolKey = () => tool === 'stair' ? 'treppe' : tool === 'chimney' ? 'schornstein' : libKey;
+const placeMode = () => placeSel[toolKey()] || PLACE_DEF[toolKey()] || 'wall';
+const canHold = it => !!it;
+const tooBig = (f, it) => chimGaps(f, it).some(g => g.gap < -0.01);
+const bigEnough = it => Math.min(it.w, it.d) * view.s > 24;   // sonst verdecken die Eckpunkte das Objekt
+const kin = it => isChim(it) ? chimAll(it.cid) : [[project.floors.find(f => f.items.includes(it)) || F(), it]];
+const placeOf = (f, it) => it.place || (it.type === 'treppe' || isChim(it) ? placeFromGaps(f, it) : 'free');
+function placeFromGaps(f, it) { const g = chimGaps(f, it).filter(q => Math.abs(q.gap) < 0.004), n = new Set(g.map(q => q.ax)).size; return n === 2 ? 'corner' : n ? 'wall' : 'free'; }
+const backToWall = it => it.type !== 'treppe' && !isChim(it);   // Rückseite (lokal oben) gehört an die Wand
+function roomCorners(rooms) {   // Innenecken der Räume mit Richtung ins Rauminnere
+  const out = [];
+  for (const r of rooms) { if (r.points.length < 3) continue; const E = roomEdges(r.points); E.forEach((e, i) => {
+    const p = E[(i - 1 + E.length) % E.length], v = e.a, a = { x: p.a.x - v.x, y: p.a.y - v.y }, b = { x: e.b.x - v.x, y: e.b.y - v.y };
+    const hor = q => Math.abs(q.y) < 5e-3, ver = q => Math.abs(q.x) < 5e-3; if (!((hor(a) && ver(b)) || (ver(a) && hor(b)))) return;
+    const dx = Math.sign(hor(a) ? a.x : b.x), dy = Math.sign(ver(a) ? a.y : b.y);
+    if (pointInPoly({ x: v.x + dx * 0.01, y: v.y + dy * 0.01 }, r.points)) out.push({ x: v.x, y: v.y, dx, dy });
+  }); }
+  return out;
+}
+/* Objekt an die passende Ecke oder Wand des Raums setzen. p = Zeiger; mit o.drag ist p die gewünschte Mitte.
+   o.extra = zusätzliche Drehung, o.back = Rückseite zur Wand drehen. Liefert die Marke für den Plan oder null. */
+function placeItem(f, it, p, mode, o = {}) {
+  if (mode === 'free') return null;
+  const inside = f.rooms.filter(r => r.points.length > 2 && pointInPoly(p, r.points)).sort((a, b) => Math.abs(polyArea(a.points)) - Math.abs(polyArea(b.points)))[0];
+  const rooms = inside ? [inside] : f.rooms, reach = inside ? Infinity : 1, back = o.back ?? backToWall(it), extra = o.extra || 0, norm = a => ((a % 360) + 360) % 360, rot0 = it.rot, x0 = it.x, y0 = it.y;
+  let best = null;
+  const offer = (score, mark) => { if (!best || score < best.score - 1e-9) best = { score, x: it.x, y: it.y, rot: it.rot, mark }; };
+  if (mode === 'corner') for (const c of roomCorners(rooms)) {
+    const dc = dist(c, p); if (dc > reach + (o.drag ? Math.hypot(it.w, it.d) / 2 : 0)) continue;
+    // Rücken an die Wand, der der Zeiger näher ist; passt es so nicht hinein, um 90° gedreht
+    const rv = c.dy > 0 ? 0 : 180, rh = c.dx > 0 ? 270 : 90, near = Math.abs(p.y - c.y) <= Math.abs(p.x - c.x);
+    let rots = back ? (near ? [rv, rh] : [rh, rv]).map(a => norm(a + extra)) : [rot0 % 90 ? 0 : rot0, norm((rot0 % 90 ? 0 : rot0) + 90)];
+    if (o.drag && rots.includes(rot0)) rots = [rot0, ...rots.filter(a => a !== rot0)];
+    const put = a => { it.rot = a; const [hx, hy] = chimHalf(it); it.x = r3(c.x + c.dx * hx); it.y = r3(c.y + c.dy * hy); return !tooBig(f, it); };
+    if (!rots.some(put)) put(rots[0]);
+    offer(o.drag ? dist(it, p) : dc, { x: c.x, y: c.y, corner: true });
+  } else for (const r of rooms) for (const e of r.points.length > 2 ? roomEdges(r.points) : []) {
+    if (e.L < 0.05) continue;
+    const ux = e.dx / e.L, uy = e.dy / e.L; let nx = -uy, ny = ux; if (!pointInPoly({ x: e.mx + nx * 0.01, y: e.my + ny * 0.01 }, r.points)) { nx = -nx; ny = -ny; }
+    const axis = Math.abs(nx) < 5e-3 || Math.abs(ny) < 5e-3; if (!back && !axis) continue;
+    for (const turn of back ? [0] : [0, 90]) {   // Treppe und Schornstein: Drehung bleibt, nur wenn es nicht passt um 90°
+    let hn, ht;
+    if (back) { let a = norm(Math.atan2(-nx, ny) * 180 / Math.PI + extra); if (axis) a = norm(Math.round(a / 90) * 90); it.rot = r3(a); [hn, ht] = extra % 180 ? [it.w / 2, it.d / 2] : [it.d / 2, it.w / 2]; }
+    else { it.rot = norm((rot0 % 90 ? 0 : rot0) + turn); const [hx, hy] = chimHalf(it); [hn, ht] = Math.abs(nx) > 0.5 ? [hx, hy] : [hy, hx]; }
+    let t = (p.x - e.a.x) * ux + (p.y - e.a.y) * uy; const q = clamp(t, 0, e.L), fits = e.L >= 2 * ht - 1e-6;
+    t = gridRound(t); if (fits) { if (t < ht + 0.12) t = ht; else if (t > e.L - ht - 0.12) t = e.L - ht; } else t = e.L / 2;
+    it.x = r3(e.a.x + ux * t + nx * hn); it.y = r3(e.a.y + uy * t + ny * hn);
+    const d = Math.hypot(p.x - e.a.x - ux * q, p.y - e.a.y - uy * q); if (d > reach) continue;
+    offer((o.drag ? dist(it, p) : d) + (fits && !tooBig(f, it) ? 0 : 10) + (turn ? 1 : 0), { x: r3(e.a.x + ux * t), y: r3(e.a.y + uy * t), face: true });
+    }
   }
-  it.x = r3(it.x + (bx || 0)); it.y = r3(it.y + (by || 0));
+  if (!best) { it.x = x0; it.y = y0; it.rot = rot0; return null; }
+  it.x = best.x; it.y = best.y; it.rot = best.rot; return best.mark;
+}
+// Objekt mit dem aktuellen Werkzeug setzen (auch für die Vorschau)
+function toolItem(f, p) {
+  const at = snapWorld(f, p, { geo: false }), it = tool === 'stair' ? newStair(f, at) : tool === 'chimney' ? newChimney(f, at) : newItem(f, libKey, at);
+  it.rot = toolRot; it.place = placeMode(); const m = placeItem(f, it, p, it.place, { extra: toolRot }); if (!m) it.place = 'free'; return [it, m];
+}
+// Platz eines vorhandenen Objekts ändern
+function setPlace(f, it, mode) {
+  for (const [, c] of kin(it)) { delete c.hold; c.place = mode; }
+  if (mode !== 'free') { if (placeItem(f, it, { x: it.x, y: it.y }, mode, { drag: true })) autoHold(f, it); else { it.place = 'free'; toast('Hier ist kein Raum mit einer passenden Ecke oder Wand. Zeichne erst die Wände.'); } }
+  changed();
+}
+const placedText = (it, m) => `„${it.name}“ ` + (tooBig(F(), it) ? 'ist größer als der Platz hier und ragt in eine Wand. Maße, Drehung oder Form ändern.' : !m ? 'steht frei. Blaue Abstände antippen und eingeben, dann ist der Platz fest.' : it.place === 'corner' ? 'sitzt fest in der Ecke. Ziehen = in eine andere Ecke setzen.' : 'steht fest an der Wand. Ziehen = an der Wand entlang schieben.');
+function autoHold(f, it) { holdWalls(f, it); if (it.type === 'treppe' && it.railAuto) autoRail(f, it); }
+function holdWalls(f, it) {   // anliegende Wände merken
+  const H = it.hold = it.hold || {};
+  if (it.place === 'free') { for (const [, c] of kin(it)) for (const ax in c.hold || {}) if (c.hold[ax].auto) delete c.hold[ax]; return; }
+  if (it.rot % 90) { for (const ax in H) if (H[ax].auto) delete H[ax]; return; }
+  const gaps = chimGaps(f, it);
+  for (const ax of ['h', 'v']) {
+    const old = holdOf(it, ax); if (old && !old.h.auto) continue;
+    for (const [, c] of kin(it)) if (c.hold) delete c.hold[ax];
+    const g = gaps.find(q => q.ax === ax && Math.abs(q.gap) < 0.004); if (g) H[ax] = { w: g.w.id, s: g.s, dir: g.dir, v: 0, auto: true };
+  }
+}
+// Geländer: bei gewendelten Treppen innen, bei geraden auf der Seite, wo keine Wand ist
+function autoRail(f, it) {
+  it.railAuto = true;   // bis der Nutzer das Geländer selbst wählt
+  const k = stairType(it); if (k === 'spiral') { it.rail = it.turn === 'l' ? 'r' : 'l'; return; }
+  if (k !== 'straight') { it.rail = it.turn === 'l' ? 'l' : 'r'; return; }
+  if (it.rot % 90) { it.rail = 'r'; return; }
+  const q = it.rot / 90 % 4, [ax, dir] = [['h', 1], ['v', 1], ['h', -1], ['v', -1]][q], gap = d => { const g = chimGaps(f, it).find(g => g.ax === ax && g.dir === d); return g ? g.gap : 99; };
+  it.rail = gap(dir) < 0.05 && gap(-dir) < 0.05 ? 'none' : gap(dir) >= gap(-dir) ? 'r' : 'l';
 }
 
 /* ---------- Schornsteine ----------
@@ -1265,12 +1382,12 @@ function snapStair(f, it, tol = 0.2) {
 const CHIMS = [['one', 'Einzügig'], ['vent', 'Einzügig mit Lüftungsschacht'], ['two', 'Zweizügig']];
 const CHIM_FORM = [['round', 'Zug rund'], ['square', 'Zug eckig (gemauert)']];
 const CHIM_SIZE = { round: { one: [0.36, 0.36], vent: [0.50, 0.36], two: [0.64, 0.36], fs: 0.18 }, square: { one: [0.385, 0.385], vent: [0.51, 0.385], two: [0.635, 0.385], fs: 0.14 } };
-const CHIM_PROPS = ['name', 'x', 'y', 'w', 'd', 'rot', 'flues', 'fshape', 'fs', 'over', 'color'];
+const CHIM_PROPS = ['name', 'x', 'y', 'w', 'd', 'rot', 'flues', 'fshape', 'fs', 'over', 'color', 'place'];
 let chimKind = 'one', chimForm = 'round', chimSize = null;
 const isChim = it => !!it && it.type === 'schornstein';
 const chimOn = (f, cid) => f.items.find(it => isChim(it) && it.cid === cid);
 const chimAll = cid => project.floors.map(f => [f, chimOn(f, cid)]).filter(q => q[1]);
-const chimHold = (cid, ax) => { for (const [f, it] of chimAll(cid)) if (it.hold && it.hold[ax]) return { f, it, h: it.hold[ax] }; return null; };
+const holdOf = (o, ax) => { for (const [f, it] of kin(o)) if (it.hold && it.hold[ax]) return { f, it, h: it.hold[ax] }; return null; };
 function newChimney(f, p) {
   const [w, d] = chimSize || CHIM_SIZE[chimForm][chimKind];
   return { id: uid(), type: 'schornstein', cid: uid(), name: 'Schornstein', x: r3(p.x), y: r3(p.y), w, d, h: f.height, z: 0, rot: 0, flues: chimKind, fshape: chimForm, fs: CHIM_SIZE[chimForm].fs, over: 1.5, color: LIBMAP.schornstein.color, notes: '', props: [] };
@@ -1305,11 +1422,11 @@ function chimGaps(f, it) {
 /* Nach jeder Änderung: Exemplare angleichen, feste Wandabstände wiederherstellen */
 function syncChimneys() {
   for (const it of F().items) if (isChim(it)) for (const [f, c] of chimAll(it.cid)) if (c !== it) for (const k of CHIM_PROPS) c[k] = it[k];
-  for (const f of project.floors) for (const it of f.items) if (isChim(it)) { it.h = f.height; for (const ax in it.hold || {}) {
+  for (const f of project.floors) for (const it of f.items) if (canHold(it)) { if (isChim(it)) it.h = f.height; for (const ax in it.hold || {}) {
     const h = it.hold[ax], w = wallById(f, h.w), X = ax === 'h' ? 'x' : 'y'; if (!w) { delete it.hold[ax]; continue; } if (it.rot % 90) continue;
     const { A, n, u } = wallFrame(f, w); if (Math.abs(u[X]) > 0.02) { delete it.hold[ax]; continue; }
     const pos = r3(A[X] + n[X] * h.s * w.thickness / 2 - h.dir * (h.v + chimHalf(it)[ax === 'h' ? 0 : 1]));
-    for (const [, c] of chimAll(it.cid)) c[X] = pos;
+    for (const [, c] of kin(it)) c[X] = pos;
   } }
 }
 function drawChimney(it) {
@@ -1335,7 +1452,7 @@ function drawChimneyDims(f, it) {
   // Maßlinie zur freien Seite hin versetzen, damit sie nicht auf den Raummaßen liegt
   const free = ax => { const q = gaps.filter(g => g.ax === ax).sort((a, b) => b.gap - a.gap)[0]; return q ? q.dir : 1; }, fx = free('h'), fy = free('v');
   for (const g of gaps) {
-    const H = chimHold(it.cid, g.ax), fixed = H && H.it === it && H.h.dir === g.dir && H.h.w && wallById(f, H.h.w) && wallLineNodes(f, g.w).walls.has(H.h.w);
+    const H0 = holdOf(it, g.ax), H = H0 && !H0.h.auto ? H0 : null, fixed = H && H.it === it && H.h.dir === g.dir && H.h.w && wallById(f, H.h.w) && wallLineNodes(f, g.w).walls.has(H.h.w);
     if (!sel && !(fixed && project.settings.dimRoom)) continue; if (g.gap < 0.005 && !fixed) continue; if (g.gap > 12) continue;
     const a = g.ax === 'h' ? { x: it.x + g.dir * hx, y: it.y + fy * hy } : { x: it.x + fx * hx, y: it.y + g.dir * hy }, off = (g.ax === 'h' ? fy : -fx) * g.dir * 16, b = g.ax === 'h' ? { x: a.x + g.dir * g.gap, y: a.y } : { x: a.x, y: a.y + g.dir * g.gap };
     dimLine(a, b, off, fmt(g.gap), { force: true, ...dimLook(fixed ? 'fix' : H ? 'dep' : 'free'), act: { type: 'chim', id: it.id, ax: g.ax, dir: g.dir } });
@@ -1343,9 +1460,9 @@ function drawChimneyDims(f, it) {
 }
 async function editChimDim(f, act) {
   const it = findEl('item', act.id, f), g = it && chimGaps(f, it).find(q => q.ax === act.ax && q.dir === act.dir); if (!g) return;
-  const H = chimHold(it.cid, act.ax), fixed = !!H && H.it === it && H.h.dir === act.dir;
-  const r = await lenDialog('Schornstein: Abstand zur Wand', 'Neuer Abstand', fmt(g.gap), null, 'm', H && !fixed ? 'In dieser Richtung ist schon ein anderer Abstand fest. Mit „Übernehmen“ gilt stattdessen dieser hier.' : null, { fixed, zero: true }); if (!r) return;
-  for (const [, c] of chimAll(it.cid)) if (c.hold) delete c.hold[act.ax];
+  const H0 = holdOf(it, act.ax), H = H0 && !H0.h.auto ? H0 : null, fixed = !!H && H.it === it && H.h.dir === act.dir;
+  const r = await lenDialog(`${it.name || (isChim(it) ? 'Schornstein' : 'Treppe')}: Abstand zur Wand`, 'Neuer Abstand', fmt(g.gap), null, 'm', H && !fixed ? 'In dieser Richtung ist schon ein anderer Abstand fest. Mit „Übernehmen“ gilt stattdessen dieser hier.' : null, { fixed, zero: true }); if (!r) return;
+  for (const [, c] of kin(it)) if (c.hold) delete c.hold[act.ax];
   if (r.unlock) { changed(); toast('Abstand gelöst.'); return; }
   (it.hold = it.hold || {})[act.ax] = { w: g.w.id, s: g.s, dir: g.dir, v: r3(r.v) };
   changed(); toast(`Abstand ${fmt(r.v)} m ist jetzt fest`);
@@ -1523,12 +1640,12 @@ function draw() {
   for (const r of f.rooms) if (r.points.length >= 3) drawRoomLabel(r);
   // lichte Maße über den Möbeln, damit nichts verdeckt wird
   if (view.s > 22) for (const r of f.rooms) if (r.points.length >= 3 && (S.dimRoom || r.shape)) drawRoomDims(r);
-  if (view.s > 22) for (const it of f.items) if (isChim(it)) drawChimneyDims(f, it);
+  if (view.s > 22) for (const it of f.items) if (canHold(it)) drawChimneyDims(f, it);
   // Verknüpfungen
   drawLinks(f);
   // Bemaßungen
   for (const d of f.dims) drawDim(d, sameRef(selection, 'dim', d.id) ? C.sel : DIM_COL[dimInfo(f).dims.get(d.id)] || C.measure);
-  if (ptr.down && ptr.mode === 'drag' && ptr.hit && (ptr.hit.kind === 'dimEnd' || ptr.hit.kind === 'roomVertex') && ptr.snap) drawSnapMark(ptr.snap);   // Fang beim Ziehen zeigen
+  if (ptr.down && ptr.mode === 'drag' && ptr.hit && (ptr.hit.kind === 'dimEnd' || ptr.hit.kind === 'roomVertex' || ptr.hit.kind === 'itemCorner') && ptr.snap) drawSnapMark(ptr.snap);   // Fang beim Ziehen zeigen
   // Eckpunkte nur zeigen, wenn Wände frei gezogen werden dürfen und einer gerade angefasst wird
   if (tool === 'select' && !wallsFixed()) for (const n of f.nodes) if (sameRef(hover, 'node', n.id) || sameRef(selection, 'node', n.id)) {
     const q = w2s(n); ctx.beginPath(); ctx.arc(q.x, q.y, 5, 0, Math.PI * 2); ctx.fillStyle = C.sel; ctx.fill();
@@ -2389,6 +2506,7 @@ function drawHighlight(f, ref, color, lw) {
   } else if (ref.kind === 'item') {
     const q = w2s(el); ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(el.rot * Math.PI / 180);
     const w = Math.max(el.w * view.s, 14) + 6, d = Math.max(el.d * view.s, 14) + 6; ctx.strokeRect(-w / 2, -d / 2, w, d); ctx.restore();
+    if (ref === selection && bigEnough(el)) for (const p of itemCorners(el)) { const c = w2s(p); ctx.beginPath(); ctx.arc(c.x, c.y, 5, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke(); }
   } else if (ref.kind === 'opening') {
     const fr = openingFrame(f, el); if (!fr) return; const t = fr.w.thickness / 2 + 0.04, hw = el.width / 2;
     pathPoly([[-hw, t], [hw, t], [hw, -t], [-hw, -t]].map(([a, c]) => ({ x: fr.c.x + fr.u.x * a + fr.n.x * c, y: fr.c.y + fr.u.y * a + fr.n.y * c }))); ctx.stroke();
@@ -2482,14 +2600,16 @@ function drawToolPreview(f, deg) {
       hud = `${fmt(off - width / 2)} m | ${fmt(fr.L - off - width / 2)} m`;
     } else hud = isTouch() ? '' : 'Auf eine Wand zeigen';
   } else if (tool === 'stair') {
-    if (!isTouch()) { const it = newStair(f, snapWorld(f, mouseW, { geo: false })); snapStair(f, it); const q = w2s(it); ctx.save(); ctx.globalAlpha = 0.7; ctx.translate(q.x, q.y); drawStair(it); ctx.restore(); }
+    if (!isTouch()) { const [it, m] = toolItem(f, mouseW), q = w2s(it); ctx.save(); ctx.globalAlpha = 0.7; ctx.translate(q.x, q.y); ctx.rotate(it.rot * Math.PI / 180); drawStair(it); ctx.restore(); if (m) drawSnapMark(m); }
   } else if (tool === 'chimney') {
-    if (!isTouch()) { const it = newChimney(f, snapWorld(f, mouseW, { geo: false })); snapStair(f, it); ctx.globalAlpha = 0.7; drawChimney(it); ctx.globalAlpha = 1; }
+    if (!isTouch()) { const [it, m] = toolItem(f, mouseW); ctx.globalAlpha = 0.7; drawChimney(it); ctx.globalAlpha = 1; if (m) drawSnapMark(m); }
   } else if (tool === 'item') {
-    const L = LIBMAP[libKey], s = snapWorld(f, mouseW, { geo: false }), q = w2s(s);
-    ctx.fillStyle = L.color + '88'; ctx.strokeStyle = C.sel; ctx.lineWidth = 1.5;
-    const w = Math.max(L.w * view.s, 10), d = Math.max(L.d * view.s, 10);
-    ctx.fillRect(q.x - w / 2, q.y - d / 2, w, d); ctx.strokeRect(q.x - w / 2, q.y - d / 2, w, d);
+    const L = LIBMAP[libKey];
+    if (!isTouch()) {
+      const [it, m] = toolItem(f, mouseW), q = w2s(it), w = Math.max(it.w * view.s, 10), d = Math.max(it.d * view.s, 10);
+      ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(it.rot * Math.PI / 180); ctx.fillStyle = L.color + '88'; ctx.strokeStyle = C.sel; ctx.lineWidth = 1.5;
+      ctx.fillRect(-w / 2, -d / 2, w, d); ctx.strokeRect(-w / 2, -d / 2, w, d); ctx.restore(); if (m) drawSnapMark(m);
+    }
     hud = isTouch() ? '' : L.ic + ' ' + L.name;
   } else if (tool === 'link') {
     if (draft && draft.from) {
@@ -2623,6 +2743,10 @@ function hitTest(f, p, opt = {}) {
     const d = findEl('dim', selection.id, f);
     if (d) for (const k of ['a', 'b']) if (dist(d[k], p) < tol * 1.3) return { kind: 'dimEnd', id: d.id, end: k };
   }
+  if (selection && selection.kind === 'item' && !opt.noVertex) {   // Eckpunkte der ausgewählten Treppe / des Schornsteins
+    const it = findEl('item', selection.id, f);
+    if (it && bigEnough(it)) { const C4 = itemCorners(it), i = C4.findIndex(c => dist(c, p) < Math.min(tol * 1.2, Math.max(tol * 0.6, Math.min(it.w, it.d) * 0.45))); if (i >= 0) return { kind: 'itemCorner', id: it.id, index: i }; }
+  }
   {   // eigene Maße zuerst, wenn genau getroffen (Maßzahl oder Maßlinie) – sie liegen oft auf Wänden/Fenstern
     const ps = w2s(p);
     for (let i = f.dims.length - 1; i >= 0; i--) {
@@ -2720,7 +2844,7 @@ cv.addEventListener('pointermove', e => {
     hover = null; cv.style.cursor = 'move';
   } else if (e.pointerType !== 'touch' && (tool === 'select' || tool === 'link')) {
     const hh = hitTest(F(), mouseW, { noNodes: tool === 'link' });
-    hover = hh && hh.kind !== 'roomVertex' && hh.kind !== 'dimEnd' ? hh : null;
+    hover = hh && hh.kind !== 'roomVertex' && hh.kind !== 'dimEnd' && hh.kind !== 'itemCorner' ? hh : null;
     cv.style.cursor = hh ? (hh.kind === 'room' || hh.kind === 'link' || (wallsFixed() && (hh.kind === 'wall' || hh.kind === 'node')) ? 'pointer' : 'move') : 'default';
     if (tool === 'link') cv.style.cursor = hh ? 'pointer' : 'crosshair';
   } else { hover = null; cv.style.cursor = tool === 'select' ? 'default' : 'crosshair'; }
@@ -2777,12 +2901,12 @@ function toolDown(p, e) {
     }
     // Wände und Ecken sind fest: Ziehen verschiebt die Ansicht, geändert wird nur über die Maße (abschaltbar unter 🧲)
     if (wallsFixed() && (hh.kind === 'wall' || hh.kind === 'node')) { ptr.mode = 'clickpan'; ptr.hit = hh; return; }
-    selection = { kind: hh.kind === 'roomVertex' ? 'room' : hh.kind === 'dimEnd' ? 'dim' : hh.kind, id: hh.id };
+    selection = { kind: hh.kind === 'roomVertex' ? 'room' : hh.kind === 'dimEnd' ? 'dim' : hh.kind === 'itemCorner' ? 'item' : hh.kind, id: hh.id };
     ptr.mode = 'drag'; ptr.hit = hh;
     if (hh.kind === 'node') ptr.orig = { ...N(f, hh.id) };
     if (hh.kind === 'roomVertex') { const r = findEl('room', hh.id, f); ptr.orig = { pts: r.points.map(q => ({ ...q })) }; }
     if (hh.kind === 'wall') { const w = findEl('wall', hh.id, f); ptr.orig = { a: { ...N(f, w.a) }, b: { ...N(f, w.b) } }; }
-    if (hh.kind === 'item') { const it = findEl('item', hh.id, f); ptr.orig = { x: it.x, y: it.y }; }
+    if (hh.kind === 'item' || hh.kind === 'itemCorner') { const it = findEl('item', hh.id, f); it.place = placeOf(f, it); ptr.orig = { x: it.x, y: it.y, rot: it.rot, back: backToWall(it) && chimGaps(f, it).some(g => Math.abs(g.gap) < 0.004 && (g.ax === 'h' ? (g.dir < 0 ? 270 : 90) : g.dir < 0 ? 0 : 180) === it.rot) }; }
     if (hh.kind === 'dim') { const d = findEl('dim', hh.id, f); ptr.orig = { off: d.off || 0, grab: dimOffsetAt(d, p) - (d.off || 0) }; }
     if (hh.kind === 'opening') { const o = findEl('opening', hh.id, f), fr = openingFrame(f, o); ptr.grab = { x: p.x - fr.c.x, y: p.y - fr.c.y }; }
     renderPanel(); dirty3d = true;
@@ -2833,15 +2957,16 @@ function toolDown(p, e) {
     const w = wallUnder(f, p); if (!w) { toast('Bitte direkt auf eine Wand tippen/klicken.'); return; }
     const o = addOpening(f, w, p, tool); selection = { kind: 'opening', id: o.id }; changed();
   } else if (tool === 'stair') {
-    const it = newStair(f, snapWorld(f, p, { geo: false })); snapStair(f, it); f.items.push(it);
-    selection = { kind: 'item', id: it.id }; setTool('select'); changed(); toast('Treppe gesetzt. Ziehen = verschieben, Maße und Drehung in den Eigenschaften.');
+    const [it, m] = toolItem(f, p); f.items.push(it); autoHold(f, it); autoRail(f, it);
+    selection = { kind: 'item', id: it.id }; setTool('select'); changed(); toast(placedText(it, m), 4500);
   } else if (tool === 'chimney') {
-    const it = newChimney(f, snapWorld(f, p, { geo: false })); snapStair(f, it);
+    const [it] = toolItem(f, p);
     for (const fl of project.floors) fl.items.push(fl === f ? it : chimCopy(it, fl));
+    autoHold(f, it);
     selection = { kind: 'item', id: it.id }; setTool('select'); changed(); toast(`Schornstein gesetzt${project.floors.length > 1 ? ', in allen Stockwerken' : ''}. Blaue Abstände antippen und eingeben, dann ist er fest.`, 4500);
   } else if (tool === 'item') {
-    const it = addItem(f, libKey, snapWorld(f, p, { geo: false }));
-    selection = { kind: 'item', id: it.id }; setTool('select'); changed();
+    const [it, m] = toolItem(f, p), want = placeMode(); f.items.push(it); autoHold(f, it);
+    selection = { kind: 'item', id: it.id }; setTool('select'); changed(); if (m || want !== 'free') toast(placedText(it, m), 4000);
   } else if (tool === 'link') {
     const hh = hitTest(f, p, { noNodes: true, noVertex: true }); if (!hh) return;
     const ref = refOf(hh.kind === 'dimEnd' ? 'dim' : hh.kind, hh.id);
@@ -2915,12 +3040,18 @@ function applyDrag(p) {
     const nx = -(ptr.orig.b.y - ptr.orig.a.y) / L, ny = (ptr.orig.b.x - ptr.orig.a.x) / L;
     const off = g((p.x - ptr.start.x) * nx + (p.y - ptr.start.y) * ny), dd = off - (ptr.applied || 0);
     if (Math.abs(dd) > 1e-6) { if (moveGroup(ptr.sk, ptr.group, { x: nx * dd, y: ny * dd })) ptr.applied = off; }
-  } else if (hh.kind === 'item') {
-    const it = findEl('item', hh.id, f); it.x = r3(ptr.orig.x + g(p.x - ptr.start.x)); it.y = r3(ptr.orig.y + g(p.y - ptr.start.y));
-    if (it.type === 'treppe' || isChim(it)) snapStair(f, it);
-    if (isChim(it)) {   // fest bemaßte Richtung bleibt stehen
-      const hx = chimHold(it.cid, 'h'), hy = chimHold(it.cid, 'v'); if (hx) it.x = ptr.orig.x; if (hy) it.y = ptr.orig.y;
-      if (hx && hy && !ptr.told) { ptr.told = true; toast('Der Schornstein ist fest bemaßt. Abstand antippen zum Ändern oder Lösen.', 4000); }
+  } else if (hh.kind === 'item' || hh.kind === 'itemCorner') {
+    const it = findEl('item', hh.id, f);
+    if (hh.kind === 'itemCorner') {   // angefasste Ecke genau auf Raumecke oder Wandfläche setzen
+      const c = itemCorners(it)[hh.index], s = snapMeasure(f, p); ptr.snap = s; it.x = r3(it.x + s.x - c.x); it.y = r3(it.y + s.y - c.y);
+    } else {
+      it.x = r3(ptr.orig.x + g(p.x - ptr.start.x)); it.y = r3(ptr.orig.y + g(p.y - ptr.start.y));
+      const held = ['h', 'v'].some(ax => { const q = holdOf(it, ax); return q && !q.h.auto; });
+      if (it.place !== 'free' && !held) { it.rot = ptr.orig.rot; ptr.snap = placeItem(f, it, { x: ptr.orig.x + p.x - ptr.start.x, y: ptr.orig.y + p.y - ptr.start.y }, it.place, { drag: true, back: ptr.orig.back || (backToWall(it) && it.place === 'wall' && it.rot % 90 !== 0) }); }
+    }
+    if (canHold(it)) {   // fest bemaßte Richtung bleibt stehen
+      const fx = ax => { const q = holdOf(it, ax); return q && !q.h.auto; }, hx = fx('h'), hy = fx('v'); if (hx) it.x = ptr.orig.x; if (hy) it.y = ptr.orig.y;
+      if (hx && hy && !ptr.told) { ptr.told = true; toast(`„${it.name}“ ist fest bemaßt. Abstand antippen zum Ändern oder Lösen.`, 4000); }
     }
   } else if (hh.kind === 'dim') {
     const d = findEl('dim', hh.id, f); d.off = r3(dimOffsetAt(d, p) - ptr.orig.grab);   // Maßlinie parallel verschieben
@@ -2962,6 +3093,7 @@ function finishDrag(m) {
     }
     cleanupNodes(f);
   }
+  if (m.hit.kind === 'item' || m.hit.kind === 'itemCorner') { const it = findEl('item', m.hit.id, f); if (it && m.moved !== false) { if (m.hit.kind === 'itemCorner') it.place = placeFromGaps(f, it); autoHold(f, it); } }
   changed();
 }
 function cancelDraft() { draft = null; renderToolOpts(); requestDraw(); }
@@ -2986,12 +3118,14 @@ function deleteSelection() {
 function duplicateItem() {
   if (!selection || selection.kind !== 'item') return;
   const f = F(), it = findEl('item', selection.id, f), c = { ...clone(it), id: uid(), x: it.x + 0.3, y: it.y + 0.3, photos: [] };
+  delete c.hold; c.place = 'free';
   if (isChim(it)) { const cid = it.cid; c.cid = uid(); delete c.hold; for (const [fl] of chimAll(cid)) if (fl !== f) fl.items.push(chimCopy(c, fl)); }
   f.items.push(c); selection = { kind: 'item', id: c.id }; changed();
 }
 function rotateItem(deg) {
+  if (tool === 'stair' || tool === 'chimney' || tool === 'item') { toolRot = (toolRot + (deg < 0 ? 270 : 90)) % 360; requestDraw(); return; }
   if (!selection || selection.kind !== 'item') return;
-  const it = findEl('item', selection.id); it.rot = ((it.rot + deg) % 360 + 360) % 360; changed();
+  const it = findEl('item', selection.id); it.rot = ((it.rot + deg) % 360 + 360) % 360; if (it.rot % 90 && it.hold) it.hold = {}; changed(); if (tooBig(F(), it)) toast(placedText(it), 4000);
 }
 
 window.addEventListener('keydown', e => {
@@ -3037,9 +3171,9 @@ const TOOLS = [
   { id: 'door', label: 'Tür', key: 't', hint: 'Auf Wand klicken, um eine Tür einzusetzen', mhint: 'Auf eine Wand tippen' },
   { id: 'window', label: 'Fenster', key: 'f', hint: 'Auf Wand klicken, um ein Fenster einzusetzen', mhint: 'Auf eine Wand tippen' },
   { id: 'passage', label: 'Durchgang', key: 'g', hint: 'Auf Wand klicken, um eine offene Öffnung einzusetzen', mhint: 'Auf eine Wand tippen' },
-  { id: 'stair', label: 'Treppe', key: 's', hint: 'Form oben wählen, dann in den Plan klicken · Q/E = drehen · rastet an den Wänden ein', mhint: 'In den Plan tippen' },
-  { id: 'chimney', label: 'Schornstein', key: 'k', hint: 'Bauart oben wählen, dann in den Plan klicken · rastet an den Wänden ein · steht in allen Stockwerken', mhint: 'In den Plan tippen' },
-  { id: 'item', label: 'Objekt', key: 'o', hint: 'Objekt in der Seitenleiste wählen und im Plan platzieren', mhint: 'Objekt unten wählen, dann in den Plan tippen' },
+  { id: 'stair', label: 'Treppe', key: 's', hint: 'Form und Bauart oben wählen, dann in den Raum klicken: sie sitzt fest in der nächsten Ecke (oder Wand/frei wählen) · Q/E = drehen', mhint: 'In den Raum tippen' },
+  { id: 'chimney', label: 'Schornstein', key: 'k', hint: 'Bauart oben wählen, Ecke, Wand oder frei, dann in den Plan klicken · Q/E = drehen · steht in allen Stockwerken', mhint: 'In den Plan tippen' },
+  { id: 'item', label: 'Objekt', key: 'o', hint: 'Objekt wählen, dazu Ecke, Wand oder frei, dann in den Raum klicken · Q/E = drehen', mhint: 'Objekt unten wählen, dann in den Plan tippen' },
   { id: 'link', label: 'Verknüpfen', key: 'l', hint: 'Zwei Elemente nacheinander anklicken (z. B. Schalter → Lampe). Stockwerk wechseln geht dazwischen.',
     mhint: 'Erstes Element antippen, dann das zweite' },
   { id: 'measure', label: 'Messen', key: 'm', hint: 'Zwei Punkte anklicken – die Bemaßung bleibt im Plan (löschen mit Entf)', mhint: 'Ersten Punkt antippen, dann den zweiten' },
@@ -3055,6 +3189,7 @@ function renderTools() {
 }
 function setTool(id) {
   if (!(tool === 'link' && id === 'link')) draft = null;
+  if (tool !== id) toolRot = 0;
   tool = id; hover = null; renderTools(); renderToolOpts(); renderPanel(); status(); requestDraw();
   if (id === 'item') openSheet();
 }
@@ -3063,6 +3198,8 @@ function renderToolOpts() {
   const t = TOOLS.find(x => x.id === tool), mobile = isTouch() || isMobile();
   const hint = txt => el.append(h('span', { class: 'muted', style: 'font-size:12.5px' }, txt));
   const btn = (label, fn, cls = 'chip') => { const b = h('button', { class: cls, onclick: fn }); b.innerHTML = label; return b; };
+  const placeBtns = () => { el.append(...PLACES.map(([v, l, tt]) => { const b = btn(l, () => { placeSel[toolKey()] = v; renderToolOpts(); if (tool === 'item') renderPanel(); requestDraw(); }, placeMode() === v ? 'chip active' : 'chip'); b.title = tt; return b; }), btn(svg('rotate') + '90°', () => rotateItem(90))); };
+  const placeHint = () => hint((isTouch() ? 'Tippen' : 'Klicken') + { corner: ': nächste Ecke im Raum', wall: ': nächste Wand im Raum', free: ': genau diese Stelle' }[placeMode()]);
   if (tool === 'bgscale') {
     hint(draft && draft.a ? '2. Punkt: Ende der bekannten Strecke antippen' : '📏 1. Punkt: Anfang einer bekannten Strecke auf der Vorlage antippen (z. B. Außenwand)');
     el.append(btn('Abbrechen', () => setTool('select'))); return;
@@ -3072,23 +3209,26 @@ function renderToolOpts() {
     el.append(btn(svg('check') + 'Fertig', () => setTool('select'), 'chip active')); return;
   }
   if (tool === 'stair') {
-    const lab = x => h('span', { class: 'muted', style: 'font-size:12.5px' }, x);
-    const sel = h('select', { title: 'Treppenform', style: 'padding:5px 6px' }, STAIRS.map(([v, l]) => h('option', { value: v }, l)));
-    sel.value = stairKind; sel.onchange = () => { stairKind = sel.value; renderToolOpts(); requestDraw(); };
-    el.append(lab('Form'), sel);
+    const sel = h('select', { title: 'Treppenform', style: 'padding:5px 6px;max-width:220px' }, STAIRS.map(([v, l]) => h('option', { value: v }, l)));
+    sel.value = stairKind; sel.onchange = () => { stairKind = sel.value; if (stairKind === 'uland') stairBuild = 'beton'; if (stairKind === 'spiral') stairBuild = 'stahl'; renderToolOpts(); requestDraw(); };
+    const bs = h('select', { title: 'Bauart', style: 'padding:5px 6px;max-width:220px' }, buildsFor(stairKind).map(([v, l]) => h('option', { value: v }, l)));
+    if (!buildsFor(stairKind).some(([v]) => v === stairBuild)) stairBuild = buildsFor(stairKind)[0][0];
+    bs.value = stairBuild; bs.onchange = () => { stairBuild = bs.value; requestDraw(); };
+    el.append(sel, bs);
     if (stairKind !== 'straight') {
       const tr = h('select', { title: 'Drehrichtung beim Hochgehen', style: 'padding:5px 6px' }, h('option', { value: 'r' }, '↱ rechts herum'), h('option', { value: 'l' }, '↰ links herum'));
       tr.value = stairTurn; tr.onchange = () => { stairTurn = tr.value; requestDraw(); };
       el.append(tr);
     }
-    hint(isTouch() ? 'In den Plan tippen' : 'In den Plan klicken'); return;
+    placeBtns(); placeHint(); return;
   }
   if (tool === 'chimney') {
     const mk = (title, opts, val, set) => { const e = h('select', { title, style: 'padding:5px 6px' }, opts.map(([v, l]) => h('option', { value: v }, l))); e.value = val; e.onchange = () => { set(e.value); chimSize = null; renderToolOpts(); requestDraw(); }; return e; };
     const [w, d] = chimSize || CHIM_SIZE[chimForm][chimKind];
     el.append(mk('Bauart', CHIMS, chimKind, v => chimKind = v), mk('Form des Zugs', CHIM_FORM, chimForm, v => chimForm = v), btn(`${cmText(w).replace(' cm', '')} × ${cmText(d)} ✏️`, chimSizeDlg));
-    hint(isTouch() ? 'In den Plan tippen' : 'In den Plan klicken'); return;
+    placeBtns(); placeHint(); return;
   }
+  if (tool === 'item') { hint(LIBMAP[libKey].ic + ' ' + LIBMAP[libKey].name); placeBtns(); placeHint(); return; }
   if (tool === 'wall') {
     const opts = WALL_T.map(v => [v, cmText(v)]);
     const sel = h('select', { title: 'Wandstärke', style: 'padding:5px 6px' }, opts.map(([v, l]) => h('option', { value: v }, l)));
@@ -3689,12 +3829,18 @@ function renderPanel() {
     }
   } else if (kind === 'item') {
     p.append(textRow('Name', () => el.name, v => el.name = v, { focus: 'name' }));
+    p.append(placeRow('Platz im Raum', placeOf(f, el), v => setPlace(f, el, v)));
     if (el.type === 'treppe') {
-      const st = stairPath(el), n = stairSteps(el), rise = el.h / n, going = st.L / n;
-      p.append(selectRow('Form', STAIRS, () => stairType(el), v => { el.stair = v; [el.w, el.d] = STAIR_SIZE[v]; if (v !== 'straight') { el.sw = el.sw || 0.95; el.turn = el.turn || 'r'; } }));
+      const st = stairPath(el), n = stairSteps(el), rise = el.h / n, going = st.going;
+      p.append(selectRow('Form', STAIRS, () => stairType(el), v => { el.stair = v; [el.w, el.d] = STAIR_SIZE[v]; if (v !== 'straight') { el.sw = el.sw || 0.95; el.turn = el.turn || 'r'; }
+        if (!buildsFor(v).some(([b]) => b === stairBuildOf(el))) el.build = buildsFor(v)[0][0]; if (el.railAuto) autoRail(f, el); }));
+      p.append(selectRow('Bauart', buildsFor(stairType(el)), () => stairBuildOf(el), v => { if (el.color === BUILD_COL[stairBuildOf(el)]) el.color = BUILD_COL[v]; el.build = v; delete el.riser; }));
+      if (/stahl|holz|holm/.test(stairBuildOf(el)) && stairType(el) !== 'spiral') p.append(checkRow('Setzstufen (geschlossen)', () => hasRiser(el), v => el.riser = v));
+      p.append(selectRow('Geländer', [['none', 'keins'], ['l', 'links'], ['r', 'rechts'], ['both', 'beidseitig']], () => el.rail || 'none', v => { el.rail = v; el.railAuto = false; }));
+      if (stairBuildOf(el) === 'krag' && !(el.rot % 90) && !chimGaps(f, el).some(g => g.gap < 0.03)) p.append(h('div', { class: 'hint' }, '⚠️ Diese Treppe wird nur von der Wand gehalten, steht aber an keiner Wand. Wähle oben „Ecke“ oder „Wand“.'));
       if (stairType(el) !== 'straight') {
-        p.append(selectRow('Drehrichtung', [['r', 'rechts herum'], ['l', 'links herum']], () => el.turn || 'r', v => el.turn = v));
-        p.append(numRow('Laufbreite', () => st.sw, v => el.sw = v, { min: 0.4 }));
+        p.append(selectRow('Drehrichtung', [['r', 'rechts herum'], ['l', 'links herum']], () => el.turn || 'r', v => { el.turn = v; if (el.railAuto) autoRail(f, el); }));
+        if (stairType(el) !== 'spiral') p.append(numRow('Laufbreite', () => st.sw, v => el.sw = v, { min: 0.4 }));
       }
       p.append(numRow('Stufen', () => el.steps, v => el.steps = v == null ? null : Math.round(v), { step: 1, min: 2, max: 60, unit: '', allowEmpty: true, placeholder: n + ' (automatisch)' }));
       p.append(h('div', { class: 'stat' },
@@ -3722,13 +3868,14 @@ function renderPanel() {
       })); }
       p.append(h('div', { class: 'hint' }, 'Lage: blaue Abstände im Plan antippen und eingeben. Danach sind sie fest (schwarz), der Schornstein rückt mit der Wand mit.'));
     } else {
-      p.append(numRow('Breite', () => el.w, v => el.w = v, { min: 0.01 }));
-      p.append(numRow('Tiefe', () => el.d, v => el.d = v, { min: 0.01 }));
+      if (el.type === 'treppe' && stairType(el) === 'spiral') p.append(numRow('Durchmesser', () => Math.min(el.w, el.d), v => el.w = el.d = v, { min: 0.8 }));
+      else p.append(numRow('Breite', () => el.w, v => el.w = v, { min: 0.01 }), numRow('Tiefe', () => el.d, v => el.d = v, { min: 0.01 }));
+
       p.append(numRow('Höhe', () => el.h, v => el.h = v, { min: 0.01 }));
       p.append(numRow('Über Boden', () => el.z, v => el.z = v, { min: 0 }));
     }
-    p.append(numRow('Drehung', () => el.rot, v => el.rot = ((v % 360) + 360) % 360, { step: 15, unit: '°' }));
-    if (!isChim(el)) p.append(numRow('Position X', () => el.x, v => el.x = v), numRow('Position Y', () => el.y, v => el.y = v));
+    p.append(numRow('Drehung', () => el.rot, v => { el.rot = ((v % 360) + 360) % 360; if (el.rot % 90 && el.hold) el.hold = {}; }, { step: 15, unit: '°' }));
+    if (!isChim(el) && !chimGaps(f, el).length) p.append(numRow('Position X', () => el.x, v => el.x = v), numRow('Position Y', () => el.y, v => el.y = v));
     p.append(colorRow('Farbe', () => el.color, v => el.color = v));
     const room = f.rooms.find(r => pointInPoly(el, r.points));
     if (room) p.append(row('Raum', h('a', { href: '#', onclick: e => { e.preventDefault(); selection = { kind: 'room', id: room.id }; renderPanel(); requestDraw(); } }, room.name)));
@@ -3761,13 +3908,15 @@ function renderPanel() {
   p.append(...commonSection(kind, el));
 }
 
+const placeRow = (title, cur, set) => h('div', {}, h('h3', {}, title), h('div', { class: 'btns', style: 'margin-top:4px' }, PLACES.map(([v, l, tt]) => h('button', { class: cur === v ? 'primary' : '', title: tt, onclick: () => set(v) }, l))));
 function renderLibrary(p) {
   setSheetTitle('🛋️ Objekt wählen');
   p.append(h('h2', {}, '🛋️ Objekt platzieren'));
   p.append(h('div', { class: 'hint' }, isTouch() ? 'Objekt antippen, dann an die gewünschte Stelle im Plan tippen.' : 'Objekt wählen und in den Plan klicken. Danach Maße, Farbe, Fotos & Notizen anpassen.'));
+  p.append(placeRow(`Platz für „${LIBMAP[libKey].name}“`, placeMode(), v => { placeSel[libKey] = v; renderPanel(); renderToolOpts(); requestDraw(); }));
   for (const c of LIB) {
     p.append(h('h3', {}, c.cat));
-    p.append(h('div', { class: 'lib' }, c.items.map(it => h('button', { class: libKey === it.key ? 'active' : '', onclick: () => { if (it.key === 'treppe' || it.key === 'schornstein') { setTool(it.key === 'treppe' ? 'stair' : 'chimney'); closeSheetOnMobile(); return; } libKey = it.key; renderPanel(); closeSheetOnMobile(); requestDraw(); } },
+    p.append(h('div', { class: 'lib' }, c.items.map(it => h('button', { class: libKey === it.key ? 'active' : '', onclick: () => { if (it.key === 'treppe' || it.key === 'schornstein') { setTool(it.key === 'treppe' ? 'stair' : 'chimney'); closeSheetOnMobile(); return; } libKey = it.key; toolRot = 0; renderPanel(); renderToolOpts(); closeSheetOnMobile(); requestDraw(); } },
       h('span', { class: 'ic' }, it.ic), it.name))));
   }
 }
@@ -3928,7 +4077,7 @@ function remapFloorIds(nf) {
   for (const o of nf.openings) o.wallId = map.get(o.wallId);
   for (const r of nf.rooms) if (r.auto) r.auto.nodes = r.auto.nodes.map(x => map.get(x));
   nf.fix = (nf.fix || []).map(x => ({ ...x, id: uid(), a: map.get(x.a), b: map.get(x.b) })).filter(x => x.a && x.b);
-  for (const it of nf.items) { it.photos = []; if (isChim(it)) delete it.hold; }
+  for (const it of nf.items) { it.photos = []; if (isChim(it)) delete it.hold; else for (const ax in it.hold || {}) it.hold[ax].w = map.get(it.hold[ax].w); }
   for (const r of nf.rooms) r.photos = [];
 }
 function addFloor(mode) {
@@ -4442,6 +4591,46 @@ function chimneyMesh(f, it, cut) {
   part(0, -f.slab, top - head, m); if (head) part(0.05, top - head, top, mat('#8f8b84'));
   g.position.set(it.x, 0, it.y); g.rotation.y = -it.rot * Math.PI / 180; return g;
 }
+function stairMesh(g, it, m) {
+  const st = stairPath(it), n = stairSteps(it), hh = it.h, rise = hh / n, bd = stairBuildOf(it), steel = mat('#3b4048', { roughness: 0.5, metalness: 0.4 }), side = { side: THREE.DoubleSide };
+  const slab = (pts, y0, y1, mm) => { const b = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(q => new THREE.Vector2(q.x, -q.y))), { depth: y1 - y0, bevelEnabled: false }), mm); b.rotation.x = -Math.PI / 2; b.position.y = y0; b.castShadow = b.receiveShadow = true; g.add(b); };
+  // Balken zwischen zwei Grundrisspunkten mit eigener Unter-/Oberkante je Ende (Wangen, Holm, Handlauf)
+  const beam = (list, th, mm) => {
+    const v = [], quad = (a, b, c, d) => v.push(...a, ...b, ...c, ...a, ...c, ...d);
+    for (let i = 0; i + 1 < list.length; i++) {
+      const a = list[i], b = list[i + 1], l = Math.hypot(b.x - a.x, b.y - a.y); if (l < 2e-3) continue;
+      const nx = -(b.y - a.y) / l * th / 2, ny = (b.x - a.x) / l * th / 2, P = (q, k, y) => [q.x + nx * k, y, q.y + ny * k];
+      for (const k of [1, -1]) quad(P(a, k, a.y0), P(b, k, b.y0), P(b, k, b.y1), P(a, k, a.y1));
+      quad(P(a, 1, a.y1), P(b, 1, b.y1), P(b, -1, b.y1), P(a, -1, a.y1)); quad(P(a, 1, a.y0), P(b, 1, b.y0), P(b, -1, b.y0), P(a, -1, a.y0));
+      quad(P(a, 1, a.y0), P(a, 1, a.y1), P(a, -1, a.y1), P(a, -1, a.y0)); quad(P(b, 1, b.y0), P(b, 1, b.y1), P(b, -1, b.y1), P(b, -1, b.y0));
+    }
+    if (!v.length) return; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.computeVertexNormals();
+    const me = new THREE.Mesh(geo, mm); me.castShadow = me.receiveShadow = true; g.add(me);
+  };
+  const post = (x, z, y0, y1, r, mm) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, y1 - y0, 10), mm); c.position.set(x, (y0 + y1) / 2, z); c.castShadow = true; g.add(c); };
+  const at = (t, sd, inset) => { const c = st.cut(t), p = c[sd], q = c[1 - sd], l = dist(p, q) || 1; return { x: p.x + (q.x - p.x) / l * inset, y: p.y + (q.y - p.y) / l * inset }; };
+  const ts = [...new Set([...st.brk, ...st.stops])].sort((a, b) => a - b), Z = t => hh * st.rise(t), S = st.stops;
+  for (let i = 0; i < n; i++) {
+    const top = rise * (i + 1), pts = st.poly(S[i], S[i + 1]), open = bd !== 'massiv' && bd !== 'beton';
+    if (bd === 'massiv') slab(pts, 0, top, m);
+    else if (bd === 'beton') slab(pts, Math.max(0, i === st.land ? top - 0.2 : rise * i - 0.14), top, m);
+    else { const th = bd === 'krag' ? 0.07 : 0.045; slab(st.poly(Math.max(0, S[i] - 0.03), S[i + 1]), top - th, top, m); }
+    if (open && hasRiser(it)) { const [a, b] = st.cut(S[i]), y = { y0: rise * i, y1: top - 0.045 }; beam([{ ...a, ...y }, { ...b, ...y }], 0.02, mat(it.color, side)); }
+    if (bd === 'holm' && !st.pole) { const c = st.mid((S[i] + S[i + 1]) / 2), y1 = top - 0.045, y0 = Z((S[i] + S[i + 1]) / 2) - 0.02; if (y1 > y0) post(c.x, c.y, y0, y1, 0.05, steel); }
+  }
+  if ((bd === 'stahl' || bd === 'holz') && !st.pole) for (const sd of [0, 1]) {
+    const th = bd === 'holz' ? 0.05 : 0.02;
+    beam(ts.map(t => ({ ...at(t, sd, th / 2), y0: Math.max(0, Z(t) - 0.07), y1: Math.min(hh + 0.02, Z(t) + rise + 0.03) })), th, bd === 'holz' ? mat(it.color, side) : mat('#3b4048', { roughness: 0.5, metalness: 0.4, ...side }));
+  }
+  if (bd === 'holz' || bd === 'stahl') for (const t of st.turns) { const c = st.cut(t)[0]; post(c.x, c.y, 0, Math.min(hh, Z(t) + rise * 2) + (it.rail && it.rail !== 'none' ? 0.9 : 0.05), bd === 'holz' ? 0.05 : 0.03, bd === 'holz' ? m : steel); }   // Pfosten im Treppenauge
+  if (bd === 'holm' && !st.pole) beam(ts.map(t => ({ ...at(t, 0, st.sw / 2), y0: Math.max(0, Z(t) - 0.2), y1: Z(t) + 0.02 })), 0.14, mat('#3b4048', { roughness: 0.5, metalness: 0.4, ...side }));
+  if (st.pole) post(0, 0, 0, hh + 1.0, bd === 'beton' ? 0.1 : 0.05, bd === 'stahl' ? steel : m);
+  const wood = bd === 'holz', rm = wood ? mat(it.color, side) : mat('#3b4048', { roughness: 0.5, metalness: 0.4, ...side });
+  for (const sd of railSides(it, st)) {   // Geländer: Handlauf 90 cm über den Stufen, ein Stab je Stufe
+    beam(ts.map(t => { const y = Z(t) + rise * 0.5 + 0.9; return { ...at(t, sd, 0.04), y0: y - 0.05, y1: y }; }), 0.045, rm);
+    let last = null; for (let i = 0; i < n; i++) { const k = i === st.land ? 4 : 1; for (let j = 0; j < k; j++) { const t = S[i] + (S[i + 1] - S[i]) * (j + 0.5) / k, p = at(t, sd, 0.04); if (last && dist(last, p) < 0.04) continue; last = p; post(p.x, p.y, rise * (i + 1) - 0.01, Z(t) + rise * 0.5 + 0.87, 0.01, rm); } }
+  }
+}
 function itemMesh(it) {
   const g = new THREE.Group(), m = mat(it.color), { w, d } = it, hh = it.h;
   const add = (bw, bh, bd, x, y, z, mm = m) => { const b = box(bw, bh, bd, mm); b.position.set(x, y, z); g.add(b); return b; };
@@ -4477,12 +4666,7 @@ function itemMesh(it) {
       break;
     }
     case 'treppe': {
-      const st = stairPath(it), n = stairSteps(it), rise = hh / n;
-      for (let i = 0; i < n; i++) {
-        const sh = new THREE.Shape(st.poly(st.L * i / n, st.L * (i + 1) / n).map(q => new THREE.Vector2(q.x, -q.y)));
-        const b = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: rise * (i + 1), bevelEnabled: false }), m);
-        b.rotation.x = -Math.PI / 2; b.castShadow = b.receiveShadow = true; g.add(b);
-      }
+      stairMesh(g, it, m);
       break;
     }
     case 'badewanne':
