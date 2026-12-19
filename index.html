@@ -256,6 +256,40 @@ footer#statusbar span{min-width:0;white-space:nowrap;overflow:hidden;text-overfl
   padding:9px 16px;border-radius:12px;font-size:13px;z-index:90;opacity:0;pointer-events:none;transition:.25s;max-width:calc(100% - 32px);text-align:center}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
+/* ---------- Ausbau & Materialliste ---------- */
+.hint.warn{background:color-mix(in srgb,#f59e0b 16%,var(--surface))}
+.addlay{width:100%;margin:4px 0 10px}
+.row.w{grid-template-columns:96px 1fr}
+.row.w .unit{display:none}
+.lays{border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
+.lays .cap{font-size:11.5px;color:var(--muted);padding:5px 10px;background:var(--surface-2)}
+.lay{display:flex;gap:10px;align-items:center;padding:8px 8px 8px 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:-1px}
+.lay .bar{width:26px;flex:none;border:1px solid rgba(0,0,0,.28);border-radius:3px}
+.lay .mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;font-size:13px}
+.lay .mid b{font-weight:600}
+.lay .ctl{display:flex;gap:5px;flex-wrap:wrap}
+.lay .ctl select,.lay .ctl input{padding:4px 6px;min-width:0;max-width:100%}
+.lay .mvs{display:flex;flex:none}
+.lay .x,.mat .x{background:transparent;padding:5px 6px;color:var(--muted)}
+.list .it.cur{background:var(--accent-weak);font-weight:600}
+.mat table{width:100%;table-layout:fixed;border-collapse:collapse;margin:6px 0 16px;font-size:13px}
+.mat th{text-align:left;font-size:11.5px;color:var(--muted);font-weight:600;padding:6px;border-bottom:1.5px solid var(--line)}
+.mat th:first-child{font-size:14px;color:var(--ink)}
+.mat td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
+.mat td small{display:block;color:var(--muted);font-size:11.5px}
+.mat th:nth-child(2){width:17%}
+.mat th:nth-child(3){width:32%}
+@media (max-width:760px){.mat th:nth-child(2){width:23%}.mat th:nth-child(3){width:35%}.mat td,.mat th{padding:6px 4px}}
+.mat td.buy{font-weight:600}
+.matbar{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:flex-start;justify-content:space-between}
+@media print{
+  body:has(.mat)>*:not(.modal-bg){display:none!important}
+  html:has(.mat),body:has(.mat){height:auto;overflow:visible;background:#fff}
+  .modal-bg:has(.mat){position:static;display:block;background:none;padding:0}
+  .modal:has(.mat){width:100%;max-height:none;overflow:visible;box-shadow:none;padding:0}
+  .modal:has(.mat) .acts,.mat .noprint{display:none!important}
+}
+
 /* ---------- Handy / schmale Fenster ---------- */
 .only-mobile{display:none}
 @media (max-width:1100px){ main{grid-template-columns:72px 1fr 300px} }
@@ -274,6 +308,7 @@ footer#statusbar span{min-width:0;white-space:nowrap;overflow:hidden;text-overfl
   #tools hr{display:none}
   #panel{position:fixed;left:0;right:0;bottom:calc(64px + var(--safe-b));height:58vh;z-index:30;border-left:none;border-radius:20px 20px 0 0;
     box-shadow:0 -10px 30px rgba(0,0,0,.14);transition:height .25s ease;border-top:1px solid var(--line)}
+  body.build #panel:not(.collapsed){height:50vh}
   #panel.collapsed{height:58px}
   #panel.collapsed #panelBody{display:none}
   #panelGrab{display:flex;align-items:center;gap:8px;padding:10px 16px 8px;cursor:pointer;font-weight:600;flex:none;position:relative}
@@ -323,6 +358,7 @@ footer#statusbar span{min-width:0;white-space:nowrap;overflow:hidden;text-overfl
         <button data-act="export"><span data-icon="download"></span>Projekt sichern (.json)</button>
         <button data-act="import"><span data-icon="upload"></span>Projekt öffnen (.json)</button>
         <hr>
+        <button data-act="mat"><span data-icon="build"></span>Materialliste</button>
         <button data-act="png"><span data-icon="image"></span>Grundriss als Bild (.png)</button>
         <button data-act="glb"><span data-icon="cube"></span>3D-Modell exportieren (.glb)</button>
         <hr>
@@ -435,8 +471,12 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.28';
+const APP_VERSION = '1.2.29';
 const CHANGELOG = [
+  { v: '1.2.29', items: ['Neues Werkzeug „Ausbau“: Fußbodenaufbau je Raum mit Vorlagen (Fußbodenheizung, Estrich, Dämmung, OSB, Parkett, Flüssigfußboden …), Schichten und Dicken frei wählbar. Heizkreise und Rohrlängen werden berechnet und im Plan gezeigt',
+    'Decke abhängen: CD- und UD-Profile, Abhänger und Gipskartonplatten werden geplant, im Plan und in 3D gezeigt und so verteilt, dass wenig Verschnitt bleibt. Vergleich der Plattenformate, Plattennummern für den Zuschnitt',
+    'Materialliste für Raum, Stockwerk oder ganzes Haus mit Einkaufsmengen in Paketen, zum Kopieren, Drucken oder für Excel (Menü ⋮ oder im Ausbau)',
+    'Neues Werkzeug „Meterriss“: Höhenmarke 1,00 m über Fertigfußboden, mit Abstand zum Rohboden und allen Schichthöhen. Neues Objekt: Heizkreisverteiler'] },
   { v: '1.2.28', items: ['Fenster, Türen und Durchgänge: Du bestimmst selbst, von wo gemessen wird (Raumecke, Außenkante, andere Wand, Kante oder Mitte eines anderen Fensters) und bis wohin (linke Kante, Mitte, rechte Kante)', 'Der eingegebene Abstand ist fest wie in SolidWorks: Rückt eine Wand, geht das Fenster mit. Ändern oder lösen über das Maß', 'Maße am ausgewählten Fenster und in der äußeren Maßkette sind antippbar, auch in der Wandansicht', 'Messen rastet jetzt an Fenster- und Türkanten ein, das Maß lässt sich danach festlegen'] },
   { v: '1.2.27', items: ['Wandansicht: In 3D eine Wand antippen (oder im Plan die Wand wählen), dann siehst du sie von vorne und setzt Schalter, Steckdosen, Türen, Durchgänge und Fenster mit genauen Maßen',
     'In 3D frei bewegen: WASD oder Pfeiltasten, Q/E runter und hoch, Mausrad zoomt zum Zeiger', 'Viele neue Objekte, z. B. Duschabtrennungen aus Glas, Ecksofa, Doppelwaschtisch, Wärmepumpe, Mehrfach-Steckdosen. Alle Objekte, Türen und Fenster sind in 3D richtig ausgeformt'] },
@@ -517,6 +557,8 @@ const ICONS = {
   copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
   edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   cut: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.6 7.6 20 17M8.6 16.4 20 7"/>',
+  build: '<path d="M3 6.5h18M3 11h18M3 15.5h18M3 20h18"/><path d="M7 6.5 9 11M15 6.5l2 4.5M6 15.5l1.5 4.5M14 15.5l1.5 4.5"/><path d="M3 3h18"/>',
+  riss: '<path d="M2.5 13h19"/><path d="M12 13 7.5 5.5h9z"/><path d="M4 20.5h16M7 17v3.5M17 17v3.5"/>',
   rotate: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
@@ -533,18 +575,18 @@ function toast(msg, ms = 2600) {
   const t = $('#toast'); t.innerHTML = msg; t.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms);
 }
-function modal({ title, body, actions = [], wide = false }) {
+function modal({ title, body, actions = [], wide = false, focus = true }) {
   return new Promise(resolve => {
     const bg = h('div', { class: 'modal-bg' }), box = h('div', { class: 'modal' + (wide ? ' wide' : '') });
     const close = v => { bg.remove(); document.removeEventListener('keydown', onKey, true); resolve(v); };
-    const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(null); } if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') { const p = actions.find(a => a.primary); if (p) { e.preventDefault(); close(p.value ?? true); } } };
+    const onKey = e => { if ([...document.querySelectorAll('.modal-bg')].pop() !== bg) return; if (e.key === 'Escape') { e.stopPropagation(); close(null); } if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') { const p = actions.find(a => a.primary); if (p) { e.preventDefault(); close(p.value ?? true); } } };
     document.addEventListener('keydown', onKey, true);
     bg.addEventListener('pointerdown', e => { if (e.target === bg) close(null); });
     if (title) box.append(h('h3', {}, title));
     if (body) box.append(body);
     box.append(h('div', { class: 'acts' }, actions.map(a => h('button', { class: a.primary ? 'primary' : a.danger ? 'danger' : '', onclick: () => close(a.value ?? true) }, a.label))));
     bg.append(box); document.body.append(bg);
-    setTimeout(() => { const f = box.querySelector('input,select,textarea'); if (f) { f.focus(); if (f.select) f.select(); } }, 30);
+    if (focus) setTimeout(() => { const f = box.querySelector('input,select,textarea'); if (f) { f.focus(); if (f.select) f.select(); } }, 30);
   });
 }
 const confirmDlg = (title, text, okLabel = 'OK', danger = false) => modal({ title, body: h('p', { class: 'muted', style: 'margin:0' }, text),
@@ -664,6 +706,8 @@ const LIB = [
     { key: 'therme', name: 'Gastherme', ic: '🔥', w: 0.44, d: 0.35, h: 0.72, z: 1.2, color: '#f0f1f2' },
     { key: 'waermepumpe', name: 'Wärmepumpe (außen)', ic: '🌬️', w: 1.15, d: 0.45, h: 0.95, color: '#e4e6e8' },
     { key: 'speicher', name: 'Warmwasserspeicher', ic: '🛢️', w: 0.65, d: 0.65, h: 1.6, color: '#e4e6e8' },
+    { key: 'hkv', name: 'Heizkreisverteiler', ic: '♨️', w: 0.725, d: 0.12, h: 0.75, z: 0.35, color: '#eef0f1' },
+    { key: 'meterriss', name: 'Meterriss', ic: '📐', w: 0.3, d: 0.01, h: 0.02, z: 0.99, color: '#e11d48' },
     { key: 'klima', name: 'Klimagerät', ic: '❄️', w: 0.85, d: 0.22, h: 0.3, z: 2.1, color: '#f5f6f7' },
   ]},
   { cat: 'Sonstiges', items: [
@@ -1275,7 +1319,7 @@ function addOpening(f, w, p, type) {
 /* ---------- Objekte ---------- */
 function newItem(f, key, p) {
   const L = LIBMAP[key] || LIBMAP.box;
-  const z = L.z === 'ceil' ? f.height - L.h : (L.z || 0);
+  const z = L.z === 'ceil' ? ceilZ(f, roomAt(f, p)) - L.h : (L.z || 0);
   const it = { id: uid(), type: L.as || L.key, ...(L.set || {}), name: L.name, x: r3(p.x), y: r3(p.y), w: L.w, d: L.d, h: L.h, z: r3(z), rot: 0,
     color: L.color, notes: '', props: [] };
   return it;
@@ -1990,6 +2034,7 @@ function draw() {
     if (r.points.length < 3) continue;
     pathPoly(r.points); ctx.fillStyle = roomFill(r); ctx.fill();
   }
+  drawAusbau(f);
   // Treppenloch: Treppe von unten, blass und nicht anklickbar
   for (const it of stairsInto(f)) {
     for (const q of stairHole(it)) { pathPoly(q); ctx.fillStyle = C.paper; ctx.fill(); }
@@ -2013,9 +2058,12 @@ function draw() {
   if (f.origin) drawOrigin(f.origin);
   if (S.dimOuter && view.s > 8) drawOuterDims(f, quads);
   // Objekte
-  for (const it of f.items) drawItem(it);
+  drawFeeds(f);
+  for (const it of f.items) { ctx.globalAlpha = tool === 'build' && !(it.type === 'hkv' && ausb.tab === 'boden') ? 0.3 : 1; drawItem(it); }
+  ctx.globalAlpha = 1;
   // Raumbeschriftung
   for (const r of f.rooms) if (r.points.length >= 3) drawRoomLabel(r);
+  drawAusbLabels(f);
   // lichte Maße über den Möbeln, damit nichts verdeckt wird
   if (view.s > 22) for (const r of f.rooms) if (r.points.length >= 3 && (S.dimRoom || r.shape)) drawRoomDims(r);
   if (view.s > 22) for (const it of f.items) if (canHold(it)) drawChimneyDims(f, it);
@@ -2800,6 +2848,7 @@ function drawItem(it) {
   ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(it.rot * Math.PI / 180);
   const w = Math.max(it.w * s, 8), d = Math.max(it.d * s, 8);
   const small = it.w < 0.2 && it.d < 0.2;
+  if (it.type === 'meterriss') { drawRiss(it); ctx.restore(); return; }
   if (small) {
     ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
     ctx.strokeStyle = '#4a5162'; ctx.lineWidth = 1.5; ctx.stroke();
@@ -2994,6 +3043,10 @@ function drawToolPreview(f, deg) {
     if (!isTouch()) { const [it, m] = toolItem(f, mouseW), q = w2s(it); ctx.save(); ctx.globalAlpha = 0.7; ctx.translate(q.x, q.y); ctx.rotate(it.rot * Math.PI / 180); drawStair(it); ctx.restore(); if (m) drawSnapMark(m); }
   } else if (tool === 'chimney') {
     if (!isTouch()) { const [it, m] = toolItem(f, mouseW); ctx.globalAlpha = 0.7; drawChimney(it); ctx.globalAlpha = 1; if (m) drawSnapMark(m); }
+  } else if (tool === 'build') {
+    const r = roomAt(f, mouseW); if (!isTouch() && r && !sameRef(selection, 'room', r.id)) { pathPoly(r.points); ctx.strokeStyle = C.hov; ctx.lineWidth = 2; ctx.stroke(); hud = 'Klick: ' + r.name; }
+  } else if (tool === 'riss') {
+    const it = !isTouch() && rissItem(f, mouseW); if (it) { const q = w2s(it); ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(it.rot * Math.PI / 180); drawRiss(it); ctx.restore(); }
   } else if (tool === 'item') {
     const L = LIBMAP[libKey];
     if (!isTouch()) {
@@ -3362,6 +3415,12 @@ function toolDown(p, e) {
     for (const fl of project.floors) fl.items.push(fl === f ? it : chimCopy(it, fl));
     autoHold(f, it);
     selection = { kind: 'item', id: it.id }; setTool('select'); changed(); toast(`Schornstein gesetzt${project.floors.length > 1 ? ', in allen Stockwerken' : ''}. Blaue Abstände antippen und eingeben, dann ist er fest.`, 4500);
+  } else if (tool === 'build') {
+    const r = roomAt(f, p); if (!r) { toast('Hier ist kein Raum. Erst mit „Raum“ in den umschlossenen Bereich tippen.'); return; }
+    selection = { kind: 'room', id: r.id }; renderPanel(); openSheet(); showRoom(r); requestDraw();
+  } else if (tool === 'riss') {
+    const it = rissItem(f, p); if (!it) { toast('Bitte in einen Raum tippen, nahe an die Wand.'); return; }
+    f.items.push(it); autoHold(f, it); selection = { kind: 'item', id: it.id }; setTool('select'); changed(); openSheet(); toast(`Meterriss gesetzt: 1,00 m über Fertigfußboden, ${fmt(1 + buildUp(f, roomAt(f, it)), 3)} m über Rohboden.`, 4500);
   } else if (tool === 'item') {
     const [it, m] = toolItem(f, p), want = placeMode(); f.items.push(it); autoHold(f, it);
     selection = { kind: 'item', id: it.id }; setTool('select'); changed(); if (m || want !== 'free') toast(placedText(it, m), 4000);
@@ -3578,6 +3637,8 @@ const TOOLS = [
   { id: 'stair', label: 'Treppe', key: 's', hint: 'Form und Bauart oben wählen, dann in den Raum klicken: sie sitzt fest in der nächsten Ecke (oder Wand/frei wählen) · Q/E = drehen', mhint: 'In den Raum tippen' },
   { id: 'chimney', label: 'Schornstein', key: 'k', hint: 'Bauart oben wählen, Ecke, Wand oder frei, dann in den Plan klicken · Q/E = drehen · steht in allen Stockwerken', mhint: 'In den Plan tippen' },
   { id: 'item', label: 'Objekt', key: 'o', hint: 'Objekt wählen, dazu Ecke, Wand oder frei, dann in den Raum klicken · Q/E = drehen', mhint: 'Objekt unten wählen, dann in den Plan tippen' },
+  { id: 'build', label: 'Ausbau', key: 'b', hint: 'Boden oder Decke wählen, dann einen Raum anklicken: Schichten, Heizrohre, Profile und Platten planen', mhint: 'Raum antippen' },
+  { id: 'riss', label: 'Meterriss', key: 'h', hint: 'An die Wand klicken: Höhenmarke 1,00 m über dem Fertigfußboden (OKFFB)', mhint: 'In den Raum nahe einer Wand tippen' },
   { id: 'link', label: 'Verknüpfen', key: 'l', hint: 'Zwei Elemente nacheinander anklicken (z. B. Schalter → Lampe). Stockwerk wechseln geht dazwischen.',
     mhint: 'Erstes Element antippen, dann das zweite' },
   { id: 'measure', label: 'Messen', key: 'm', hint: 'Zwei Punkte anklicken – die Bemaßung bleibt im Plan (löschen mit Entf)', mhint: 'Ersten Punkt antippen, dann den zweiten' },
@@ -3585,7 +3646,7 @@ const TOOLS = [
 function renderTools() {
   const el = $('#tools'); el.innerHTML = '';
   TOOLS.forEach((t, i) => {
-    if (i === 4 || i === 9) el.append(h('hr'));
+    if (['door', 'item', 'build', 'link'].includes(t.id)) el.append(h('hr'));
     const b = h('button', { class: tool === t.id ? 'active' : '', title: `${t.label} (${t.key.toUpperCase()})`, onclick: () => setTool(t.id) });
     b.innerHTML = svg(t.id) + `<span>${t.label}</span>`;
     el.append(b);
@@ -3594,8 +3655,8 @@ function renderTools() {
 function setTool(id) {
   if (!(tool === 'link' && id === 'link')) draft = null;
   if (elev.on && id !== 'select') closeElev();
-  if (tool !== id) toolRot = 0;
-  tool = id; hover = null; renderTools(); renderToolOpts(); renderPanel(); status(); requestDraw();
+  if (tool !== id) toolRot = 0; if (tool === 'build' || id === 'build') dirty3d = true;
+  tool = id; hover = null; document.body.classList.toggle('build', id === 'build'); renderTools(); renderToolOpts(); renderPanel(); status(); requestDraw();
   if (id === 'item') openSheet();
 }
 function renderToolOpts() {
@@ -3637,6 +3698,13 @@ function renderToolOpts() {
     el.append(mk('Bauart', CHIMS, chimKind, v => chimKind = v), mk('Form des Zugs', CHIM_FORM, chimForm, v => chimForm = v), btn(`${cmText(w).replace(' cm', '')} × ${cmText(d)} ✏️`, chimSizeDlg));
     placeBtns(); placeHint(); return;
   }
+  if (tool === 'build') {
+    if (isMobile() && selection && selection.kind === 'room') return;   // am Handy steht alles in der Leiste unten, oben bleibt Platz für den Plan
+    el.append(...[['boden', '🧱 Fußboden'], ['decke', '⬜ Decke']].map(([v, l]) => btn(l, () => setAusb(v), ausb.tab === v ? 'chip active' : 'chip')));
+    if (ausb.tab === 'decke') el.append(...[['plat', 'Platten'], ['prof', 'Profile']].map(([k, l]) => btn((ausb[k] ? '✓ ' : '') + l, () => { ausb[k] = !ausb[k]; renderToolOpts(); requestDraw(); })));
+    el.append(btn('📋 Material', () => matDlg(selection && selection.kind === 'room' ? 'room' : 'floor'))); if (mobile) hint('Raum antippen'); return;
+  }
+  if (tool === 'riss') { el.append(btn(`Fertigfußboden ${cm1(okffb(F()))} über Rohboden ✏️`, () => okffbDlg(F()))); hint(isTouch() ? 'An die Wand tippen' : 'An die Wand klicken'); return; }
   if (tool === 'item') { hint(LIBMAP[libKey].ic + ' ' + LIBMAP[libKey].name); placeBtns(); placeHint(); return; }
   if (tool === 'cut') {
     const w = draft && draft.cut && wallById(F(), draft.cut.wid);
@@ -4175,6 +4243,7 @@ function renderPanel() {
   const p = $('#panelBody'); p.innerHTML = '';
   const f = F();
   if (tool === 'item') { renderLibrary(p); return; }
+  if (tool === 'build') { renderBuild(p, f); return; }
   if (selection && !findEl(selection.kind, selection.id, f)) selection = null;
   if (!selection) { renderOverview(p, f); return; }
   const { kind, id } = selection, el = findEl(kind, id, f);
@@ -4227,6 +4296,8 @@ function renderPanel() {
       h('div', {}, h('b', {}, fmt(polyPerimeter(el.points), 1) + ' m'), h('span', {}, 'Umfang')),
       h('div', {}, h('b', {}, fmt(A * f.height, 1) + ' m³'), h('span', {}, 'Volumen'))));
     if (cutA > 0.005) p.append(h('div', { class: 'muted', style: 'font-size:12px;margin:-4px 0 10px' }, `Schornstein (${fmt(cutA)} m²) ist abgezogen.`));
+    p.append(h('h3', {}, 'Ausbau'), h('div', { class: 'list' }, [['boden', '🧱', 'Fußbodenaufbau', el.fb ? cm1(fbSum(el)) : 'planen'], ['decke', '⬜', 'Decke abhängen', el.dk ? `${cm1(el.dk.drop)} → ${fmt(ceilZ(f, el))} m` : 'planen']].map(([k, ic, n, t]) => h('div', { class: 'it', onclick: () => openBuild(el, k) }, h('span', {}, ic), h('span', { class: 'grow' }, n), h('span', { class: 'sub' }, t)))),
+      el.fb || el.dk ? h('div', { class: 'btns' }, h('button', { onclick: () => matDlg('room') }, '📋 Material für diesen Raum')) : '');
     const its = f.items.filter(it => pointInPoly(it, el.points));
     if (el.auto) p.append(h('div', { class: 'hint' }, '🔗 An die Wände gekoppelt – verschiebst du Wände, passt sich der Raum automatisch an.',
       h('div', { class: 'btns' }, h('button', { onclick: () => { el.auto = null; changed(); } }, 'Entkoppeln (frei bearbeiten)'))));
@@ -4251,6 +4322,8 @@ function renderPanel() {
     p.append(textRow('Name', () => el.name, v => el.name = v, { focus: 'name' }));
     p.append(placeRow('Platz im Raum', placeOf(f, el), v => setPlace(f, el, v)));
     for (const [k, l, opts] of OBJ_OPTS[el.type] ? OBJ_OPTS[el.type](el) : []) p.append(selectRow(l, opts, () => optVal(el, k), v => { el[k] = v; }));
+    if (el.type === 'hkv') hkvPanel(p, f, el);
+    if (el.type === 'meterriss') rissPanel(p, f, el);
     if (el.type === 'kueche') p.append(checkRow('Oberschränke', () => upperCabs(el), v => el.ober = v));
     if (GANGS.has(el.type)) p.append(selectRow('Im Rahmen', [1, 2, 3, 4, 5].map(n => [String(n), n + '-fach']), () => String(el.gang || 1), v => setGang(el, +v)), checkRow('Senkrecht', () => !!el.vert, v => setGang(el, el.gang || 1, v)));
     if (el.type === 'treppe') {
@@ -4442,7 +4515,10 @@ function renderOverview(p, f) {
   p.append(textRow('Name', () => f.name, v => { f.name = v; renderTabs(); }));
   p.append(numRow('Höhenlage', () => f.elevation, v => { f.elevation = v; renderTabs(); }, { step: 0.05 }));
   p.append(numRow('Raumhöhe', () => f.height, v => f.height = v, { min: 1 }));
+  if (okffb(f) > 0) p.append(numRow('Rohbauhöhe', () => f.height + okffb(f), v => f.height = r3(Math.max(1, v - okffb(f))), { min: 1.2 }));
   p.append(numRow('Deckenstärke', () => f.slab, v => f.slab = v, { min: 0 }));
+  if (okffb(f) > 0) p.append(h('div', { class: 'muted', style: 'font-size:12px;margin:2px 0 6px' }, `Raumhöhe zählt ab Fertigfußboden, Rohbauhöhe ab Rohboden (${cm1(okffb(f))} tiefer). Die Deckenstärke ist mit Fußbodenaufbau.`));
+  if (f.rooms.some(r => r.fb || r.dk)) p.append(h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => matDlg('floor') }, '📋 Materialliste')));
   const dupB = h('button', { onclick: () => addFloor('dup') }); dupB.innerHTML = svg('copy') + 'Duplizieren';
   p.append(h('div', { class: 'btns' }, dupB,
     project.floors.length > 1 ? h('button', { class: 'danger', onclick: async () => {
@@ -4471,6 +4547,8 @@ function renderOverview(p, f) {
   if (f.dimHide || f.rooms.some(r => r.dimHide)) p.append(h('div', { class: 'btns' }, h('button', { onclick: () => { delete f.dimHide; f.rooms.forEach(r => delete r.dimHide); changed(); } }, 'Gelöschte Maße wieder anzeigen')));
   if (f.dimOff || f.rooms.some(r => r.dimOff)) p.append(h('div', { class: 'btns' }, h('button', { onclick: () => { delete f.dimOff; f.rooms.forEach(r => delete r.dimOff); changed(); } }, 'Verschobene Maße zurücksetzen')));
   p.append(checkRow('Etage darunter', () => project.settings.showGhost, v => project.settings.showGhost = v));
+  if (f.rooms.some(r => fbLay(r, 'fbh'))) p.append(checkRow('Heizrohre im Plan', () => project.settings.showFbh, v => project.settings.showFbh = v));
+  if (f.rooms.some(r => r.dk)) p.append(checkRow('Deckenprofile im Plan', () => project.settings.showDk, v => project.settings.showDk = v));
   p.append(h('p', { class: 'muted', style: 'font-size:12px;margin-top:16px' }, h('span', { class: 'sync-info' }, syncText()), ` · Version ${APP_VERSION}`));
 }
 
@@ -4515,6 +4593,490 @@ function addFloor(mode) {
   project.floors.push(nf); currentFloorId = nf.id; selection = null; renderTabs(); changed(); zoomFit();
   toast(mode === 'dup' ? 'Stockwerk kopiert und oben angefügt.' : `„${nf.name}“ angelegt.`);
 }
+/* =====================================================================
+   Ausbau: Fußbodenaufbau, Fußbodenheizung, abgehängte Decke, Meterriss, Material
+   ---------------------------------------------------------------------
+   Höhe 0 im Plan = Oberkante Fertigfußboden (OKFFB). Der Aufbau liegt darunter, der Rohboden (OKRF) also bei −fbSum(r).
+   r.fb = { layers: [{ k, d (mm), f?, va?, pipe?, n? }] } von unten nach oben
+   r.dk = { drop (m), grid: 'dbl' | 'sgl', board, lay: 1 | 2, art, dir: 'auto' | 'h' | 'v', bar: 0 = beste Länge | 2.6 | 3 | 4, ins (mm), load }
+   Decke nach Knauf-Detailblatt D11.de (11/2015), System D112: Abhänger S. 11, Anschluss S. 34, Schrauben S. 71, Bedarf S. 74/75.
+   Mengen sind Planungswerte; Statik, Brandschutz, Heizlast und Elektroplanung macht der Fachbetrieb.
+   ===================================================================== */
+const ausb = { tab: 'boden', show: 'auto', prof: true, plat: true };
+const FL = {
+  osb: { n: 'OSB-Platten', c: '#d8b26a', d: [12, 15, 18, 22, 25], v: 22 },
+  schutt: { n: 'Ausgleichsschüttung', c: '#c9b79c', d: [10, 20, 30, 40, 50, 60, 80, 100], v: 30 },
+  eps: { n: 'Dämmung EPS (Styropor)', c: '#dbe8f6', d: [20, 30, 40, 50, 60, 70, 80, 100, 120], v: 60 },
+  pur: { n: 'Dämmung PUR/PIR', c: '#f3e6a8', d: [20, 30, 40, 50, 60, 80, 100, 120], v: 50 },
+  tsd: { n: 'Trittschalldämmung', c: '#cfe3d4', d: [15, 20, 25, 30, 40], v: 20 },
+  tack: { n: 'Tackerplatte für Fußbodenheizung', c: '#b9d0ea', d: [20, 25, 30, 35, 40, 50], v: 30 },
+  folie: { n: 'PE-Folie', c: '#7f9ab5', d: [0], v: 0 },
+  fbh: { n: 'Fußbodenheizung (Rohr)', c: '#e2574c', d: [0], v: 0 },
+  ct: { n: 'Zementestrich', c: '#b4b4b0', d: [45, 50, 55, 60, 65, 70, 75, 80], v: 65 },
+  ca: { n: 'Fließestrich (Calciumsulfat)', c: '#cfcabd', d: [35, 40, 45, 50, 55, 60, 65, 70], v: 55 },
+  trock: { n: 'Trockenestrich', c: '#c7bfb0', d: [20, 25, 30], v: 20 },
+  masse: { n: 'Ausgleichsmasse', c: '#a9b0b8', d: [2, 3, 5, 10, 15], v: 3 },
+  parkett: { n: 'Parkett', c: '#b07a45', d: [10, 11, 13, 14, 15, 20, 22], v: 14 },
+  laminat: { n: 'Laminat / Vinyl', c: '#c4a078', d: [5, 7, 8, 10, 12], v: 8 },
+  fliese: { n: 'Fliesen mit Kleber', c: '#9fb3bd', d: [12, 15, 18, 20], v: 15 },
+  fluessig: { n: 'Flüssigfußboden', c: '#6f8fa6', d: [2, 3, 4, 5], v: 3 },
+  own: { n: 'Eigene Schicht', c: '#c8c8d0', d: [5, 10, 20, 30, 50], v: 10 },
+};
+const FL_TPL = [
+  ['Fußbodenheizung, Zementestrich, Parkett', [['eps', 60], ['tack', 30], ['fbh'], ['ct', 65], ['parkett', 14]]],
+  ['Fußbodenheizung, Fließestrich, Flüssigfußboden', [['eps', 60], ['tack', 30], ['fbh'], ['ca', 55], ['fluessig', 3]]],
+  ['OSB, Dämmung, Fußbodenheizung, Estrich, Parkett', [['osb', 22], ['folie'], ['eps', 30], ['tack', 30], ['fbh'], ['ct', 65], ['parkett', 14]]],
+  ['OSB, Trittschall, Trockenestrich, Parkett (leicht)', [['osb', 22], ['tsd', 20], ['trock', 20], ['parkett', 14]]],
+  ['Ohne Heizung: Dämmung, Estrich, Fliesen', [['eps', 80], ['folie'], ['ct', 50], ['fliese', 15]]],
+];
+const SCREED = new Set(['ct', 'ca', 'trock']), COVER = new Set(['parkett', 'laminat', 'fliese', 'fluessig']);
+const OSB_F = [['2050x625', 2.05, 0.625, '2,05 × 0,625 m (Nut + Feder)'], ['2500x625', 2.5, 0.625, '2,50 × 0,625 m (Nut + Feder)'], ['2500x675', 2.5, 0.675, '2,50 × 0,675 m (Nut + Feder)'], ['2500x1250', 2.5, 1.25, '2,50 × 1,25 m (stumpf)']];
+const FBH_PIPE = { '14x2': [14, 80], '16x2': [16, 100], '17x2': [17, 100], '20x2': [20, 120] };   // Außendurchmesser mm, Heizkreis höchstens m
+const FBH_VA = [[0.1, '10 cm (Bad, Fensterzone)'], [0.125, '12,5 cm'], [0.15, '15 cm (üblich)'], [0.2, '20 cm (Nebenräume)']];
+const GKP = [['2000x1250', 2, 1.25, '2,00 × 1,25 m'], ['2500x1250', 2.5, 1.25, '2,50 × 1,25 m'], ['2600x600', 2.6, 0.6, '2,60 × 0,60 m'], ['2000x600', 2, 0.6, '2,00 × 0,60 m (allein tragbar)']];
+const GK_ART = [['gkb', 'GKB (normal)'], ['gkbi', 'GKBI (grün, für Bad)'], ['gkf', 'GKF (Feuerschutz)']];
+// Abhängerabstand in m je Lastklasse 0,15 / 0,30 / 0,50 kN/m²: doppelter Rost nach Abstand der Grundprofile, einfacher nach Abstand der Tragprofile
+const HANG_D = { 5: [1.2, 0.95, 0.8], 6: [1.15, 0.9, 0.75], 7: [1.1, 0.85, 0.7], 8: [1.05, 0.8, 0.7], 9: [1.0, 0.8, 0], 10: [0.95, 0.75, 0] };
+const HANG_S = [[0.4, [1.4, 1.15, 1.0]], [0.5, [1.3, 1.05, 0.9]]];
+const CD_LEN = [2.6, 3, 4], HKV_W = n => n <= 3 ? 0.495 : n <= 5 ? 0.575 : n <= 8 ? 0.725 : n <= 11 ? 0.875 : 1.075;
+const fbSum = r => r && r.fb ? r3(r.fb.layers.reduce((s, l) => s + (l.d || 0), 0) / 1000) : 0;
+const fbLay = (r, k) => r.fb && r.fb.layers.find(l => l.k === k);
+const okffb = f => f.okffb != null ? f.okffb : Math.max(0, ...f.rooms.map(fbSum));   // Fertigfußboden über Rohboden
+const flName = l => l.k === 'own' && l.n ? l.n : FL[l.k].n;
+const mmText = v => fmt(v, v % 1 ? 1 : 0) + ' mm', cm1 = v => fmt(r3(v) * 100, Math.abs(Math.round(v * 1000) % 10) ? 1 : 0) + ' cm';
+
+/* ---------- Rechenhilfen: Raumform in Reihen zerlegen, Platten und Stangen zuschneiden ---------- */
+const calcMemo = new Map();
+function memo(key, fn) { if (calcMemo.has(key)) return calcMemo.get(key); if (calcMemo.size > 400) calcMemo.clear(); const v = fn(); calcMemo.set(key, v); return v; }
+const roomKey = r => r.points.map(p => p.x + ',' + p.y).join(';');
+const toUV = (P, dir) => P.map(p => dir === 'h' ? { u: p.x, v: p.y } : { u: p.y, v: p.x }), fromUV = (u, v, dir) => dir === 'h' ? { x: u, y: v } : { x: v, y: u };
+function polyScan(P, v) {   // Abschnitte [u0, u1] der Form auf der Linie v
+  const X = [], S = []; P.forEach((a, i) => { const b = P[(i + 1) % P.length]; if ((a.v > v) !== (b.v > v)) X.push(a.u + (v - a.v) * (b.u - a.u) / (b.v - a.v)); });
+  X.sort((a, b) => a - b); for (let i = 0; i + 1 < X.length; i += 2) if (X[i + 1] - X[i] > 1e-3) S.push([X[i], X[i + 1]]); return S;
+}
+function stripSpans(P, v0, v1) {   // was eine Plattenreihe zwischen v0 und v1 abdecken muss
+  const e = 1e-4, V = [v0, v1, ...P.map(p => p.v).filter(v => v > v0 + e && v < v1 - e)].sort((a, b) => a - b), S = [], out = [];
+  for (let i = 0; i + 1 < V.length; i++) S.push(...polyScan(P, V[i] + e), ...polyScan(P, V[i + 1] - e));
+  for (const s of S.sort((a, b) => a[0] - b[0])) { const l = out[out.length - 1]; if (l && s[0] <= l[1] + 1e-3) l[1] = Math.max(l[1], s[1]); else out.push([...s]); }
+  return out;
+}
+const newStock = () => ({ n: 0, rest: [] });
+/* Stück l × w: kleinster passender Rest, sonst neue Platte. Liefert die Plattennummer.
+   need (nur Nut + Feder): 1 = braucht die linke Werkskante, 2 = die rechte, 3 = beide. q.e = was der Rest noch hat;
+   so passt ein Rest nur dort, wo seine Schnittkante an der Wand liegt. */
+function cutPiece(st, l, w, L, W, need = 0, nf = false) {
+  let k = -1, bd = 1e9; st.rest.forEach((q, i) => { if (q.l >= l - 2e-3 && q.w >= w - 2e-3 && (!nf || (q.e & need) === need) && q.l * q.w - l * w < bd) { bd = q.l * q.w - l * w; k = i; } });
+  const q = k >= 0 ? st.rest.splice(k, 1)[0] : { l: L, w: W, nr: ++st.n, e: 3 };
+  if (q.l - l > 0.15) st.rest.push({ l: q.l - l, w: q.w, nr: q.nr, e: nf ? q.e & (need === 2 ? 1 : need === 3 ? 0 : 2) : 3 }); if (q.w - w > 0.08 && !nf) st.rest.push({ l, w: q.w - w, nr: q.nr, e: 3 });
+  return { nr: q.nr, cut: l < L - 2e-3 || w < W - 2e-3 };
+}
+/* Platten im Verband verlegen. dir = Längsrichtung der Platten, o.step = Stöße nur auf diesem Raster (Profilabstand),
+   o.off = Mindestversatz der Stöße von Reihe zu Reihe, o.shift = erste Reihe schmaler (zweite Lage), o.stock = Reste aus anderen Räumen, o.nf = Nut + Feder */
+function layBoards(P0, L, W, dir, o = {}) {
+  const P = toUV(P0, dir), us = P.map(p => p.u), vs = P.map(p => p.v), u0 = Math.min(...us), v0 = Math.min(...vs), v1 = Math.max(...vs), E = 2e-3, off = o.off ?? 0.4;
+  const Lp = o.step ? Math.floor(L / o.step + 1e-6) * o.step : L; let st = o.stock || newStock(); const n0 = st.n, out = { dir, L, W, pcs: [], ends: 0, longs: 0 };
+  let prev = [], v = v0 - (o.shift || 0);
+  for (let row = 0; v < v1 - 4e-3 && row < 400; row++, v += W) {
+    const a = Math.max(v, v0), b = Math.min(v + W, v1), w = b - a, joints = []; if (w < 4e-3) continue;
+    for (const [s, e] of stripSpans(P, a, b)) {
+      if (a > v0 + E) out.longs += e - s;
+      const S = new Set(); if (e - s <= L + E) S.add(e);
+      else if (o.step) { for (let k = Math.ceil((s - u0 + 0.2) / o.step); u0 + k * o.step <= s + L + E; k++) S.add(u0 + k * o.step); }
+      else { S.add(s + L); for (let x = 0.3; x < L; x += 0.1) S.add(s + x); for (const q of st.rest) if (q.l >= 0.3 && q.w >= w - E) S.add(s + q.l); }
+      let best = null;
+      for (const c of S) {
+        const t = { n: st.n, rest: st.rest.map(q => ({ ...q })) }, pcs = [], J = []; let x = s, end = Math.min(c, e), tiny = 0;
+        for (let i = 0; i < 400; i++) {
+          const len = end - x; if (len < 0.2 - E && e - s > 0.3) tiny++; pcs.push({ u0: x, u1: end, v0: a, v1: b, ...cutPiece(t, len, w, L, W, (x > s + E ? 1 : 0) + (end < e - E ? 2 : 0), o.nf) });
+          if (end >= e - E) break; J.push(end); x = end; end = e - x <= L + E ? e : x + Lp;
+        }
+        const clash = J.filter(q => prev.some(r => Math.abs(q - r) < off - E)).length;
+        const score = clash * 1000 + (t.n - st.n) * 10 + tiny * 4 + J.length * 0.01 - 0.5 * t.rest.reduce((m, q) => m + (q.l >= 0.4 ? q.l * q.w : 0), 0) / (L * W);
+        if (!best || score < best.score - 1e-9) best = { score, t, pcs, J };
+      }
+      st.n = best.t.n; st.rest = best.t.rest; out.pcs.push(...best.pcs); joints.push(...best.J); out.ends += best.J.length * w;
+    }
+    prev = joints;
+  }
+  out.n = st.n - n0; out.stock = st; return out;
+}
+const bestLay = (P, L, W, o = {}) => ['h', 'v'].map(d => layBoards(P, L, W, d, o.stock ? { ...o, stock: { n: o.stock.n, rest: o.stock.rest.map(q => ({ ...q })) } } : o)).sort((a, b) => a.n - b.n || a.pcs.length - b.pcs.length)[0];
+// Stangen: lange Längen aus ganzen Stangen plus Rest, Reste möglichst gut zusammen aus einer Stange schneiden
+function cutBars(lens, B) {
+  let full = 0, joins = 0; const rest = [], bins = [];
+  for (const l of lens) { if (l < 0.02) continue; const n = Math.floor((l + 1e-6) / B), r = l - n * B; full += n; if (r > 0.01) { rest.push(r); joins += n; } else joins += Math.max(0, n - 1); }
+  for (const r of rest.sort((a, b) => b - a)) { let k = -1; bins.forEach((q, i) => { if (q >= r - 1e-6 && (k < 0 || q < bins[k])) k = i; }); if (k < 0) bins.push(B - r); else bins[k] -= r; }
+  return { B, n: full + bins.length, joins, m: lens.reduce((s, l) => s + l, 0) };
+}
+const bestBars = (lens, only) => (only ? [only] : CD_LEN).map(B => cutBars(lens, B)).sort((a, b) => a.n * a.B + a.joins * 0.35 - b.n * b.B - b.joins * 0.35 || b.B - a.B)[0];   // jeder Stoß kostet Verbinder und Zeit
+// Rohr von der Rolle: jeder Heizkreis aus einem Stück
+function cutRolls(lens, sizes) {
+  const pack = R => { const bins = []; for (const l of [...lens].sort((a, b) => b - a)) { if (l > R) return null; let k = -1; bins.forEach((q, i) => { if (q >= l && (k < 0 || q < bins[k])) k = i; }); if (k < 0) bins.push(R - l); else bins[k] -= l; }
+    const list = bins.map(q => sizes.find(s => s >= R - q - 1e-6)); return { list, sum: list.reduce((s, q) => s + q, 0) }; };
+  return sizes.map(pack).filter(Boolean).sort((a, b) => a.sum - b.sum || a.list.length - b.list.length)[0] || { list: [], sum: 0 };
+}
+const countText = (list, u) => [...new Set(list)].sort((a, b) => b - a).map(s => `${list.filter(q => q === s).length} × ${s} ${u}`).join(' + ');
+
+/* ---------- Fußbodenheizung ---------- */
+function hkvFor(f, r) {   // nächster Verteiler im Stockwerk, Weg rechtwinklig gemessen
+  let best = null; const E = r.points.map((a, i) => [a, r.points[(i + 1) % r.points.length]]);
+  for (const it of f.items) if (it.type === 'hkv') { const way = pointInPoly(it, r.points) ? 1 : Math.min(...E.map(([a, b]) => { const q = projOnSeg(it, a, b).q; return Math.abs(q.x - it.x) + Math.abs(q.y - it.y); })) + 0.5; if (!best || way < best.way) best = { it, way }; }
+  return best;
+}
+function fbhCalc(f, r) {
+  const l = fbLay(r, 'fbh'); if (!l) return null; const va = l.va || 0.15, pipe = l.pipe || '16x2', [od, max] = FBH_PIPE[pipe], hk = hkvFor(f, r), feed = 2 * ((hk ? hk.way : 5) + 0.5), A = roomArea(f, r), area = A / va;
+  let n = 1; while (area / n + feed > max && n < 40) n++; return { l, va, pipe, od, max, hk: hk && hk.it, feed, area, n, each: area / n + feed, total: area + n * feed };
+}
+const hkvNeed = (f, it) => f.rooms.map(r => [r, fbhCalc(f, r)]).filter(([, c]) => c && c.hk === it);
+function fbhLoops(r, va, n) {   // Heizrohr als Mäander, in n gleich lange Kreise geteilt (schematisch)
+  return memo(['loop', roomKey(r), va, n].join('|'), () => {
+    const xs = r.points.map(p => p.x), ys = r.points.map(p => p.y), dir = Math.max(...xs) - Math.min(...xs) >= Math.max(...ys) - Math.min(...ys) ? 'h' : 'v', P = toUV(r.points, dir), vs = P.map(p => p.v), chains = [];
+    for (let v = Math.min(...vs) + va / 2; v < Math.max(...vs) - 0.02; v += va) for (const [a, b] of polyScan(P, v)) {
+      if (b - a < 2 * va) continue; const q = { v, a: a + va / 2, b: b - va / 2 }, c = chains.find(c => { const l = c[c.length - 1]; return Math.abs(l.v + va - v) < 1e-6 && Math.min(l.b, q.b) - Math.max(l.a, q.a) > va; }); if (c) c.push(q); else chains.push([q]);
+    }
+    const total = chains.flat().reduce((s, q) => s + q.b - q.a, 0), per = total / n, out = []; let k = 0, sum = 0;
+    for (const c of chains) { let cur = null, fw = true; for (const q of c) { if (sum > per * (k + 1) - 1e-6 && k < n - 1) { k++; cur = null; } if (!cur) out.push(cur = { k, pts: [] }); cur.pts.push(fromUV(fw ? q.a : q.b, q.v, dir), fromUV(fw ? q.b : q.a, q.v, dir)); fw = !fw; sum += q.b - q.a; } }
+    return out;
+  });
+}
+
+/* ---------- Abgehängte Decke ---------- */
+const newCeil = () => ({ drop: 0.1, grid: 'dbl', board: '2000x1250', lay: 1, art: 'gkb', dir: 'auto', bar: 0, ins: 0, load: false });
+const ceilMin = d => r3(0.0125 * d.lay + (d.grid === 'dbl' ? 0.054 : 0.027) + 0.005);
+const ceilHang = d => { const q = d.drop - 0.0125 * d.lay - (d.grid === 'dbl' ? 0.027 : 0); return q <= 0.125 ? ['dir125', 'Direktabhänger 125 mm für CD 60/27'] : q <= 0.2 ? ['dir200', 'Direktabhänger 200 mm für CD 60/27'] : ['nonius', 'Noniusabhänger für CD 60/27 (Ober- und Unterteil mit Sicherung)']; };
+const ceilCalc = (r, dk, board = dk.board) => memo(['dk', roomKey(r), JSON.stringify(dk), board].join('|'), () => { const B = GKP.find(b => b[0] === board) || GKP[0]; return (dk.dir === 'h' || dk.dir === 'v' ? [dk.dir] : ['h', 'v']).map(d => ceilLay(r.points, dk, B, d)).sort((a, b) => a.cost - b.cost)[0]; });
+function ceilLay(P0, dk, B, dir) {   // dir = Längsrichtung der Platten, die Tragprofile laufen quer dazu
+  const [, L, W] = B, step = L / Math.ceil(L / 0.5 - 1e-9), P = toUV(P0, dir), Q = P.map(p => ({ u: p.v, v: p.u })), us = P.map(p => p.u), vs = P.map(p => p.v), u0 = Math.min(...us), u1 = Math.max(...us), v0 = Math.min(...vs), v1 = Math.max(...vs);
+  const kg = dk.lay * 10 + (dk.grid === 'dbl' ? 3 : 2.2) + (dk.ins || 0) * 0.02 + (dk.load ? 15 : 0), cls = kg <= 15.3 ? 0 : kg <= 30.6 ? 1 : 2, trag = [], grund = [], hang = []; let cross = 0, a = 0, c = 0;
+  for (let k = 1; u0 + k * step < u1 - 0.05; k++) for (const s of polyScan(Q, u0 + k * step)) trag.push([u0 + k * step, ...s]);
+  if (dk.grid === 'dbl') {
+    const H = v1 - v0, n = Math.max(1, Math.ceil(H / (cls > 1 ? 0.8 : 1) - 1e-6)); c = H / n; a = HANG_D[clamp(Math.ceil(c * 10 - 1e-6), 5, 10)][cls];
+    for (let j = 1; j < n; j++) for (const s of polyScan(P, v0 + j * c)) grund.push([v0 + j * c, ...s]);
+    for (const [v, s, e] of grund) {
+      cross += trag.filter(t => t[0] > s && t[0] < e && v > t[1] && v < t[2]).length; const S = e - s;
+      if (S <= 0.5) hang.push([(s + e) / 2, v]); else { const m = Math.max(1, Math.ceil((S - 0.5) / a - 1e-6)); for (let i = 0; i <= m; i++) hang.push([s + 0.25 + i * (S - 0.5) / m, v]); }
+    }
+  } else { a = HANG_S.find(q => step <= q[0] + 1e-6 || q[0] === 0.5)[1][cls]; for (const [u, s, e] of trag) { const m = Math.ceil((e - s) / a - 1e-6); for (let i = 1; i < m; i++) hang.push([u, s + i * (e - s) / m]); } }
+  const lay = layBoards(P0, L, W, dir, { step }), lay2 = dk.lay > 1 ? layBoards(P0, L, W, dir, { step, shift: W / 2, stock: { n: 0, rest: lay.stock.rest.map(q => ({ ...q })) } }) : null;
+  const lens = [...trag, ...grund].map(([, s, e]) => e - s - 0.01), bars = bestBars(lens, dk.bar), nB = lay.n + (lay2 ? lay2.n : 0);
+  return { dir, B, L, W, step, c, a, cls, trag, grund, hang, cross, lens, bars, lay, lay2, n: nB, area: nB * L * W, cost: nB * L * W * 3 + bars.n * bars.B * 1.2 + hang.length * 0.5 };
+}
+const edgeLens = r => roomEdges(r.points).map(e => e.L);
+
+/* ---------- Materialliste ----------
+   matCalc(list) sammelt den Bedarf über alle Räume; Plattenreste und Profilreste aus einem Raum werden im nächsten verwendet.
+   Paketgrößen sind änderbar und stehen in project.settings.packs[key]. */
+const EPS_PACK = { 20: 12, 30: 8, 40: 6, 50: 5, 60: 4, 70: 3, 80: 3, 100: 2, 120: 2 };
+const PACK_PL = { Sack: 'Säcke', Paket: 'Pakete', Rolle: 'Rollen', Flasche: 'Flaschen', Leiste: 'Leisten' };
+const packOf = (key, def) => { const p = (project.settings.packs || {})[key]; return p ? [p] : [].concat(def); };
+function buyPacks(need, sizes) {   // wenig übrig, dann wenige Gebinde
+  const S = [...sizes].sort((a, b) => b - a); let best = null; if (need <= 1e-6) return { list: [], sum: 0 };
+  for (let k = Math.ceil(need / S[0] - 1e-6); k >= 0; k--) { const list = Array(k).fill(S[0]); let left = need - k * S[0]; if (left > 1e-6) { if (S.length < 2) break; const s = [...S].reverse().find(q => q >= left) || S[1]; list.push(...Array(Math.ceil(left / s - 1e-6)).fill(s)); } const sum = list.reduce((a, q) => a + q, 0); if (!best || sum < best.sum - 1e-6) best = { list, sum }; }
+  return best;
+}
+function matCalc(list, o = {}) {
+  const M = new Map(), stock = {}, res = 1 + (project.settings.reserve || 0) / 100, S = k => stock[k] = stock[k] || newStock(), cd = {}, ud = [], rolls = {}, skirt = [];
+  const add = (sec, key, n, need, u, x = {}) => { const e = M.get(key) || { sec, key, n, need: 0, u, ...x }; e.need += need; if (x.info) e.info = x.info; M.set(key, e); };
+  const brd = (sec, key, n, cnt, L, W, A, x = {}) => { add(sec, key, n, cnt, 'Platten', { area: 0, L, W, ...x }); M.get(key).area += A; };
+  for (const [f, r] of list) {
+    const A = roomArea(f, r), U = polyPerimeter(r.points);
+    for (const l of r.fb ? r.fb.layers : []) {
+      const d = l.d, B = 'Fußboden', H = 'Fußbodenheizung';
+      if (l.k === 'osb') { const F0 = OSB_F.find(q => q[0] === l.f) || OSB_F[0], key = 'osb' + d + F0[0], w = bestLay(r.points, F0[1], F0[2], { stock: S(key), nf: F0[2] < 1 }); stock[key] = w.stock; brd(B, key, `OSB/3 ${d} mm, ${F0[3]}`, w.n, F0[1], F0[2], A); add(B, 'osbs' + d, `Holzschrauben für OSB, ca. ${Math.max(40, Math.ceil(d * 2.5 / 10) * 10)} mm lang`, A * 15, 'Stück', { pack: 200, pn: 'Paket', info: 'Richtwert 15 je m², wenn die Platten auf Balken verschraubt werden' }); }
+      else if (l.k === 'schutt') add(B, 'schutt', 'Ausgleichsschüttung', A * d, 'l', { pack: 50, pn: 'Sack', info: 'Schütthöhe nach Aufbau, 10 l je m² und cm' });
+      else if (l.k === 'eps' || l.k === 'tsd') add(B, l.k + d, (l.k === 'eps' ? 'EPS-Dämmung DEO 035, ' : 'Trittschalldämmung, ') + d + ' mm', A * 1.05, 'm²', { pack: EPS_PACK[d] || Math.max(1, Math.floor(480 / d) / 2), pn: 'Paket', info: '5 % Verschnitt' });
+      else if (l.k === 'pur') add(B, 'pur' + d, `PUR/PIR-Dämmung, ${d} mm`, A * 1.05, 'm²', { pack: r3(Math.max(1, Math.floor(480 / d)) * 0.72), pn: 'Paket', info: '5 % Verschnitt' });
+      else if (l.k === 'tack') add(H, 'tack' + d, `Tackerplatte mit Gewebefolie, ${d} mm`, A * 1.05, 'm²', { pack: 10, pn: 'Rolle', info: '5 % Verschnitt' });
+      else if (l.k === 'folie') add(B, 'folie', 'PE-Folie 0,2 mm', A * 1.15, 'm²', { pack: [50, 100], pn: 'Rolle', info: '15 % für Überlappung und Randhochzug' });
+      else if (l.k === 'fbh') { const c = fbhCalc(f, r); (rolls[c.pipe] = rolls[c.pipe] || []).push(...Array(c.n).fill(Math.ceil(c.each))); add(H, 'nadel', 'Tackernadeln', c.total * 2.5, 'Stück', { pack: 300, pn: 'Paket', info: 'Richtwert 2,5 je m Rohr' }); }
+      else if (l.k === 'ct' || l.k === 'ca') { const kg = l.k === 'ct' ? 20 : 19; add(B, l.k, l.k === 'ct' ? 'Zementestrich CT-C25-F4' : 'Fließestrich Calciumsulfat CA-C25-F5', A * d / 10 * kg, 'kg', { pack: 40, pn: 'Sack', vol: 0 }); M.get(l.k).vol += A * d / 1000; }
+      else if (l.k === 'trock') { const key = 'trock' + d, w = bestLay(r.points, 1.5, 0.5, { stock: S(key), off: 0.2, nf: true }); stock[key] = w.stock; brd(B, key, `Trockenestrich-Element ${d} mm, 1,50 × 0,50 m`, w.n, 1.5, 0.5, A); add(B, 'trk', 'Estrichkleber für Trockenestrich', A * 0.05, 'kg', { pack: 1, pn: 'Flasche', info: '50 g je m²' }); add(B, 'trs', 'Schnellbauschrauben für Trockenestrich', A * 12, 'Stück', { pack: 250, pn: 'Paket', info: 'Richtwert 12 je m²' }); }
+      else if (l.k === 'masse') add(B, 'masse', 'Ausgleichsmasse', A * d * 1.6, 'kg', { pack: 25, pn: 'Sack', info: '1,6 kg je m² und mm' });
+      else if (l.k === 'parkett') { add(B, 'park' + d, `Parkett ${d} mm`, A * 1.1, 'm²', { pack: 2.5, pn: 'Paket', info: '10 % Verschnitt' }); add(B, 'parkk', 'Parkettkleber', A * 1.2, 'kg', { pack: 15, pn: 'Eimer', info: '1,2 kg je m², bei Fußbodenheizung besser vollflächig verkleben' }); }
+      else if (l.k === 'laminat') { add(B, 'lam' + d, `Laminat / Vinyl ${d} mm`, A * 1.1, 'm²', { pack: 2.2, pn: 'Paket', info: '10 % Verschnitt' }); add(B, 'lamu', 'Unterlage für Laminat / Vinyl', A * 1.05, 'm²', { pack: 10, pn: 'Rolle' }); }
+      else if (l.k === 'fliese') { add(B, 'fli', 'Bodenfliesen', A * 1.1, 'm²', { pack: 1.44, pn: 'Paket', info: '10 % Verschnitt' }); add(B, 'flik', 'Flexkleber', A * 4, 'kg', { pack: 25, pn: 'Sack', info: '4 kg je m²' }); add(B, 'flif', 'Fugenmörtel', A * 0.5, 'kg', { pack: 5, pn: 'Beutel', info: '0,5 kg je m²' }); }
+      else if (l.k === 'fluessig') { add(B, 'flg', 'Grundierung für Flüssigfußboden', A * 0.3, 'kg', { pack: 5, pn: 'Gebinde', info: '0,3 kg je m²' }); add(B, 'flu', 'Flüssigfußboden (Epoxid/PU)', A * d * 1.4, 'kg', { pack: 10, pn: 'Gebinde', info: '1,4 kg je m² und mm' }); }
+      else if (l.k === 'own') add(B, 'own' + (l.n || '') + d, `${flName(l)}, ${mmText(d)}`, A, 'm²');
+      if (SCREED.has(l.k)) add(B, 'rand', 'Randdämmstreifen', U * 1.05, 'm', { pack: 25, pn: 'Rolle' });
+      if (l.k === 'parkett' || l.k === 'laminat') { const E = r.points.map((a, i) => [a, r.points[(i + 1) % r.points.length]]), doors = f.openings.filter(q => q.sill < 0.05).reduce((s, q) => { const c = openingFrame(f, q), t = c && c.w.thickness / 2 + 0.03; return s + (c && E.some(([a, b]) => projOnSeg(c.c, a, b).d < t) ? q.width : 0); }, 0); skirt.push(Math.max(0, U - doors)); }
+    }
+    if (r.dk) {
+      const dk = r.dk, c = ceilCalc(r, dk), K = 'Abgehängte Decke', key = 'gk' + dk.art + dk.board, art = GK_ART.find(q => q[0] === dk.art)[1].split(' ')[0], st = S(key), P = r.points;
+      let n = layBoards(P, c.L, c.W, c.dir, { step: c.step, stock: st }).n; if (dk.lay > 1) n += layBoards(P, c.L, c.W, c.dir, { step: c.step, shift: c.W / 2, stock: st }).n;
+      brd(K, key, `Gipskartonplatte ${art} 12,5 mm, ${c.B[3].split(' (')[0]}`, n, c.L, c.W, A * dk.lay);
+      (cd[dk.bar || 0] = cd[dk.bar || 0] || []).push(...c.lens); ud.push(...edgeLens(r)); const hk = ceilHang(dk), fx = edgeLens(r).reduce((s, l) => s + Math.ceil(l / 0.625) + 1, 0);
+      add(K, hk[0], hk[1], c.hang.length, 'Stück', { pack: 50, pn: 'Paket' }); add(K, 'anker', 'Deckennagel / Deckendübel für Abhänger', c.hang.length, 'Stück', { pack: 100, pn: 'Paket', info: '1 je Abhänger, passend zur Rohdecke' });
+      if (hk[0] !== 'nonius') add(K, 'ln', 'Blechschrauben LN 3,5 × 11', c.hang.length * 2, 'Stück', { pack: 100, pn: 'Paket', info: '2 je Abhänger' });
+      if (c.cross) add(K, 'kreuz', 'Kreuzverbinder für CD 60/27', c.cross, 'Stück', { pack: 50, pn: 'Paket' });
+      add(K, 'udd', 'Schlagdübel 6 × 40 für UD-Profil', fx, 'Stück', { pack: 100, pn: 'Paket', info: 'alle 62,5 cm' });
+      const k1 = 0.5 / c.step * (c.W < 0.7 ? 0.17 / 0.15 : 1); add(K, 'tn25', 'Schnellbauschrauben TN 3,5 × 25', A * (dk.lay > 1 ? 9 : 17) * k1, 'Stück', { pack: [250, 1000], pn: 'Paket', info: 'Abstand ' + (c.W < 0.7 ? '15' : '17') + ' cm' }); if (dk.lay > 1) add(K, 'tn35', 'Schnellbauschrauben TN 3,5 × 35 (zweite Lage)', A * 17 * k1, 'Stück', { pack: [250, 1000], pn: 'Paket' });
+      add(K, 'spachtel', 'Fugenspachtel', A * (dk.lay > 1 ? 0.5 : 0.3), 'kg', { pack: [5, 25], pn: 'Sack', info: dk.lay > 1 ? '0,5 kg je m²' : '0,3 kg je m²' }); add(K, 'band', 'Fugendeckstreifen', (c.lay2 || c.lay).ends + (c.lay2 || c.lay).longs, 'm', { pack: [25, 75], pn: 'Rolle', info: 'alle sichtbaren Fugen' });
+      add(K, 'trenn', 'Trennstreifen für den Wandanschluss', U, 'm', { pack: 50, pn: 'Rolle' }); if (dk.ins) add(K, 'mw' + dk.ins, `Mineralwolle ${dk.ins} mm`, A * 1.05, 'm²', { pack: r3(Math.max(1, Math.round(600 / dk.ins)) * 0.75), pn: 'Paket' });
+    }
+  }
+  let joins = 0; const KD = 'Abgehängte Decke';
+  for (const b in cd) { const c = bestBars(cd[b], +b); joins += c.joins; add(KD, 'cd' + c.B, `CD-Profil 60/27, ${fmt(c.B)} m`, c.n, 'Stangen', { info: `${fmt(c.m, 1)} m eingebaut`, unit: 1 }); }
+  if (joins) add(KD, 'lv', 'Längsverbinder für CD 60/27', joins, 'Stück', { pack: 50, pn: 'Paket' });
+  if (ud.length) { const c = cutBars(ud, 3); add(KD, 'ud', 'UD-Profil 28/27, 3,00 m', c.n, 'Stangen', { info: `${fmt(c.m, 1)} m eingebaut`, unit: 1 }); }
+  if (skirt.length) add('Fußboden', 'sockel', 'Sockelleisten', skirt.reduce((a, b) => a + b, 0) * 1.05, 'm', { pack: 2.5, pn: 'Leiste' });
+  for (const p in rolls) { const c = cutRolls(rolls[p], packOf('rohr' + p, [100, 200, 500]).sort((a, b) => a - b)), sum = rolls[p].reduce((a, b) => a + b, 0); add('Fußbodenheizung', 'rohr' + p, `Heizrohr ${p.replace('x', ' × ')} mm`, sum, 'm', { buy: c.list.length ? countText(c.list, 'm') + ' Rolle' + (c.list.length > 1 ? 'n' : '') : 'Rolle zu kurz für den längsten Heizkreis', info: `${rolls[p].length} Heizkreise, jeder aus einem Stück`, pack: [100, 200, 500], pn: 'Rolle' }); }
+  if (o.hkv) for (const f of o.hkv) for (const it of f.items) if (it.type === 'hkv') { const n = it.hk || hkvNeed(f, it).reduce((s, [, c]) => s + c.n, 0); if (!n) continue; const H = 'Fußbodenheizung'; add(H, 'hkv' + n, `Heizkreisverteiler mit ${n} Heizkreisen`, 1, 'Stück'); add(H, 'hks' + HKV_W(n), `Verteilerschrank Unterputz, ca. ${Math.round(HKV_W(n) * 1000)} mm breit`, 1, 'Stück', { info: 'Breite je nach Hersteller etwas anders' }); add(H, 'klemm', 'Klemmverschraubungen für das Heizrohr', n * 2, 'Stück', { info: '2 je Heizkreis' }); add(H, 'stell', 'Stellantriebe (wenn je Raum geregelt wird)', n, 'Stück'); }
+  const rank = e => [/^(gk|rohr|osb\d|L)/, /^cd/, /^ud$/, /^lv$/, /^(dir|nonius)/, /^kreuz/].findIndex(q => q.test(e.key)) + 1 || 9, out = [...M.values()].sort((a, b) => a.sec === b.sec ? rank(a) - rank(b) : 0);
+  for (const e of out) {
+    if (e.L) { const n = Math.ceil(e.need * res - 1e-6); e.buy = `${n} Platten`; e.info = `${fmt(n * e.L * e.W, 1)} m² für ${fmt(e.area, 1)} m², ${Math.max(0, Math.round(100 - 100 * e.area / (n * e.L * e.W)))} % Rest`; e.needT = fmt(e.area, 1) + ' m²'; continue; }
+    if (e.unit) { e.buy = `${Math.ceil(e.need * res - 1e-6)} Stangen`; e.needT = e.info; e.info = ''; continue; }
+    const need = e.need * (/Stück/.test(e.u) && !e.pack ? 1 : res); e.needT = fmt(need, e.u === 'm²' || (e.u === 'kg' && need < 100) || (e.u === 'm' && need < 100) ? 1 : 0) + ' ' + e.u;
+    if (e.vol) e.info = `= ${fmt(e.vol * res, 2)} m³, ab etwa 1 m³ lohnt die Lieferung mit Pumpe`;
+    if (e.buy) continue; if (!e.pack) { e.buy = e.u === 'Stück' ? `${Math.ceil(need)} Stück` : e.needT; continue; }
+    const b = buyPacks(need, packOf(e.key, e.pack)); e.buy = [...new Set(b.list)].sort((x, y) => y - x).map(s => { const n = b.list.filter(q => q === s).length; return `${n} ${n > 1 ? PACK_PL[e.pn] || e.pn : e.pn} à ${fmt(s, s % 1 ? 2 : 0).replace(/(,\d)0$/, '$1')} ${e.u === 'Stück' ? 'St.' : e.u}`; }).join(' + ');
+  }
+  return out;
+}
+
+/* ---------- Ausbau: Höhen ---------- */
+const ceilZ = (f, r) => r3(f.height - (r && r.dk ? r.dk.drop : 0));   // Unterkante Decke über OKFFB
+const hasRiss = f => f.items.some(i => i.type === 'meterriss');
+const buildUp = (f, r) => r && r.fb ? fbSum(r) : okffb(f);
+function setDk(f, r, fn) {   // Deckenlampen und Rauchmelder rücken mit der Decke mit
+  const a = ceilZ(f, r); fn(); const b = ceilZ(f, r);
+  if (a !== b) for (const it of f.items) if ((LIBMAP[it.type] || {}).z === 'ceil' && Math.abs(it.z + it.h - a) < 0.011 && roomAt(f, it) === r) it.z = r3(Math.max(0, b - it.h));
+  changed();
+}
+const FL_KG = { osb: 0.62, schutt: 0.45, eps: 0.02, pur: 0.03, tsd: 0.05, tack: 0.03, ct: 2, ca: 1.9, trock: 1.2, masse: 1.6, parkett: 0.7, laminat: 0.9, fliese: 2, fluessig: 1.4, own: 1 };   // kg je m² und mm, Richtwerte
+const fbKg = r => r.fb.layers.reduce((s, l) => s + (FL_KG[l.k] || 0) * (l.d || 0), 0);
+function fbWarn(f, r) {
+  const L = r.fb.layers, out = [], at = k => L.findIndex(l => l.k === k), fi = at('fbh'), over = L.slice(fi + 1), scr = over.find(l => SCREED.has(l.k)), c = fbhCalc(f, r);
+  if (c) {
+    if (!scr) out.push('Über dem Heizrohr fehlt der Estrich.');
+    else if (scr.k === 'trock') out.push('Unter Trockenestrich brauchst du ein eigenes Trockenbau-System mit Verlegeplatten für das Rohr. Estrich als Schicht wählen oder das System beim Hersteller anfragen.');
+    else if (scr.d - c.od < (scr.k === 'ct' ? 45 : 35)) out.push(`Über dem Heizrohr liegen nur ${mmText(scr.d - c.od)} Estrich. Üblich sind mindestens ${scr.k === 'ct' ? 45 : 35} mm, also ${mmText((scr.k === 'ct' ? 45 : 35) + c.od)} Estrich gesamt.`);
+    if (!L.slice(0, fi).some(l => /^(eps|pur|tack)$/.test(l.k))) out.push('Unter der Fußbodenheizung fehlt eine Dämmung.');
+    if (!c.hk) out.push('In diesem Stockwerk steht noch kein Heizkreisverteiler. Bis dahin rechne ich mit 5 m Weg je Raum.');
+  }
+  const osb = L.find(l => l.k === 'osb'); if (osb && osb.d < 18 && at('osb') === 0) out.push('OSB als tragender Boden auf Balken: üblich sind mindestens 18 mm, besser 22 mm. Das hängt vom Balkenabstand ab.');
+  const diff = f.rooms.filter(q => q !== r && q.fb && Math.abs(fbSum(q) - fbSum(r)) > 0.004); if (diff.length) out.push(`Anderer Aufbau in ${diff.slice(0, 3).map(q => `„${q.name}“ (${cm1(fbSum(q))})`).join(', ')}${diff.length > 3 ? ' …' : ''}: Das gibt einen Absatz an der Tür.`);
+  if (fbSum(r) > f.slab && sortedFloors()[0] !== f) out.push(`Der Aufbau (${cm1(fbSum(r))}) ist dicker als die ganze Decke im Plan (${cm1(f.slab)}). Deckenstärke unter „Stockwerk“ prüfen, sie zählt mit Fußbodenaufbau.`);
+  return out;
+}
+// Höhen der Schichtoberkanten, vom Meterriss nach unten gemessen
+function rissRows(f, r) {
+  const L = r && r.fb ? [...r.fb.layers].reverse().filter(l => l.d) : [], rows = []; let z = 1;
+  for (const l of L) { rows.push([`Oberkante ${flName(l)}`, z]); z += l.d / 1000; }
+  if (!L.length) rows.push(['Fertigfußboden (OKFFB)', 1]);
+  rows.push(['Rohboden (OKRF)', 1 + buildUp(f, r)]); return rows;
+}
+const rissTable = (f, r) => h('div', { class: 'list' }, rissRows(f, r).map(([n, v]) => h('div', { class: 'it', style: 'cursor:default;padding:4px 8px' }, h('span', { class: 'grow' }, n), h('b', {}, '− ' + fmt(v * 100, 1) + ' cm'))));
+async function okffbDlg(f) {
+  const auto = Math.max(0, ...f.rooms.map(fbSum)), v = await promptDlg('Höhe des Fertigfußbodens', `Fertigfußboden über Rohboden in cm. Leer = aus dem Fußbodenaufbau (${fmt(auto * 100, 1)} cm)`, f.okffb != null ? fmt(f.okffb * 100, 1) : '');
+  if (v == null) return; const n = parseLen(v); if (n == null || n < 0) delete f.okffb; else f.okffb = r3(n / 100); changed(); renderToolOpts();
+}
+async function rawDlg(f) {   // Rohbauhöhe eingeben → lichte Höhe ab Fertigfußboden
+  const v = parseLen(await promptDlg('Rohbauhöhe', 'Gemessen vom Rohboden bis zur Rohdecke, in m', fmt(f.height + okffb(f))) || ''); if (!v) return;
+  if (v - okffb(f) < 1) { toast('Das ist zu niedrig. Bitte in Metern eingeben, z. B. 2,75.'); return; }
+  f.height = r3(v - okffb(f)); changed(); toast(`Lichte Höhe ab Fertigfußboden: ${fmt(f.height)} m.`);
+}
+
+/* ---------- Ausbau: Zeichnen im Plan ---------- */
+const FBH_COL = ['#e2574c', '#e08a2e', '#c2408f', '#a8552a', '#8e5bd0', '#d1495b'];
+const ausbShows = k => tool === 'build' ? ausb.tab === k : project.settings[k === 'boden' ? 'showFbh' : 'showDk'];
+function drawAusbau(f) {
+  if (ausbShows('boden')) for (const r of f.rooms) if (r.points.length > 2 && fbLay(r, 'fbh')) drawFbh(f, r);
+  if (ausbShows('decke')) for (const r of f.rooms) if (r.points.length > 2 && r.dk) drawDk(f, r);
+}
+function drawFbh(f, r) {
+  const c = fbhCalc(f, r); ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  if (c.va * view.s < 2.2) { pathPoly(r.points); ctx.fillStyle = 'rgba(226,87,76,.25)'; ctx.fill(); ctx.restore(); return; }
+  ctx.lineWidth = clamp(0.016 * view.s, 1, 5);
+  for (const l of fbhLoops(r, c.va, c.n)) { ctx.strokeStyle = FBH_COL[l.k % FBH_COL.length]; ctx.beginPath(); l.pts.forEach((p, i) => { const q = w2s(p); ctx[i ? 'lineTo' : 'moveTo'](q.x, q.y); }); ctx.stroke(); }
+  ctx.restore();
+}
+function drawFeeds(f) {   // Anbindung der Räume zum Verteiler (schematisch, über den Wänden)
+  if (ausbShows('boden')) for (const r of f.rooms) if (r.points.length > 2 && fbLay(r, 'fbh')) {
+    const c = fbhCalc(f, r); if (!c.hk || pointInPoly(c.hk, r.points)) continue;
+    let b = null; r.points.forEach((a, i) => { const q = projOnSeg(c.hk, a, r.points[(i + 1) % r.points.length]); if (!b || q.d < b.d) b = q; });
+    const A = w2s(c.hk), B = w2s(b.q); ctx.save(); ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke(); ctx.restore();
+  }
+}
+function drawDk(f, r) {
+  const c = ceilCalc(r, r.dk), P = (u, v) => w2s(fromUV(u, v, c.dir)), line = (u0, v0, u1, v1) => { const a = P(u0, v0), b = P(u1, v1); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); };
+  ctx.save(); pathPoly(r.points); ctx.clip();
+  if (ausb.plat) for (const q of c.lay.pcs) {
+    const a = P(q.u0, q.v0), b = P(q.u1, q.v1), x = Math.min(a.x, b.x), y = Math.min(a.y, b.y), w = Math.abs(b.x - a.x), hh = Math.abs(b.y - a.y);
+    ctx.fillStyle = q.cut ? 'rgba(245,190,90,.28)' : 'rgba(255,255,255,.72)'; ctx.fillRect(x, y, w, hh); ctx.strokeStyle = '#8a6d2f'; ctx.lineWidth = 1.3; ctx.strokeRect(x, y, w, hh);
+  }
+  if (ausb.prof) {
+    ctx.strokeStyle = '#1c9a75'; ctx.lineWidth = clamp(0.03 * view.s, 1.2, 8); ctx.beginPath(); for (const [u, s, e] of c.trag) line(u, s, u, e); ctx.stroke();
+    ctx.strokeStyle = '#2f6fec'; ctx.lineWidth = clamp(0.045 * view.s, 1.8, 11); ctx.beginPath(); for (const [v, s, e] of c.grund) line(s, v, e, v); ctx.stroke();
+    ctx.fillStyle = '#e11d48'; for (const [u, v] of c.hang) { const q = P(u, v); ctx.beginPath(); ctx.arc(q.x, q.y, clamp(0.035 * view.s, 2, 7), 0, 7); ctx.fill(); }
+  }
+  if (ausb.plat) { ctx.font = '700 11px Inter, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; for (const q of c.lay.pcs) { const a = P(q.u0, q.v0), b = P(q.u1, q.v1); if (Math.abs(b.x - a.x) < 22 || Math.abs(b.y - a.y) < 16) continue; const x = Math.min(a.x, b.x) + 11, y = Math.min(a.y, b.y) + 10; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fill(); ctx.fillStyle = '#6b5216'; ctx.fillText(q.nr, x, y + 0.5); } }
+  ctx.restore();
+}
+const ausbText = (f, r) => ausb.tab === 'boden' ? (r.fb ? `${cm1(fbSum(r))} Aufbau` : '') : r.dk ? `−${cm1(r.dk.drop)} → ${fmt(ceilZ(f, r))} m` : '';
+function drawAusbLabels(f) {
+  if (tool !== 'build') return;
+  for (const r of f.rooms) if (r.points.length > 2) { const c = w2s(centroid(r.points)), t = ausbText(f, r), b = bauFor(r), y = c.y + (b && b.total ? 46 : 27); if (t && (Math.max(...r.points.map(p => p.x)) - Math.min(...r.points.map(p => p.x))) * view.s > 90) canvasLabel(c.x, y, t, { bg: ausb.tab === 'boden' ? '#9a4b2f' : '#2b5cb8', font: '600 11px Inter, system-ui', h: 18 }); }
+}
+// Meterriss im Plan: rotes Höhendreieck an der Wand
+function drawRiss(it) {
+  const s = view.s, w = Math.max(it.w * s, 18); ctx.strokeStyle = ctx.fillStyle = '#e11d48'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-w / 2, 0); ctx.lineTo(w / 2, 0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, 1); ctx.lineTo(-6, 11); ctx.lineTo(6, 11); ctx.closePath(); ctx.fill();
+  const a = it.rot * Math.PI / 180; ctx.rotate(-a); const x = -Math.sin(a) * 22, y = Math.cos(a) * 22;
+  ctx.font = '700 11px Inter, system-ui'; ctx.textBaseline = 'middle'; ctx.textAlign = Math.abs(x) > 12 ? (x > 0 ? 'left' : 'right') : 'center'; const t = '+1,00', tw = ctx.measureText(t).width, x0 = ctx.textAlign === 'center' ? -tw / 2 : ctx.textAlign === 'left' ? 0 : -tw;
+  ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(x * 0.75 + x0 - 2, y - 7, tw + 4, 14); ctx.fillStyle = '#e11d48'; ctx.fillText(t, x * 0.75, y + 0.5);
+}
+function rissItem(f, p) { const it = newItem(f, 'meterriss', p); it.place = 'wall'; return placeItem(f, it, p, 'wall') ? it : null; }
+// Wandstücke auf Höhe z ohne Türen und Fenster (für die Meterriss-Linie)
+function wallLines(f, r, z) {
+  const out = [];
+  for (const e of roomEdges(r.points)) {
+    if (e.L < 0.05) continue; const ux = e.dx / e.L, uy = e.dy / e.L, cut = [];
+    for (const o of f.openings) { if (o.sill > z || o.sill + o.height < z) continue; const c = openingFrame(f, o); if (!c) continue; const x = (c.c.x - e.a.x) * ux + (c.c.y - e.a.y) * uy, d = Math.abs((c.c.x - e.a.x) * uy - (c.c.y - e.a.y) * ux); if (d < c.w.thickness / 2 + 0.05 && x > 0 && x < e.L && Math.abs(c.u.x * ux + c.u.y * uy) > 0.99) cut.push([x - o.width / 2, x + o.width / 2]); }
+    let x = 0; const at = t => ({ x: e.a.x + ux * t, y: e.a.y + uy * t }); for (const [a, b] of [...cut.sort((p, q) => p[0] - q[0]), [e.L, e.L]]) { if (a - x > 0.02) out.push([at(x), at(a)]); x = Math.max(x, b); }
+  }
+  return out;
+}
+/* ---------- Ausbau in 3D ---------- */
+function ausbau3D(f, fg, cur) {
+  if (hasRiss(f)) {
+    const P = []; for (const r of f.rooms) if (r.points.length > 2) { const c = centroid(r.points); for (const [a, b] of wallLines(f, r, 1)) { const n = { x: -(b.y - a.y), y: b.x - a.x }, l = Math.hypot(n.x, n.y) || 1, m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, k = (pointInPoly({ x: m.x + n.x / l * 0.02, y: m.y + n.y / l * 0.02 }, r.points) ? 0.006 : -0.006) / l; for (const q of [a, b]) P.push(q.x + n.x * k, 1, q.y + n.y * k); } }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); fg.add(new THREE.LineSegments(geo, T3.rissMat = T3.rissMat || new THREE.LineBasicMaterial({ color: '#e11d48' })));
+  }
+  if (tool !== 'build' || f !== cur) return;
+  const bar = (a, b, y, w, hh, m) => { const L = dist(a, b); if (L < 0.02) return; const e = box(L, hh, w, m); e.position.set((a.x + b.x) / 2, y, (a.y + b.y) / 2); e.rotation.y = -Math.atan2(b.y - a.y, b.x - a.x); fg.add(e); };
+  if (ausb.tab === 'decke') for (const r of f.rooms) if (r.dk && r.points.length > 2) {
+    const c = ceilCalc(r, r.dk), zn = mat('#c3ccd4', { roughness: 0.35, metalness: 0.6 }), y0 = ceilZ(f, r) + 0.0125 * r.dk.lay, at = (u, v) => fromUV(u, v, c.dir);
+    for (const [u, s, e] of c.trag) bar(at(u, s), at(u, e), y0 + 0.0135, 0.06, 0.027, zn);
+    for (const [v, s, e] of c.grund) bar(at(s, v), at(e, v), y0 + 0.0405, 0.06, 0.027, mat('#8fb0e8', { roughness: 0.35, metalness: 0.5 }));
+    const top = y0 + (r.dk.grid === 'dbl' ? 0.054 : 0.027); for (const [u, v] of c.hang) { const q = at(u, v), l = Math.max(0.01, f.height - top), m = box(0.02, l, 0.02, mat('#e11d48')); m.position.set(q.x, top + l / 2, q.y); fg.add(m); }
+  }
+  if (ausb.tab === 'boden') for (const r of f.rooms) if (fbLay(r, 'fbh') && r.points.length > 2) {
+    const c = fbhCalc(f, r), P = []; for (const l of fbhLoops(r, c.va, c.n)) for (let i = 1; i < l.pts.length; i++) P.push(l.pts[i - 1].x, 0.02, l.pts[i - 1].y, l.pts[i].x, 0.02, l.pts[i].y);
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); fg.add(new THREE.LineSegments(geo, T3.fbhMat = T3.fbhMat || new THREE.LineBasicMaterial({ color: '#e2574c' })));
+  }
+}
+
+/* ---------- Ausbau: Seitenleiste ---------- */
+const segBtns = (opts, cur, set) => h('div', { class: 'btns', style: 'margin:0 0 10px' }, opts.map(([v, l]) => h('button', { class: cur === v ? 'primary' : '', onclick: () => set(v) }, l)));
+const setAusb = v => { ausb.tab = v; renderToolOpts(); renderPanel(); requestDraw(); dirty3d = true; };
+function showRoom(r) {   // am Handy: Raum in den freien Bereich über der Leiste rücken
+  if (!isMobile()) return; const xs = r.points.map(p => p.x), ys = r.points.map(p => p.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), top = 16, bot = CH - 0.5 * innerHeight + 58 - 16; if (bot - top < 90) return;
+  const a = w2s({ x: x0, y: y0 }), b = w2s({ x: x1, y: y1 }); if (a.x > 6 && b.x < CW - 6 && a.y > top && b.y < bot) return;
+  view.s = clamp(Math.min(view.s, (CW - 40) / (x1 - x0), (bot - top) / (y1 - y0)), 5, 300); view.ox = CW / 2 - (x0 + x1) / 2 * view.s; view.oy = (top + bot) / 2 - (y0 + y1) / 2 * view.s;
+}
+function openBuild(r, tab) { ausb.tab = tab; setTool('build'); if (r) { selection = { kind: 'room', id: r.id }; showRoom(r); } renderPanel(); openSheet(); requestDraw(); dirty3d = true; }
+const smallSel = (opts, cur, set, title) => { const s = h('select', { title }, opts.map(([v, l]) => h('option', { value: v }, l))); s.value = String(cur); s.onchange = () => set(s.value); return s; };
+const ausbSub = (f, r) => [r.fb && `Boden ${cm1(fbSum(r))}`, r.dk && `Decke −${cm1(r.dk.drop)}`].filter(Boolean).join(' · ');
+function renderBuild(p, f) {
+  if (isMobile()) renderToolOpts();
+  const r = selection && selection.kind === 'room' ? findEl('room', selection.id, f) : null, xb = h('button', { class: 'icon-btn', title: 'Ausbau schließen', onclick: () => setTool('select') }); xb.innerHTML = svg('x');
+  const title = '🛠 Ausbau' + (r ? ' · ' + r.name : ''); setSheetTitle(title);
+  p.append(h('h2', {}, h('span', { style: 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, title), xb), segBtns([['boden', '🧱 Fußboden'], ['decke', '⬜ Decke']], ausb.tab, setAusb));
+  if (!r) {
+    p.append(h('div', { class: 'hint' }, f.rooms.length ? (isTouch() ? 'Raum antippen' : 'Raum im Plan anklicken') + ' oder hier wählen.' : 'Erst Räume anlegen: Werkzeug „Raum“, dann in den umschlossenen Bereich tippen.'));
+    p.append(h('div', { class: 'list' }, f.rooms.map(q => h('div', { class: 'it', onclick: () => { selection = { kind: 'room', id: q.id }; renderPanel(); requestDraw(); } }, h('span', { class: 'swatch', style: `background:${q.color}` }), h('span', { class: 'grow' }, q.name), h('span', { class: 'sub' }, ausbSub(f, q) || 'noch offen')))));
+    if (project.floors.some(q => q.rooms.some(s => s.fb || s.dk))) p.append(h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => matDlg('floor') }, '📋 Materialliste')));
+    return;
+  }
+  (ausb.tab === 'boden' ? buildFloor : buildCeil)(p, f, r);
+}
+function buildFloor(p, f, r) {
+  const start = T => { r.fb = { layers: T.map(([k, d]) => ({ k, d: d || 0, ...(k === 'fbh' ? { va: 0.15, pipe: '16x2' } : {}) })) }; changed(); };
+  const tpl = () => h('div', { class: 'list' }, FL_TPL.map(([n, T]) => h('div', { class: 'it', onclick: () => start(T) }, h('span', { class: 'grow', style: 'white-space:normal' }, n), h('span', { class: 'sub' }, cm1(T.reduce((s, q) => s + (q[1] || 0), 0) / 1000)))));
+  if (!r.fb) { p.append(h('div', { class: 'hint' }, 'Vorlage wählen, danach jede Schicht und Dicke anpassen.'), tpl(), h('div', { class: 'btns' }, h('button', { onclick: () => start([]) }, 'Selbst zusammenstellen'))); return; }
+  const L = r.fb.layers, A = roomArea(f, r), c = fbhCalc(f, r), upd = fn => { fn(); changed(); }, ORD = Object.keys(FL);
+  p.append(h('div', { class: 'stat' }, h('div', {}, h('b', {}, cm1(fbSum(r))), h('span', {}, 'Aufbauhöhe')), h('div', {}, h('b', {}, fmt(A, 1) + ' m²'), h('span', {}, 'Fläche')), h('div', {}, h('b', {}, 'ca. ' + fmt(fbKg(r), 0) + ' kg'), h('span', {}, 'je m²'))));
+  const add = h('select', { class: 'addlay' }, h('option', { value: '' }, '+ Schicht hinzufügen …'), ORD.map(k => h('option', { value: k }, FL[k].n)));
+  add.onchange = () => { const k = add.value; if (!k) return; let i = L.length; while (i > 0 && ORD.indexOf(L[i - 1].k) > ORD.indexOf(k)) i--; upd(() => L.splice(i, 0, { k, d: FL[k].v, ...(k === 'fbh' ? { va: 0.15, pipe: '16x2' } : {}) })); };
+  const rows = L.map((l, i) => {
+    const D = FL[l.k], own = async () => { const v = parseLen(await promptDlg(flName(l), 'Dicke in mm', l.d ? fmt(l.d, l.d % 1 ? 1 : 0) : '') || ''); if (v >= 0) upd(() => l.d = v); else renderPanel(); };
+    const ds = [...new Set([...D.d, l.d])].sort((a, b) => a - b).map(v => [v, mmText(v)]), ctl = [];
+    if (D.v || l.d) ctl.push(smallSel([...ds, ['own', 'eigene Dicke …']], l.d, v => v === 'own' ? own() : upd(() => l.d = +v), 'Dicke'));
+    if (l.k === 'osb') ctl.push(smallSel(OSB_F.map(q => [q[0], q[3]]), l.f || OSB_F[0][0], v => upd(() => l.f = v), 'Plattenformat'));
+    if (l.k === 'fbh') ctl.push(smallSel(FBH_VA, l.va || 0.15, v => upd(() => l.va = +v), 'Verlegeabstand'), smallSel(Object.keys(FBH_PIPE).map(k => [k, 'Rohr ' + k.replace('x', ' × ') + ' mm']), l.pipe || '16x2', v => upd(() => l.pipe = v), 'Rohr'));
+    if (l.k === 'own') { const n = h('input', { value: l.n || '', placeholder: 'Bezeichnung' }); n.onchange = () => upd(() => l.n = n.value.trim()); ctl.push(n); }
+    const mv = (d, t, tt) => h('button', { class: 'x', title: tt, disabled: i + d < 0 || i + d >= L.length, onclick: () => upd(() => { [L[i], L[i + d]] = [L[i + d], L[i]]; }) }, t);
+    return h('div', { class: 'lay' }, h('span', { class: 'bar', style: `background:${D.c};height:${l.d ? clamp(l.d * 0.7, 8, 60) : 5}px` }), h('div', { class: 'mid' }, h('b', {}, flName(l)), ctl.length ? h('div', { class: 'ctl' }, ctl) : null), h('div', { class: 'mvs' }, mv(1, '▲', 'Nach oben'), mv(-1, '▼', 'Nach unten'), h('button', { class: 'x', title: 'Schicht entfernen', onclick: () => upd(() => L.splice(i, 1)) }, '✕')));
+  }).reverse();
+  p.append(add, h('div', { class: 'lays' }, h('div', { class: 'cap' }, 'oben: Raum'), rows, h('div', { class: 'cap' }, 'unten: Rohboden')));
+  for (const w of fbWarn(f, r)) p.append(h('div', { class: 'hint warn' }, '⚠️ ' + w));
+  if (c) p.append(h('h3', {}, 'Fußbodenheizung'), h('div', { class: 'stat' }, h('div', {}, h('b', {}, String(c.n)), h('span', {}, c.n > 1 ? 'Heizkreise' : 'Heizkreis')), h('div', {}, h('b', {}, fmt(c.each, 0) + ' m'), h('span', {}, 'je Kreis')), h('div', {}, h('b', {}, fmt(c.total, 0) + ' m'), h('span', {}, 'Rohr gesamt'))),
+    h('div', { class: 'hint' }, `${c.hk ? `Angeschlossen an „${c.hk.name}“.` : 'Verteiler setzen, dann rechne ich mit dem echten Weg.'} Ein Kreis darf höchstens ${c.max} m lang sein. Die Schlangen im Plan sind ein Schema.`, c.hk ? null : h('div', { class: 'btns' }, h('button', { onclick: () => { libKey = 'hkv'; setTool('item'); closeSheetOnMobile(); } }, '♨️ Verteiler setzen'))));
+  p.append(h('h3', {}, 'Höhen'), h('div', { class: 'hint' }, `Lichte Höhe ab Fertigfußboden: ${fmt(f.height)} m. Vom Rohboden sind das ${fmt(f.height + okffb(f))} m.`, h('div', { class: 'btns' }, h('button', { onclick: () => rawDlg(f) }, 'Rohbauhöhe eingeben …'))),
+    h('div', { class: 'muted', style: 'font-size:12.5px;margin:8px 0 2px' }, 'Vom Meterriss nach unten messen:'), rissTable(f, r));
+  p.append(h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => matDlg('room') }, '📋 Material'), h('button', { onclick: () => copyDlg(f, r, 'fb') }, 'Für andere Räume übernehmen …'), h('button', { class: 'ghost danger', onclick: () => upd(() => delete r.fb) }, 'Aufbau entfernen')));
+}
+function buildCeil(p, f, r) {
+  if (!r.dk) { p.append(h('div', { class: 'hint' }, 'Abgehängte Decke mit CD-Profilen und Gipskarton. Ich plane Profile, Abhänger und Platten und zeige sie im Plan.'), h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => setDk(f, r, () => { const n = f.rooms.find(q => q !== r && q.dk); r.dk = n ? clone(n.dk) : newCeil(); r.dk.board = GKP.map(b => [b[0], ceilCalc(r, r.dk, b[0]).cost]).sort((a, b) => a[1] - b[1])[0][0]; }) }, '⬜ Decke abhängen'))); return; }
+  const dk = r.dk, c = ceilCalc(r, dk), A = roomArea(f, r), min = ceilMin(dk), upd = fn => setDk(f, r, fn), sel = (l, opts, k, num) => { const e = row(l, smallSel(opts, dk[k], v => upd(() => dk[k] = num ? +v : v), l)); e.classList.add('w'); return e; };
+  p.append(h('div', { class: 'stat' }, h('div', {}, h('b', {}, String(c.n)), h('span', {}, 'Platten')), h('div', {}, h('b', {}, `${c.bars.n} × ${fmt(c.bars.B, 1)} m`), h('span', {}, 'CD-Profile')), h('div', {}, h('b', {}, String(c.hang.length)), h('span', {}, 'Abhänger'))));
+  const dr = h('input', { type: 'number', step: 0.5, min: 3, value: fmt(dk.drop * 100, 1).replace(',', '.') }); dr.onchange = () => { const v = parseLen(dr.value); if (v > 0) upd(() => dk.drop = r3(clamp(v / 100, 0.03, f.height - 1))); };
+  p.append(row('Abhängen um', dr, 'cm'), row('Raumhöhe danach', h('span', {}, fmt(ceilZ(f, r)) + ' m')));
+  if (dk.drop < min) p.append(h('div', { class: 'hint warn' }, `⚠️ Profile und Platten brauchen mindestens ${cm1(min)}.${dk.grid === 'dbl' ? ' Mit einfachem Rost reichen ' + cm1(ceilMin({ ...dk, grid: 'sgl' })) + '.' : ''}`));
+  p.append(sel('Profile', [['dbl', 'doppelter Rost (üblich)'], ['sgl', 'einfacher Rost (flach)']], 'grid'), sel('Platten', [[1, 'einlagig 12,5 mm'], [2, 'zweilagig 2 × 12,5 mm']], 'lay', true), sel('Plattenart', GK_ART, 'art'),
+    sel('Format', GKP.map(b => [b[0], b[3]]), 'board'), sel('Verlegung', [['auto', 'automatisch (★)'], ['h', 'Platten waagerecht'], ['v', 'Platten senkrecht']], 'dir'), sel('CD-Länge', [[0, 'automatisch (★)'], ...CD_LEN.map(v => [v, fmt(v) + ' m'])], 'bar', true),
+    sel('Dämmung', [[0, 'keine'], [40, '40 mm'], [60, '60 mm'], [80, '80 mm'], [100, '100 mm']], 'ins', true), checkRow('Schwere Lampen o. Ä.', () => dk.load, v => setDk(f, r, () => dk.load = v)));
+  if (dk.ins / 1000 > dk.drop) p.append(h('div', { class: 'hint warn' }, `⚠️ ${dk.ins} mm Dämmung passen nicht in ${cm1(dk.drop)} Abhängung.`));
+  const cmp = GKP.map(b => [b, ceilCalc(r, dk, b[0])]), best = Math.min(...cmp.map(q => q[1].cost));
+  p.append(h('h3', {}, 'Vergleich der Formate'), h('div', { class: 'list' }, cmp.map(([b, q]) => h('div', { class: 'it' + (b[0] === dk.board ? ' cur' : ''), title: 'Dieses Format nehmen', onclick: () => upd(() => dk.board = b[0]) }, h('span', { class: 'grow' }, (q.cost <= best + 1e-9 ? '★ ' : '') + b[3].replace(' (allein tragbar)', '')), h('span', { class: 'sub' }, `${q.n} Platten · ${Math.max(0, Math.round(100 - 100 * A * dk.lay / q.area))} % Rest`)))),
+    h('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, '★ = am wenigsten Material. Dieselbe Nummer im Plan = aus einer Platte geschnitten.'));
+  p.append(h('h3', {}, 'So wird gebaut'), h('div', { class: 'list bau' }, [['Tragprofile (grün)', `alle ${cm1(c.step)}`], c.grund.length ? ['Grundprofile (blau)', `alle ${cm1(c.c)}, erstes ${cm1(c.c)} von der Wand`] : null, c.hang.length ? ['Abhänger (rot)', `höchstens alle ${cm1(c.a)}`] : null, ['UD-Profil an der Wand', 'Dübel alle 62,5 cm'], ['Platten', `quer zu den grünen Profilen, Stöße mind. 40 cm versetzt`], ['Schrauben', `alle ${c.W < 0.7 ? 15 : 17} cm`]].filter(Boolean).map(([a, b]) => h('div', { class: 'it', style: 'cursor:default' }, h('span', { class: 'grow' }, a), h('span', { class: 'sub', style: 'white-space:normal;text-align:right' }, b)))),
+    h('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, 'Abstände nach Knauf D112 ohne Brandschutz. Für Brandschutz und schwere Lasten gelten engere Abstände, dann bitte die Unterlagen des Herstellers nehmen.'));
+  p.append(h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => matDlg('room') }, '📋 Material'), h('button', { onclick: () => copyDlg(f, r, 'dk') }, 'Für andere Räume übernehmen …'), h('button', { class: 'ghost danger', onclick: () => upd(() => delete r.dk) }, 'Decke entfernen')));
+}
+async function copyDlg(f, r, key) {
+  const rows = sortedFloors().reverse().map(fl => [fl, fl.rooms.filter(q => q !== r && q.points.length > 2).map(q => [q, h('input', { type: 'checkbox', checked: fl === f })])]).filter(q => q[1].length);
+  if (!rows.length) { toast('Es gibt noch keinen anderen Raum.'); return; }
+  const body = h('div', {}, rows.flatMap(([fl, qs]) => [h('div', { class: 'muted', style: 'margin:10px 0 4px;font-weight:600' }, fl.name), ...qs.map(([q, cb]) => h('label', { style: 'display:flex;gap:10px;padding:6px 2px;align-items:center' }, cb, h('span', { style: 'flex:1' }, q.name), h('span', { class: 'muted', style: 'font-size:12px' }, q[key] ? 'wird ersetzt' : '')))]));
+  if (!await modal({ title: key === 'fb' ? 'Fußbodenaufbau übernehmen für' : 'Decke übernehmen für', body, actions: [{ label: 'Abbrechen', value: false }, { label: 'Übernehmen', value: true, primary: true }], focus: false })) return;
+  let n = 0; for (const [fl, qs] of rows) for (const [q, cb] of qs) if (cb.checked) { n++; if (key === 'dk') { const a = ceilZ(fl, q), its = fl.items.filter(it => (LIBMAP[it.type] || {}).z === 'ceil' && Math.abs(it.z + it.h - a) < 0.011 && roomAt(fl, it) === q); q.dk = clone(r.dk); its.forEach(it => it.z = r3(Math.max(0, ceilZ(fl, q) - it.h))); } else q.fb = clone(r.fb); }
+  if (n) { changed(); toast(`Für ${n} ${n > 1 ? 'Räume' : 'Raum'} übernommen. Rückgängig mit ↶.`); }
+}
+
+/* ---------- Materialliste ---------- */
+async function matDlg(scope = 'floor') {
+  const r = selection && selection.kind === 'room' ? findEl('room', selection.id, F()) : null; if (scope === 'room' && !r) scope = 'floor';
+  const body = h('div', { class: 'mat' }); let rows = [];
+  const floors = () => scope === 'house' ? sortedFloors() : [F()], rooms = () => scope === 'room' ? [[F(), r]] : floors().flatMap(f => f.rooms.filter(q => q.points.length > 2).map(q => [f, q]));
+  const name = () => scope === 'room' ? r.name : scope === 'floor' ? F().name : project.name, plain = () => [`Materialliste ${name()}`, ...rows.map(q => q[0] ? `\n${q[0]}` : `- ${q[1].n}: ${q[1].buy} (Bedarf ${q[1].needT})`)].join('\n');
+  const draw = () => {
+    const M = matCalc(rooms(), { hkv: scope === 'room' ? null : floors(), scope, floors: floors() }); for (const e of M) { e.needT = e.needT.replace(/ (?=\S+$)/, '\u00a0'); e.buy = e.buy.replace(/à (\S+) /g, 'à\u00a0$1\u00a0'); } rows = []; const ORDER = ['Fußboden', 'Fußbodenheizung', 'Abgehängte Decke'], secs = [...new Set(M.map(e => e.sec))].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)), rv = h('input', { type: 'number', min: 0, max: 30, step: 1, value: project.settings.reserve || 0, style: 'width:64px' });
+    rv.onchange = () => { project.settings.reserve = clamp(parseFloat(rv.value) || 0, 0, 30); commit(); draw(); };
+    body.innerHTML = ''; body.append(h('div', { class: 'noprint matbar' }, segBtns([r ? ['room', r.name] : null, ['floor', F().name], project.floors.length > 1 ? ['house', 'Ganzes Haus'] : null].filter(Boolean), scope, v => { scope = v; draw(); }), h('label', {}, 'Reserve ', rv, ' %')));
+    if (!M.length) { body.append(h('div', { class: 'hint' }, 'Hier ist noch nichts geplant. Werkzeug „Ausbau“ wählen, Raum antippen und Fußboden oder Decke festlegen.')); return; }
+    for (const s of secs) {
+      rows.push([s]); const t = h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, s), h('th', {}, 'Bedarf'), h('th', {}, 'Kaufen'))));
+      for (const e of M.filter(q => q.sec === s)) {
+        rows.push([null, e]); const ed = e.pack ? h('button', { class: 'x noprint', title: 'Andere Paketgröße eintragen', onclick: async () => { const own = (project.settings.packs || {})[e.key], v = await promptDlg(e.n, `Inhalt je ${e.pn} in ${e.u}. Leer = Vorgabe (${[].concat(e.pack).map(q => fmt(q, q % 1 ? 2 : 0)).join(' / ')})`, own ? String(own).replace('.', ',') : ''); if (v == null) return; const n = parseLen(v), P = project.settings.packs = project.settings.packs || {}; if (n > 0) P[e.key] = n; else delete P[e.key]; commit(); draw(); } }, '✏️') : null;
+        t.append(h('tr', {}, h('td', {}, e.n, e.info ? h('small', {}, e.info) : null), h('td', { class: 'num' }, e.needT), h('td', { class: 'buy' }, e.buy, ed)));
+      }
+      body.append(t);
+    }
+    body.append(h('p', { class: 'muted', style: 'font-size:12px' }, 'Richtwerte für die Planung, Reste werden zwischen den Räumen weiterverwendet. Vor dem Kauf mit dem Datenblatt des Produkts vergleichen. Statik, Brandschutz, Heizungsauslegung und Elektroanschluss macht der Fachbetrieb.'),
+      h('div', { class: 'btns noprint' }, h('button', { onclick: () => copyText(plain()) }, '⧉ Kopieren'), h('button', { onclick: () => download(`Material_${safeName(name())}.csv`, new Blob(['\ufeff' + [['Bereich', 'Material', 'Bedarf', 'Kaufen', 'Hinweis'], ...M.map(e => [e.sec, e.n, e.needT, e.buy, e.info || ''])].map(q => q.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' })) }, 'Excel (.csv)'), h('button', { onclick: () => window.print() }, '🖨 Drucken')));
+  };
+  draw(); await modal({ title: `📋 Materialliste`, body, wide: true, focus: false, actions: [{ label: 'Schließen' }] });
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); } catch (e) { const a = h('textarea', { style: 'position:fixed;opacity:0' }); a.value = t; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); }
+  toast('Kopiert. Du kannst die Liste jetzt in eine Nachricht einfügen.');
+}
+// Infos in der Seitenleiste für Verteiler und Meterriss
+function hkvPanel(p, f, it) {
+  const N0 = hkvNeed(f, it), need = N0.reduce((s, [, c]) => s + c.n, 0), n = it.hk || need, w = HKV_W(n || 2);
+  p.append(selectRow('Heizkreise', [['', need ? `${need} (aus den Räumen)` : 'automatisch'], ...Array.from({ length: 14 }, (_, i) => [String(i + 2), String(i + 2)])], () => it.hk ? String(it.hk) : '', v => { if (v) it.hk = +v; else delete it.hk; }));
+  if (it.hk && it.hk < need) p.append(h('div', { class: 'hint warn' }, `⚠️ Die Räume brauchen ${need} Heizkreise.`));
+  if (N0.length) p.append(h('div', { class: 'list' }, N0.map(([r, c]) => h('div', { class: 'it', onclick: () => openBuild(r, 'boden') }, h('span', { class: 'grow' }, r.name), h('span', { class: 'sub' }, `${c.n} × ${fmt(c.each, 0)} m`)))));
+  else p.append(h('div', { class: 'hint' }, 'Noch kein Raum mit Fußbodenheizung. Werkzeug „Ausbau“, Raum antippen, Vorlage mit Fußbodenheizung wählen.'));
+  if (n && Math.abs(it.w - w) > 0.004) p.append(h('div', { class: 'hint' }, `Für ${n} Heizkreise ist der Schrank etwa ${fmt(w * 100, 1)} cm breit.`, h('div', { class: 'btns' }, h('button', { onclick: () => { it.w = w; changed(); } }, 'Breite übernehmen'))));
+}
+function rissPanel(p, f, it) {
+  const r = roomAt(f, it), b = buildUp(f, r), cz = ceilZ(f, r);
+  p.append(h('div', { class: 'stat' }, h('div', {}, h('b', {}, '1,00 m'), h('span', {}, 'über Fertigboden')), h('div', {}, h('b', {}, fmt(1 + b, 3) + ' m'), h('span', {}, 'über Rohboden')), h('div', {}, h('b', {}, fmt(cz - 1) + ' m'), h('span', {}, r && r.dk ? 'bis abgeh. Decke' : 'bis zur Decke'))),
+    h('div', { class: 'muted', style: 'font-size:12.5px;margin:8px 0 2px' }, 'Vom Meterriss nach unten messen:'), rissTable(f, r),
+    h('div', { class: 'btns' }, h('button', { onclick: () => okffbDlg(f) }, `Fertigfußboden: ${cm1(okffb(f))} über Rohboden ✏️`), r ? h('button', { onclick: () => openBuild(r, 'boden') }, '🧱 Fußbodenaufbau') : null));
+}
+
 /* =====================================================================
    3D
    ===================================================================== */
@@ -4659,10 +5221,11 @@ function build3D() {
         const up = sortedFloors().find(x => x.elevation > f.elevation + 0.01), own = up ? stairsInto(up) : [], cm0 = mat('#fbfaf7', { side: THREE.BackSide });
         for (const shape of roomShapes(r.points, own)) {
           const cm = new THREE.Mesh(new THREE.ShapeGeometry(shape), cm0);
-          cm.rotation.x = -Math.PI / 2; cm.position.y = f.height - 0.005; cm.receiveShadow = true; fg.add(cm);
+          cm.rotation.x = -Math.PI / 2; cm.position.y = ceilZ(f, r) - 0.005; cm.receiveShadow = true; fg.add(cm);
         }
       }
     }
+    ausbau3D(f, fg, cur);
     // Objekte
     for (const it of f.items) {
       if (isChim(it)) { const ig = chimneyMesh(f, it, cut); ig.userData.ref = refOf('item', it.id, f.id); fg.add(ig); continue; }
@@ -5184,6 +5747,9 @@ const WHITE = '#f6f7f8', OBJ = {
   thermostat(o) { o.soft(o.w, o.h, o.d, 0, 0, 0, o.white, 0.008, 0.004); o.disc(Math.min(o.w, o.h) * 0.3, 0, o.h / 2, o.d / 2 + 0.002, o.grey); },
   sprechanlage(o) { o.soft(o.w, o.h, o.d, 0, 0, 0, o.white, 0.008, 0.005); o.add(o.w * 0.8, o.h * 0.5, 0.003, 0, o.h * 0.65, o.d / 2 + 0.001, o.screen); for (const x of [-1, 0, 1]) o.disc(0.01, x * o.w * 0.25, o.h * 0.2, o.d / 2 + 0.002, o.chrome); },
   wallbox(o) { o.soft(o.w, o.h, o.d, 0, 0, 0, o.m, 0.03, 0.02); o.disc(0.05, 0, o.h * 0.35, o.d / 2 + 0.002, o.black); o.add(o.w * 0.6, 0.02, 0.004, 0, o.h * 0.75, o.d / 2 + 0.001, mat('#35c26b', { emissive: new THREE.Color('#35c26b'), emissiveIntensity: 0.8 })); o.ring(0.11, 0.012, 0, -0.08, o.d / 2 - 0.04, o.black); },
+  hkv(o) { const { w, d, h } = o, n = Math.max(2, o.it.hk || hkvNeed(project.floors.find(f => f.items.includes(o.it)) || F(), o.it).reduce((s, [, c]) => s + c.n, 0)), p = Math.min(0.05, (w - 0.16) / n), red = mat('#d64545'), blue = mat('#3b7fd1'); o.add(w, h, 0.01, 0, h / 2, -d / 2 + 0.005); for (const s of [-1, 1]) { o.add(0.02, h, d, s * (w / 2 - 0.01), h / 2, 0); o.add(w, 0.02, d, 0, h / 2 + s * (h / 2 - 0.01), 0); }
+    for (const [y, m] of [[h * 0.72, red], [h * 0.48, blue]]) { o.rod([-w / 2 + 0.04, y, 0], [-w / 2 + 0.08 + n * p, y, 0], 0.017, o.chrome); o.ball(0.022, -w / 2 + 0.05, y, 0.01, m); for (let i = 0; i < n; i++) { const x = -w / 2 + 0.09 + p * (i + 0.5) - p / 2; o.cyl(0.011, y, y + 0.05, x, 0.012, m); o.cyl(0.008, 0.02, y, x, 0.02, o.white); } } },
+  meterriss(o) { o.add(o.w, 0.006, 0.003, 0, o.h / 2, 0); const t = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([[0, 0], [-0.05, 0.085], [0.05, 0.085]].map(q => new THREE.Vector2(...q)))), mat('#e11d48', { side: THREE.DoubleSide })); t.position.set(0, o.h / 2, o.d / 2 + 0.003); o.g.add(t); },
   klima(o) { o.soft(o.w, o.h, o.d, 0, 0, 0, o.m, 0.04, 0.02); o.add(o.w - 0.1, 0.03, 0.02, 0, 0.04, o.d / 2 - 0.01, o.black); },
   // Haustechnik
   waermepumpe(o) { const { w, d, h } = o; o.soft(w, h - 0.08, d, 0, 0.08, 0, o.m, 0.02, 0.008); for (const x of [-1, 1]) o.add(0.08, 0.08, d, x * w * 0.35, 0.04, 0, o.black); const r = Math.min(w, h) * 0.36, y = h * 0.54, x = -w * 0.1, z = d / 2; o.disc(r, x, y, z + 0.002, o.black); for (let i = 1; i <= 5; i++) o.ring(r * i / 5, 0.004, x, y, z + 0.008, o.grey); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 4; o.rod([x - Math.cos(a) * r, y - Math.sin(a) * r, z + 0.008], [x + Math.cos(a) * r, y + Math.sin(a) * r, z + 0.008], 0.004, o.grey); } },
@@ -5271,7 +5837,7 @@ function elevOpenings(g) {
 function elevItems(g) {   // Objekte an dieser Wandfläche; back = auf der Rückseite der Wand
   const out = [];
   for (const it of g.f.items) {
-    if (it.type === 'treppe' || isChim(it)) continue;
+    if (it.type === 'treppe' || it.type === 'meterriss' || isChim(it)) continue;
     const Q = itemCorners(it), d = Q.map(p => ((p.x - g.A.x) * g.n.x + (p.y - g.A.y) * g.n.y) * g.k - g.t / 2), X = Q.map(g.at), c = g.at(it); if (c < 0 || c > g.L) continue;
     const near = Math.min(...d), far = Math.max(...d), back = -far - g.t; const e = { o: it, kind: 'item', id: it.id, c, a: Math.min(...X), b: Math.max(...X), z0: it.z, z1: it.z + it.h, mount: isMount(it) };
     if (near > -0.06 && near < 0.13) out.push(e); else if (e.mount && back > -0.06 && back < 0.13) out.push({ ...e, back: true });
@@ -5346,10 +5912,13 @@ function drawElev() {
   c.fillStyle = '#ffffff'; c.fillRect(...rect(0, 0, g.L, g.H));
   const sd = g.k > 0 ? 'n' : 'm'; for (const w of g.walls) { const id = w.views && w.views[w === g.w ? sd : (wallFrame(g.f, w).n.x * g.n.x + wallFrame(g.f, w).n.y * g.n.y > 0) === (sd === 'n') ? 'n' : 'm'], img = id && wallPhotoMat(id, w.quads && w.quads[id]).map.image; if (!img || !img.width) continue;
     const X = [w.a, w.b].map(i => g.at(N(g.f, i))), a = Math.min(...X), b = Math.max(...X); c.save(); c.beginPath(); c.rect(...rect(0, 0, g.L, g.H)); c.clip(); c.globalAlpha = 0.75; c.drawImage(img, ...rect(a, 0, b, g.H)); c.restore(); }
-  c.fillStyle = C.wallHatch; c.fillRect(px(0) - 14, pz(0), g.L * s + 28, 5); c.globalAlpha = 0.5; c.fillRect(px(0) - 14, pz(g.H) - 4, g.L * s + 28, 4); c.globalAlpha = 1;
+  const fb = g.room && g.room.fb && fbSum(g.room) > 0.002 ? g.room.fb.layers : null;
+  if (fb) { let z = 0; c.save(); c.beginPath(); c.rect(px(0) - 14, pz(0), g.L * s + 28, 24); c.clip(); for (const l of [...fb].reverse()) if (l.d) { const a = pz(z), b = pz(z -= l.d / 1000); c.fillStyle = FL[l.k].c; c.fillRect(px(0) - 14, a, g.L * s + 28, b - a); } c.restore(); }
+  else { c.fillStyle = C.wallHatch; c.fillRect(px(0) - 14, pz(0), g.L * s + 28, 5); } c.fillStyle = C.wallHatch; c.globalAlpha = 0.5; c.fillRect(px(0) - 14, pz(g.H) - 4, g.L * s + 28, 4); c.globalAlpha = 1;
   if (elev.zones) elevZones(c, g, ops, rect, s);
   c.strokeStyle = C.wallEdge; c.lineWidth = 1.5; c.strokeRect(...rect(0, 0, g.L, g.H));
   for (const q of ops) elevOpening(c, q, g, rect, px, pz, s);
+  elevLevels(c, g, ops, rect, px, pz, s);
   for (const q of items.filter(q => q.back)) { c.save(); c.setLineDash([3, 3]); c.strokeStyle = '#8b93a3'; c.lineWidth = 1; c.strokeRect(...rect(q.a, q.z0, q.b, q.z1)); c.restore(); }
   for (const q of items.filter(q => !q.back)) elevItem(c, q, rect, px, pz, s);
   // Maße: Gesamtlänge, Höhe, Kette unten
@@ -5361,6 +5930,13 @@ function drawElev() {
   if (sel) { const [x, y, w, hh] = rect(sel.a, sel.z0, sel.b, sel.z1); c.strokeStyle = C.sel; c.lineWidth = 2; c.strokeRect(x - 3, y - 3, w + 6, hh + 6); elevSelDims(c, g, sel, ops, px, pz); }
   if (elev.tool && elev.mouse && !isTouch()) elevGhost(c, g, ops, items, rect, px, pz, s);
   for (const q of elev.guides) { c.save(); c.setLineDash([5, 4]); c.strokeStyle = '#e0479e'; c.lineWidth = 1; c.beginPath(); if (q.x != null) { c.moveTo(px(q.x), pz(0)); c.lineTo(px(q.x), pz(g.H)); } else { c.moveTo(px(0), pz(q.z)); c.lineTo(px(g.L), pz(q.z)); } c.stroke(); c.restore(); }
+}
+function elevLevels(c, g, ops, rect, px, pz, s) {   // abgehängte Decke und Meterriss
+  const tag = (t, x, y, col, al) => { c.font = '700 11px Inter, system-ui'; c.textBaseline = 'middle'; c.textAlign = al; const w = c.measureText(t).width; c.fillStyle = 'rgba(255,255,255,.88)'; c.fillRect(al === 'left' ? x - 3 : x - w - 3, y - 7, w + 6, 14); c.fillStyle = col; c.fillText(t, x, y + 0.5); };
+  c.save(); const z = g.room && g.room.dk ? ceilZ(g.f, g.room) : null;
+  if (z != null && z < g.H) { c.fillStyle = 'rgba(120,130,145,.22)'; c.fillRect(px(0), pz(g.H), g.L * s, pz(z) - pz(g.H)); c.fillStyle = '#e7dfc9'; const t = Math.max(2, 0.0125 * g.room.dk.lay * s); c.fillRect(px(0), pz(z) - t, g.L * s, t); c.strokeStyle = '#2b5cb8'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(px(0), pz(z)); c.lineTo(px(g.L), pz(z)); c.stroke(); tag(`Decke ${fmt(z)}`, px(g.L) - 8, pz(z) + 10, '#2b5cb8', 'right'); }
+  if (hasRiss(g.f)) { c.save(); c.beginPath(); c.rect(...rect(0, 0, g.L, g.H)); for (const q of ops) c.rect(...rect(q.a, q.z0, q.b, q.z1)); c.clip('evenodd'); c.strokeStyle = '#e11d48'; c.lineWidth = 1.2; c.setLineDash([10, 4]); c.beginPath(); c.moveTo(px(0), pz(1)); c.lineTo(px(g.L), pz(1)); c.stroke(); c.restore(); tag(`Meterriss +1,00 (über Rohboden ${fmt(1 + buildUp(g.f, g.room), 3)})`, px(0) + 8, pz(1) - 10, '#e11d48', 'left'); }
+  c.restore();
 }
 function elevZones(c, g, ops, rect) {   // waagerechte und senkrechte Vorzugszonen nach DIN 18015-3
   const work = g.room && /küche|hauswirt|hwr|bad|werk|hobby/i.test(g.room.name || ''), cut = [];
@@ -5425,7 +6001,7 @@ function elevSelDims(c, g, q, ops, px, pz) {
 function elevNew(g, key, X, Z) {   // neues Objekt an der Wand; X, Z = gewünschte Mitte
   const L = LIBMAP[key], it = newItem(g.f, key, { x: 0, y: 0 }); if (GANGS.has(key)) setGang(it, elev.gang);
   let a = Math.atan2(-g.n.x * g.k, g.n.y * g.k) * 180 / Math.PI; if (elevAxis(g)) a = Math.round(a / 90) * 90; it.rot = r3(((a % 360) + 360) % 360); it.place = 'wall';
-  if (L.z != null && !['heizung'].includes(key)) it.z = r3(clamp(Z - it.h / 2, 0, Math.max(0, g.H - it.h))); else it.z = L.z || 0;
+  if (L.z != null && !['heizung', 'meterriss', 'hkv'].includes(key)) it.z = r3(clamp(Z - it.h / 2, 0, Math.max(0, g.H - it.h))); else it.z = L.z || 0;
   elevMoveItem(g, it, clamp(X, Math.min(it.w / 2, g.L / 2), Math.max(g.L - it.w / 2, g.L / 2)), it.d / 2); return it;
 }
 function elevMoveItem(g, it, X, off) { const p = g.P(X), m = { x: g.n.x * g.k, y: g.n.y * g.k }; if (off == null) off = (it.x - g.P(0).x) * m.x + (it.y - g.P(0).y) * m.y; it.x = r3(p.x + m.x * off); it.y = r3(p.y + m.y * off); }
@@ -5616,7 +6192,7 @@ async function enterProject(p) {
   if (elev.on) closeElev(false);
   project = normalize(p); projectOpen = true; currentFloorId = sortedFloors()[0].id;
   try { localStorage.setItem('grundrissplaner.last', project.id); } catch (e) { }
-  selection = null; draft = null; tool = 'select'; hover = null;
+  selection = null; draft = null; tool = 'select'; hover = null; document.body.classList.remove('build');
   undoStack = []; redoStack = []; lastState = JSON.stringify(project); updateUndoBtns();
   if (T3.r) T3.fitted = false; dirty3d = true;
   if (isMobile()) $('#panel').classList.add('collapsed');
@@ -5781,6 +6357,7 @@ $('#fileMenu').addEventListener('click', e => {
   if (a === 'home') goHome();
   if (a === 'export') exportJSON();
   if (a === 'import') $('#fileInput').click();
+  if (a === 'mat') matDlg('floor');
   if (a === 'png') { draw(); cv.toBlob(bl => download(safeName() + '_' + F().name.replace(/\s+/g, '_') + '.png', bl)); }
   if (a === 'glb') {
     build3D();

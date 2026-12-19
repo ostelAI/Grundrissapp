@@ -38,8 +38,17 @@ Beim Öffnen erscheint das Hauptmenü mit allen deinen Projekten als Vorschaubil
 | Raum | `R` | In einen umschlossenen Bereich klicken; der Raum wird erkannt (Alt+Klick = frei zeichnen) |
 | Tür / Fenster / Durchgang | `T` / `F` / `G` | Auf eine Wand klicken |
 | Objekt | `O` | Möbel, Küche, Bad, Elektro (Steckdose, Schalter, Lampe, Sicherungskasten …), Treppe |
+| Ausbau | `B` | Fußbodenaufbau und abgehängte Decke je Raum planen, mit Materialliste |
+| Meterriss | `H` | Höhenmarke 1,00 m über dem Fertigfußboden an die Wand setzen |
 | Verknüpfen | `L` | Zwei Elemente anklicken, z. B. Schalter → Lampe; geht auch über Stockwerke hinweg |
 | Messen | `M` | Zwei Punkte setzen. Die Bemaßung bleibt mit Maßzahl im Plan stehen |
+
+**Ausbau und Material:** Werkzeug „Ausbau“ wählen, Raum antippen.
+- *Fußboden:* Vorlage wählen und Schichten anpassen (OSB, Schüttung, Dämmung, Tackerplatte, Heizrohr, Estrich, Parkett, Flüssigfußboden …). Die App rechnet Aufbauhöhe, Heizkreise und Rohrlängen und warnt, z. B. bei zu wenig Estrich über dem Rohr.
+- *Decke:* Abhängung, Profile, Platten und Dämmung wählen. Die App legt Profile, Abhänger und Platten aus (Abstände nach Knauf D112 ohne Brandschutz) und vergleicht die Plattenformate.
+- *Materialliste:* für Raum, Stockwerk oder ganzes Haus. Reste aus einem Raum werden im nächsten verwendet. Paketgrößen lassen sich mit ✏️ ändern.
+- *Höhen:* 0 ist immer die Oberkante Fertigfußboden (OKFFB). Der Aufbau liegt darunter.
+- Die Mengen sind Richtwerte. Statik, Brandschutz, Heizungsauslegung und Elektroanschluss macht der Fachbetrieb.
 
 Weitere Tasten am PC:
 
