@@ -403,8 +403,9 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.19';
+const APP_VERSION = '1.2.20';
 const CHANGELOG = [
+  { v: '1.2.20', items: ['Treppenloch: Über jeder Treppe ist die Decke offen, in 3D und im Rundgang', 'Im Plan des oberen Stockwerks ist die Treppe von unten blass eingezeichnet; pro Treppe abschaltbar'] },
   { v: '1.2.19', items: ['Neues Werkzeug „Treppe“: gerade, viertelgewendelt oder halbgewendelt, rechts oder links herum – mit Stufen und Lauflinie im Plan, in 3D und im Rundgang begehbar', 'Laufbreite, Stufenzahl und Maße einstellbar; Stufenhöhe und Auftritt werden angezeigt', 'Wände und Ecken sind jetzt fest und ändern sich nur über die Maße. Wer doch ziehen will: 🧲 → „Wände fest“ ausschalten', 'Eigene Maße wandern mit, wenn sich Wände ändern, und eine Wand kann nicht mehr durch eine andere geschoben werden'] },
   { v: '1.2.18', items: ['Foto an einer Wand: Gleich nach dem Einfügen fragt die App, auf welcher Wandseite es in 3D liegen soll – vorher musste man das Foto erst noch antippen'] },
   { v: '1.2.17', items: ['Wand-Werkzeug: Auswahlfeld „Form“ deutlich beschriftet (Einzelne Wand, Rechteck, Quadrat, L-Form)'] },
@@ -1102,6 +1103,52 @@ function drawStair(it) {   // Zeichenfläche ist schon verschoben und gedreht
   const e = line[N2], q = line[N2 - 1], a = Math.atan2(e.y - q.y, e.x - q.x), r = 8;
   ctx.beginPath(); ctx.moveTo(e.x * s - r * Math.cos(a - 0.45), e.y * s - r * Math.sin(a - 0.45)); ctx.lineTo(e.x * s, e.y * s); ctx.lineTo(e.x * s - r * Math.cos(a + 0.45), e.y * s - r * Math.sin(a + 0.45)); ctx.stroke();
 }
+/* Treppenloch: Treppen des Stockwerks darunter, die auf dieser Höhe ankommen (abschaltbar mit it.hole = false) */
+function stairsInto(f) {
+  const below = sortedFloors().filter(x => x.elevation < f.elevation - 0.01).pop();
+  return below ? below.items.filter(it => it.type === 'treppe' && it.hole !== false && Math.abs(below.elevation + it.z + it.h - f.elevation) < 0.4) : [];
+}
+// Lochfläche als konvexe Rechtecke im Plan (halbgewendelt: samt Treppenauge, viertelgewendelt: L-Form)
+function stairHole(it) {
+  const hw = it.w / 2, hd = it.d / 2, rects = [];
+  if (stairType(it) === 'quarter') {
+    const sw = stairPath(it).sw, m = it.turn === 'l' ? -1 : 1;
+    rects.push([-hw, -hd, -hw + sw, hd], [-hw + sw, -hd, hw, -hd + sw]);
+    if (m < 0) for (const r of rects) [r[0], r[2]] = [-r[2], -r[0]];
+  } else rects.push([-hw, -hd, hw, hd]);
+  const a = it.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+  return rects.map(([x0, y0, x1, y1]) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => ({ x: it.x + x * c - y * s, y: it.y + x * s + y * c })));
+}
+// Konvexes Vieleck minus konvexes Loch → konvexe Reststücke
+function cutConvex(poly, hole) {
+  const half = (pts, a, b, sign) => {
+    const out = [], val = p => sign * ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x));
+    pts.forEach((p, i) => {
+      const q = pts[(i + 1) % pts.length], vp = val(p), vq = val(q);
+      if (vp >= 0) out.push(p);
+      if ((vp > 0 && vq < 0) || (vp < 0 && vq > 0)) { const t = vp / (vp - vq); out.push({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t }); }
+    });
+    return out;
+  };
+  const res = []; let rest = poly;
+  for (let i = 0; i < hole.length && rest.length > 2; i++) {
+    const a = hole[i], b = hole[(i + 1) % hole.length], c = hole[(i + 2) % hole.length];
+    const k = Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)) || 1;   // Seite, auf der das Loch liegt
+    const out = half(rest, a, b, -k); if (out.length > 2 && Math.abs(polyArea(out)) > 1e-6) res.push(out);
+    rest = half(rest, a, b, k);
+  }
+  return res;
+}
+// Raumfläche als THREE-Formen, Treppenlöcher ausgeschnitten
+function roomShapes(pts, stairs) {
+  const toShape = q => new THREE.Shape(q.map(p => new THREE.Vector2(p.x, -p.y)));
+  const holes = stairs.flatMap(stairHole).filter(h => Math.min(...h.map(p => p.x)) < Math.max(...pts.map(p => p.x)) && Math.max(...h.map(p => p.x)) > Math.min(...pts.map(p => p.x))
+    && Math.min(...h.map(p => p.y)) < Math.max(...pts.map(p => p.y)) && Math.max(...h.map(p => p.y)) > Math.min(...pts.map(p => p.y)));
+  if (!holes.length) return [toShape(pts)];
+  let parts = THREE.ShapeUtils.triangulateShape(pts.map(p => new THREE.Vector2(p.x, p.y)), []).map(t => t.map(i => pts[i]));
+  for (const h of holes) parts = parts.flatMap(q => cutConvex(q, h));
+  return parts.map(toShape);
+}
 function newStair(f, p) {
   const L = LIBMAP.treppe, [w, d] = STAIR_SIZE[stairKind];
   return { id: uid(), type: 'treppe', stair: stairKind, turn: stairTurn, sw: 0.95, name: 'Treppe', x: r3(p.x), y: r3(p.y), w, d, h: r3(f.height + f.slab), z: 0, rot: 0, color: L.color, notes: '', props: [] };
@@ -1244,6 +1291,11 @@ function draw() {
   for (const r of f.rooms) {
     if (r.points.length < 3) continue;
     pathPoly(r.points); ctx.fillStyle = roomFill(r); ctx.fill();
+  }
+  // Treppenloch: Treppe von unten, blass und nicht anklickbar
+  for (const it of stairsInto(f)) {
+    for (const q of stairHole(it)) { pathPoly(q); ctx.fillStyle = C.paper; ctx.fill(); }
+    const q = w2s(it); ctx.save(); ctx.globalAlpha = 0.45; ctx.translate(q.x, q.y); ctx.rotate(it.rot * Math.PI / 180); drawStair(it); ctx.restore();
   }
   // Wände: erst Kontur, dann Füllung → Ecken verschmelzen
   const quads = f.walls.map(w => [w, wallQuad(f, w, deg)]);
@@ -3143,6 +3195,12 @@ function renderPanel() {
         h('div', {}, h('b', {}, String(n)), h('span', {}, 'Steigungen')),
         h('div', {}, h('b', {}, fmt(rise * 100, 1) + ' cm'), h('span', {}, 'Stufenhöhe')),
         h('div', {}, h('b', {}, fmt(going * 100, 1) + ' cm'), h('span', {}, 'Auftritt'))));
+      p.append(checkRow('Treppenloch in der Decke', () => el.hole !== false, v => el.hole = v));
+      if (el.hole !== false) {
+        const up = sortedFloors().find(x => x.elevation > f.elevation + 0.01);
+        if (up && !stairsInto(up).includes(el)) p.append(h('div', { class: 'hint' }, `Die Treppe endet nicht auf der Höhe von „${up.name}“, deshalb kein Treppenloch.`,
+          h('div', { class: 'btns' }, h('button', { onclick: () => { el.h = r3(up.elevation - f.elevation - el.z); changed(); } }, 'Höhe anpassen'))));
+      }
       if (rise > 0.2 || going < 0.21) p.append(h('div', { class: 'hint' }, 'Die Treppe ist sehr steil. Angenehm sind etwa 17–19 cm Stufenhöhe und 26–29 cm Auftritt: Tiefe oder Breite vergrößern.'));
     }
     p.append(numRow('Breite', () => el.w, v => el.w = v, { min: 0.01 }));
@@ -3413,7 +3471,10 @@ function mat(color, o = {}) {
 function box(w, hh, d, m) { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.max(w, 0.001), Math.max(hh, 0.001), Math.max(d, 0.001)), m); me.castShadow = true; me.receiveShadow = true; return me; }
 function floorsFor3D() {
   const cur = F(), fl = sortedFloors();
-  if (walk.active) return fl.filter(f => f.elevation <= cur.elevation);
+  if (walk.active) {   // durch das Treppenloch sieht man ins nächste Stockwerk
+    const up = fl.find(f => f.elevation > cur.elevation + 0.01), through = up && stairsInto(up).length ? up : null;
+    return fl.filter(f => f.elevation <= cur.elevation || f === through);
+  }
   if (ui.floors3d === 'only') return [cur];
   if (ui.floors3d === 'upto') return fl.filter(f => f.elevation <= cur.elevation);
   return fl;
@@ -3479,15 +3540,19 @@ function build3D() {
     // Räume (Bodenplatte)
     for (const r of f.rooms) {
       if (r.points.length < 3) continue;
-      const shape = new THREE.Shape(r.points.map(p => new THREE.Vector2(p.x, -p.y)));
-      const geo = new THREE.ExtrudeGeometry(shape, { depth: Math.max(f.slab, 0.02), bevelEnabled: false });
-      const m = new THREE.Mesh(geo, [mat(r.color, { roughness: 0.9 }), mat('#bdb8ad')]);
-      m.rotation.x = -Math.PI / 2; m.position.y = -Math.max(f.slab, 0.02); m.receiveShadow = true; m.castShadow = true;
-      m.userData.ref = refOf('room', r.id, f.id); fg.add(m);
+      const th = Math.max(f.slab, 0.02), mats = [mat(r.color, { roughness: 0.9 }), mat('#bdb8ad')], rg = new THREE.Group();
+      rg.userData.ref = refOf('room', r.id, f.id); fg.add(rg);
+      for (const shape of roomShapes(r.points, stairsInto(f))) {
+        const m = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: th, bevelEnabled: false }), mats);
+        m.rotation.x = -Math.PI / 2; m.position.y = -th; m.receiveShadow = true; m.castShadow = true; rg.add(m);
+      }
       if (walk.active && f.id === cur.id) {
-        // Zimmerdecke (nur von unten sichtbar → Treppenaufgang bleibt frei)
-        const cg = new THREE.ShapeGeometry(shape), cm = new THREE.Mesh(cg, mat('#fbfaf7', { side: THREE.BackSide }));
-        cm.rotation.x = -Math.PI / 2; cm.position.y = f.height; cm.receiveShadow = true; fg.add(cm);
+        // Zimmerdecke (nur von unten sichtbar), mit Loch über eigenen Treppen
+        const up = sortedFloors().find(x => x.elevation > f.elevation + 0.01), own = up ? stairsInto(up) : [], cm0 = mat('#fbfaf7', { side: THREE.BackSide });
+        for (const shape of roomShapes(r.points, own)) {
+          const cm = new THREE.Mesh(new THREE.ShapeGeometry(shape), cm0);
+          cm.rotation.x = -Math.PI / 2; cm.position.y = f.height - 0.005; cm.receiveShadow = true; fg.add(cm);
+        }
       }
     }
     // Objekte

@@ -135,3 +135,6 @@ Objekt `type: 'treppe'` mit `stair` (`straight` | `quarter` | `half`), `turn` (`
 (leer = automatisch, höchstens 18,5 cm Steigung). `stairPath(it)` liefert Lauflinie, Schnittlinien, Grundflächen und
 Fortschritt; 2D (`drawStair`), 3D (`itemMesh`), Treffer und Rundgang (`stairProgress`) nutzen alle dieselbe Geometrie.
 Wendelstufen laufen auf die Innenecke zu (nicht verzogen). `snapStair` schiebt die Treppe an die Raumwände.
+**Treppenloch**: `stairsInto(f)` findet Treppen des Stockwerks darunter, die auf Höhe von `f` enden (`it.hole = false` schaltet
+ab). `roomShapes` schneidet deren Grundfläche (`stairHole`) aus Bodenplatte und Zimmerdecke; im Plan oben blass gezeichnet.
+Die Raumfläche in m² bleibt unverändert (Loch wird nicht abgezogen).
