@@ -403,8 +403,9 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.20';
+const APP_VERSION = '1.2.21';
 const CHANGELOG = [
+  { v: '1.2.21', items: ['Alle Maße lassen sich verschieben: Raummaße, Außenmaße und Maßketten an der Zahl oder Maßlinie ziehen. Zurücksetzen in der Seitenleiste unter „Bemaßung“'] },
   { v: '1.2.20', items: ['Treppenloch: Über jeder Treppe ist die Decke offen, in 3D und im Rundgang', 'Im Plan des oberen Stockwerks ist die Treppe von unten blass eingezeichnet; pro Treppe abschaltbar'] },
   { v: '1.2.19', items: ['Neues Werkzeug „Treppe“: gerade, viertelgewendelt oder halbgewendelt, rechts oder links herum – mit Stufen und Lauflinie im Plan, in 3D und im Rundgang begehbar', 'Laufbreite, Stufenzahl und Maße einstellbar; Stufenhöhe und Auftritt werden angezeigt', 'Wände und Ecken sind jetzt fest und ändern sich nur über die Maße. Wer doch ziehen will: 🧲 → „Wände fest“ ausschalten', 'Eigene Maße wandern mit, wenn sich Wände ändern, und eine Wand kann nicht mehr durch eine andere geschoben werden'] },
   { v: '1.2.18', items: ['Foto an einer Wand: Gleich nach dem Einfügen fragt die App, auf welcher Wandseite es in 3D liegen soll – vorher musste man das Foto erst noch antippen'] },
@@ -676,14 +677,14 @@ function drawShapeDims(r, sh, live) {
   const col = live ? C.sel : '#5b6b85', act = k => live ? undefined : { type: 'shape', roomId: r.id, key: k };
   if (sh.type === 'circle') {
     const d = Math.abs(sh.a); if (d * view.s < 20) return;
-    dimLine({ x: sh.o.x - d / 2, y: sh.o.y }, { x: sh.o.x + d / 2, y: sh.o.y }, 0, 'Ø ' + fmt(d), { ext: false, color: col, act: act('a') });
+    dimLine({ x: sh.o.x - d / 2, y: sh.o.y }, { x: sh.o.x + d / 2, y: sh.o.y }, 0, 'Ø ' + fmt(d), { ext: false, color: col, act: act('a'), mv: live ? undefined : { store: r, key: 'a', sg: 1 } });
     return;
   }
   const P = shapePts(sh), o = sh.o, ea = P[1], eb = sh.type === 'tri' ? P[2] : P[3];
   const side = (q) => { const m = { x: (o.x + q.x) / 2, y: (o.y + q.y) / 2 }, L = dist(o, q) || 1, k = 0.05 / L;
     return pointInPoly({ x: m.x - (q.y - o.y) * k, y: m.y + (q.x - o.x) * k }, P) ? -1 : 1; };   // nach außen
-  if (Math.abs(sh.a) * view.s >= 20) dimLine(o, ea, side(ea) * 20, fmt(Math.abs(sh.a)), { color: col, act: act('a') });
-  if (sh.type !== 'square' && Math.abs(sh.b) * view.s >= 20) dimLine(o, eb, side(eb) * 20, fmt(Math.abs(sh.b)), { color: col, act: act('b') });
+  if (Math.abs(sh.a) * view.s >= 20) dimLine(o, ea, side(ea) * 20, fmt(Math.abs(sh.a)), { color: col, act: act('a'), mv: live ? undefined : { store: r, key: 'a', sg: side(ea) } });
+  if (sh.type !== 'square' && Math.abs(sh.b) * view.s >= 20) dimLine(o, eb, side(eb) * 20, fmt(Math.abs(sh.b)), { color: col, act: act('b'), mv: live ? undefined : { store: r, key: 'b', sg: side(eb) } });
 }
 let viewMode = isMobile() ? '2d' : 'split';
 const view = { s: 50, ox: 200, oy: 120 };
@@ -1408,7 +1409,10 @@ function dimDots(pts, col, r = 2.6) {
 }
 function dimLine(a, b, off, text, o = {}) {   // a, b in Welt-Koordinaten; off = Abstand in Bildschirm-Pixeln (Vorzeichen = Seite)
   const A = w2s(a), B = w2s(b), dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy); if (L < 4) return;
-  const ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+  const ux = dx / L, uy = dy / L, nx = -uy, ny = ux, mv = o.mv, def = off;
+  // verschobene Maßlinie: Abstand in Metern am Raum/Stockwerk gemerkt (dimOff), sonst Standardabstand
+  const moved = mv && mv.store.dimOff && mv.store.dimOff[mv.key];
+  if (moved != null) { off = moved * mv.sg * view.s; if (o.ext === false && Math.abs(off) > 20) o = { ...o, ext: true }; }
   const P = { x: A.x + nx * off, y: A.y + ny * off }, Q = { x: B.x + nx * off, y: B.y + ny * off };
   const col = o.color || C.dim;
   ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 0.9;
@@ -1430,9 +1434,11 @@ function dimLine(a, b, off, text, o = {}) {   // a, b in Welt-Koordinaten; off =
   ctx.fillStyle = 'rgba(251,251,248,.75)'; ctx.fillRect(-tw / 2 - 1, -5, tw + 2, 10);   // nur leicht freistellen
   ctx.fillStyle = col; ctx.fillText(text, 0, 0);
   if (o.act) {   // änderbar: dezent unterstreichen und merken
-    ctx.strokeStyle = col; ctx.globalAlpha = 0.45; ctx.lineWidth = 1; ctx.setLineDash([2, 2]);
-    ctx.beginPath(); ctx.moveTo(-tw / 2, 6); ctx.lineTo(tw / 2, 6); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
-    dimHits.push({ cx: (P.x + Q.x) / 2 + nx * ts * 7.5, cy: (P.y + Q.y) / 2 + ny * ts * 7.5, ang, w: tw + 4, h: 12, act: o.act });
+    if (o.act.type !== 'chain') {
+      ctx.strokeStyle = col; ctx.globalAlpha = 0.45; ctx.lineWidth = 1; ctx.setLineDash([2, 2]);
+      ctx.beginPath(); ctx.moveTo(-tw / 2, 6); ctx.lineTo(tw / 2, 6); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    }
+    dimHits.push({ cx: (P.x + Q.x) / 2 + nx * ts * 7.5, cy: (P.y + Q.y) / 2 + ny * ts * 7.5, ang, w: tw + 4, h: 12, act: o.act, mv: mv && { ...mv, a, b, def: def / view.s * mv.sg, P, Q } });
   }
   ctx.restore();
 }
@@ -1452,7 +1458,8 @@ function drawRoomDims(r) {
     if (e.L * view.s < 40) continue;
     // nach innen versetzen: prüfen, auf welcher Seite der Kante der Raum liegt
     const k = 0.04 / e.L, inside = pointInPoly({ x: e.mx - e.dy * k, y: e.my + e.dx * k }, P);
-    dimLine(e.a, e.b, (inside ? 1 : -1) * 12, fmt(e.L), { ext: false, color: '#5b6b85', act: { type: 'room', roomId: r.id, i: e.i } });
+    dimLine(e.a, e.b, (inside ? 1 : -1) * 12, fmt(e.L), { ext: false, color: '#5b6b85', act: { type: 'room', roomId: r.id, i: e.i },
+      mv: { store: r, key: rect ? (Math.abs(e.dx) >= Math.abs(e.dy) ? 'h' : 'v') : 'k' + e.i, sg: inside ? 1 : -1 } });
   }
 }
 // Außenmaße: Maßketten um das Haus (Öffnungen in den Außenwänden + Gesamtmaß), auf allen vier Seiten
@@ -1483,10 +1490,10 @@ function drawOuterDims(f, quads) {
     const base = 22, step = 22;
     let lvl = 1;
     if (stops.length > 2) {
-      for (let i = 0; i < stops.length - 1; i++) dimLine(sd.pt(stops[i]), sd.pt(stops[i + 1]), sd.off * base, fmt(stops[i + 1] - stops[i]), { extFrom: 4 });
+      for (let i = 0; i < stops.length - 1; i++) dimLine(sd.pt(stops[i]), sd.pt(stops[i + 1]), sd.off * base, fmt(stops[i + 1] - stops[i]), { extFrom: 4, act: { type: 'chain' }, mv: { store: f, key: 'c' + sides.indexOf(sd), sg: sd.off } });
       lvl = 2;
     }
-    dimLine(sd.pt(sd.a), sd.pt(sd.b), sd.off * (base + step * (lvl - 1)), fmt(sd.b - sd.a), { extFrom: 4, font: '600 12px Inter, system-ui', color: '#4b5263', act: { type: 'outer', side: sides.indexOf(sd) } });
+    dimLine(sd.pt(sd.a), sd.pt(sd.b), sd.off * (base + step * (lvl - 1)), fmt(sd.b - sd.a), { extFrom: 4, font: '600 12px Inter, system-ui', color: '#4b5263', act: { type: 'outer', side: sides.indexOf(sd) }, mv: { store: f, key: 'o' + sides.indexOf(sd), sg: sd.off } });
   }
 }
 // Wandstärke in cm mitten in die Wand (an der längsten Stelle ohne Öffnung)
@@ -1526,6 +1533,21 @@ function dimHitAt(x, y) {
     if (Math.abs(lx) <= d.w / 2 + pad && Math.abs(ly) <= d.h / 2 + pad) return d;
   }
   return null;
+}
+// Maßlinie selbst (nicht nur die Zahl): zum Verschieben, nur wo nichts anderes liegt
+function dimLineHitAt(x, y) {
+  const hh = hitTest(F(), s2w(x, y)); if (hh && hh.kind !== 'room') return null;
+  const tol = lastPtrType === 'touch' ? 10 : 5;
+  return dimHits.find(d => d.mv && projOnSeg({ x, y }, d.mv.P, d.mv.Q).d < tol) || null;
+}
+/* Automatisches Maß parallel verschieben; nah am Standardabstand rastet es dort wieder ein */
+function dragAutoDim(p) {
+  const m = ptr.dim.mv, L = dist(m.a, m.b) || 1e-9;
+  const at = q => ((q.x - m.a.x) * -(m.b.y - m.a.y) + (q.y - m.a.y) * (m.b.x - m.a.x)) / L * m.sg;
+  if (ptr.grab == null) { const c = m.store.dimOff && m.store.dimOff[m.key]; ptr.grab = at(ptr.start) - (c != null ? c : m.def); }
+  const v = at(p) - ptr.grab, off = m.store.dimOff = m.store.dimOff || {};
+  if (Math.abs(v - m.def) * view.s < 6) delete off[m.key]; else off[m.key] = r3(v);
+  if (!Object.keys(off).length) delete m.store.dimOff;
 }
 /* ---------- Maße ändern (wie in CAD) ----------
    Eine Wand wird mit ihrer ganzen geraden Flucht (alle Wandstücke auf derselben Linie) parallel verschoben;
@@ -2211,6 +2233,7 @@ cv.addEventListener('pointerdown', e => {
     if (touches.size >= 2) {
       // zweiter Finger: laufende Aktion beenden, Zoomen/Verschieben starten
       if (ptr.down && ptr.mode === 'drag' && ptr.moved) finishDrag(ptr);
+      if (ptr.down && ptr.mode === 'dimdrag') commit();
       const [a, b] = [...touches.values()], c = mid(a, b);
       pinch = { d: Math.max(dist(a, b), 1), s: view.s, w: s2w(c.x, c.y) };
       ptr = { down: false }; return;
@@ -2221,7 +2244,7 @@ cv.addEventListener('pointerdown', e => {
   if (e.button === 1 || (e.button === 0 && keys.space)) { ptr.mode = 'pan'; return; }
   if (e.button === 2) { ptr.mode = 'rpan'; return; }
   if (e.button === 0) {
-    if (tool === 'select') { const dh = dimHitAt(e.offsetX, e.offsetY); if (dh) { ptr.mode = 'dimtap'; ptr.dim = dh; return; } }
+    if (tool === 'select') { const n = dimHitAt(e.offsetX, e.offsetY), dh = n || dimLineHitAt(e.offsetX, e.offsetY); if (dh) { ptr.mode = 'dimtap'; ptr.dim = dh; ptr.onNum = !!n; return; } }
     if (e.pointerType === 'touch' && tool !== 'select' && tool !== 'bgmove') { ptr.mode = 'tap'; return; }  // Ausführung beim Loslassen
     toolDown(p, e);
   }
@@ -2239,13 +2262,17 @@ cv.addEventListener('pointermove', e => {
   $('#coords').textContent = `x ${fmt(mouseW.x)} m · y ${fmt(mouseW.y)} m · Zoom ${Math.round(view.s / 50 * 100)} %`;
   if (ptr.down) {
     if (Math.hypot(e.offsetX - ptr.sx, e.offsetY - ptr.sy) > (ptr.type === 'touch' ? 8 : 3)) ptr.moved = true;
+    if (ptr.mode === 'dimtap' && ptr.moved && ptr.dim.mv) ptr.mode = 'dimdrag';
     if ((ptr.mode === 'tap' || ptr.mode === 'dimtap') && ptr.moved) ptr.mode = 'pan';
+    if (ptr.mode === 'dimdrag') { dragAutoDim(mouseW); cv.style.cursor = 'grabbing'; requestDraw(); return; }
     if ((ptr.mode === 'pan' || ptr.mode === 'rpan' || ptr.mode === 'clickpan') && ptr.moved) {
       view.ox = ptr.ox + e.offsetX - ptr.sx; view.oy = ptr.oy + e.offsetY - ptr.sy; cv.style.cursor = 'grabbing';
     } else if (ptr.mode === 'drag' && ptr.moved) applyDrag(mouseW);
     else if (ptr.mode === 'bgdrag' && ptr.moved) { const u = F().underlay; if (u) { u.x = r3(ptr.orig.x + mouseW.x - ptr.start.x); u.y = r3(ptr.orig.y + mouseW.y - ptr.start.y); } }
   } else if (e.pointerType !== 'touch' && tool === 'select' && dimHitAt(e.offsetX, e.offsetY)) {
-    hover = null; cv.style.cursor = 'text';
+    hover = null; cv.style.cursor = dimHitAt(e.offsetX, e.offsetY).act.type === 'chain' ? 'move' : 'text';
+  } else if (e.pointerType !== 'touch' && tool === 'select' && dimLineHitAt(e.offsetX, e.offsetY)) {
+    hover = null; cv.style.cursor = 'move';
   } else if (e.pointerType !== 'touch' && (tool === 'select' || tool === 'link')) {
     const hh = hitTest(F(), mouseW, { noNodes: tool === 'link' });
     hover = hh && hh.kind !== 'roomVertex' && hh.kind !== 'dimEnd' ? hh : null;
@@ -2261,12 +2288,13 @@ function pointerEnd(e) {
   }
   if (!ptr.down) return;
   const m = ptr; ptr = { down: false }; cv.style.cursor = '';
-  if (e.type === 'pointercancel') { if (m.mode === 'drag' && m.moved) finishDrag(m); return; }
+  if (e.type === 'pointercancel') { if (m.mode === 'drag' && m.moved) finishDrag(m); if (m.mode === 'dimdrag') commit(); return; }
   if (m.mode === 'rpan' && !m.moved) rightClick();
   else if (m.mode === 'drag') finishDrag(m);
   else if (m.mode === 'bgdrag') { if (m.moved) commit(); }
   else if (m.mode === 'tap' && !m.moved) toolDown(m.start, e);
-  else if (m.mode === 'dimtap' && !m.moved) editDim(m.dim.act);
+  else if (m.mode === 'dimdrag') { commit(); renderPanel(); }
+  else if (m.mode === 'dimtap' && !m.moved) { if (m.onNum) editDim(m.dim.act); else { const hh = hitTest(F(), m.start); selection = hh ? { kind: hh.kind, id: hh.id } : null; renderPanel(); dirty3d = true; } }
   else if (m.mode === 'clickpan' && !m.moved) { selection = m.hit ? { kind: m.hit.kind, id: m.hit.id } : null; renderPanel(); dirty3d = true; }
   // Doppeltippen erkennen (Touch)
   if (m.type === 'touch' && !m.moved) {
@@ -3370,7 +3398,8 @@ function renderOverview(p, f) {
   p.append(checkRow('Außenmaße (Maßketten)', () => project.settings.dimOuter, v => project.settings.dimOuter = v));
   p.append(checkRow('Wandstärken überall (cm)', () => project.settings.dimThick, v => project.settings.dimThick = v));
   p.append(checkRow('Wandlängen (Wandmitte)', () => project.settings.showDims, v => project.settings.showDims = v));
-  p.append(h('p', { class: 'muted', style: 'font-size:12px;margin:4px 0 0' }, 'Eigene Maße: Werkzeug „Messen“ – fängt an Raumecken und Wandoberflächen.'));
+  p.append(h('p', { class: 'muted', style: 'font-size:12px;margin:4px 0 0' }, 'Jedes Maß lässt sich an der Zahl ziehen. Eigene Maße: Werkzeug „Messen“ – fängt an Raumecken und Wandoberflächen.'));
+  if (f.dimOff || f.rooms.some(r => r.dimOff)) p.append(h('div', { class: 'btns' }, h('button', { onclick: () => { delete f.dimOff; f.rooms.forEach(r => delete r.dimOff); changed(); } }, 'Verschobene Maße zurücksetzen')));
   p.append(checkRow('Etage darunter', () => project.settings.showGhost, v => project.settings.showGhost = v));
   p.append(h('p', { class: 'muted', style: 'font-size:12px;margin-top:16px' }, h('span', { class: 'sync-info' }, syncText()), ` · Version ${APP_VERSION}`));
 }

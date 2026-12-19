@@ -138,3 +138,6 @@ Wendelstufen laufen auf die Innenecke zu (nicht verzogen). `snapStair` schiebt d
 **Treppenloch**: `stairsInto(f)` findet Treppen des Stockwerks darunter, die auf Höhe von `f` enden (`it.hole = false` schaltet
 ab). `roomShapes` schneidet deren Grundfläche (`stairHole`) aus Bodenplatte und Zimmerdecke; im Plan oben blass gezeichnet.
 Die Raumfläche in m² bleibt unverändert (Loch wird nicht abgezogen).
+
+**Automatische Maße verschieben**: `dimLine(..., { mv: { store, key, sg } })`; der Abstand (m) liegt in `room.dimOff` bzw.
+`floor.dimOff` (`o0–3` Gesamtmaße, `c0–3` Maßketten, `h`/`v`/`k<i>` Raumkanten). Ohne Eintrag gilt der Standardabstand.
