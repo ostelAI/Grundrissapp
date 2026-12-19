@@ -129,6 +129,18 @@ Einstellbar unter „Bemaßung“ (`settings.dimRoom`, `dimOuter`, `dimThick`, `
 - Eigene Maße hängen wie freie Räume an den Wänden (`roomAnchors`). `guardedMove` macht eine Verschiebung rückgängig,
   wenn dabei Wände neu kollidieren (`wallConflicts`) oder eine Wand ihre Richtung umkehrt.
 
+## Feste Maße (wie in SolidWorks)
+
+- Ein eingegebenes Maß ist danach **fest**. Andere Änderungen können es nicht verändern. Zahl antippen → „🔓 Lösen“ gibt es frei.
+- Farben: **Blau** = noch frei, **Schwarz** = fest, **Grau** = ergibt sich aus festen Maßen. Freie Wände haben blaue Kanten.
+- Außenmaß: Ist es fest, rücken bei Änderungen innen nur Innenwände. Bestehende Häuser gelten außen von Anfang an als fest.
+  Neu gezeichnete Formen sind frei, bis die Außenmaße eingegeben sind; der Versatz einer L-Form braucht ein eigenes Maß.
+- Mit festen Maßen verbundene Wände rücken gemeinsam. Geht eine Änderung nicht auf, wird sie abgelehnt und nichts geändert.
+- Seitenleiste „Bemaßung“: zeigt, was noch frei ist; „Alles festlegen“ und „Innenmaße lösen“.
+- Wandstärke: übliche Stärken oder eigenes Maß. Bei Außenwänden bleibt die Außenkante stehen, sie wachsen nach innen.
+
+Technik: `floor.fix = [{ a, sa, b, sb }]` (Wand + Seite), `floor.def = { h, v, all }` (Außenmaß Breite/Tiefe, ganzer Umriss); Logik ab `sketch()`.
+
 ## Treppen
 
 Objekt `type: 'treppe'` mit `stair` (`straight` | `quarter` | `half`), `turn` (`r` | `l`), `sw` (Laufbreite) und `steps`

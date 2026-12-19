@@ -403,8 +403,10 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.22';
+const APP_VERSION = '1.2.23';
 const CHANGELOG = [
+  { v: '1.2.23', items: ['Feste Maße wie in SolidWorks: Ein eingegebenes Maß ist fest, nichts anderes kann es verändern. Antippen → „Lösen“ gibt es wieder frei', 'Das Außenmaß bleibt stehen, wenn du innen etwas änderst: Es rücken nur Innenwände',
+    'Farben: Blau = noch frei, Schwarz = fest, Grau = ergibt sich aus festen Maßen', 'Wandstärke: übliche Stärken zur Auswahl oder eigenes Maß; Außenwände wachsen nach innen'] },
   { v: '1.2.22', items: ['Maße löschen: Zahl antippen → „Maß löschen“, bei Maßketten einzeln oder die ganze Kette. Zurückholen in der Seitenleiste unter „Bemaßung“'] },
   { v: '1.2.21', items: ['Alle Maße lassen sich verschieben: Raummaße, Außenmaße und Maßketten an der Zahl oder Maßlinie ziehen. Zurücksetzen in der Seitenleiste unter „Bemaßung“'] },
   { v: '1.2.20', items: ['Treppenloch: Über jeder Treppe ist die Decke offen, in 3D und im Rundgang', 'Im Plan des oberen Stockwerks ist die Treppe von unten blass eingezeichnet; pro Treppe abschaltbar'] },
@@ -595,7 +597,7 @@ const ROOM_NAMES = ['Wohnzimmer', 'Küche', 'Esszimmer', 'Schlafzimmer', 'Kinder
    Projekt / Datenmodell
    ===================================================================== */
 function newFloor(name, elevation = 0, height = 2.6) {
-  return { id: uid(), name, elevation, height, slab: 0.25, nodes: [], walls: [], openings: [], rooms: [], items: [], dims: [] };
+  return { id: uid(), name, elevation, height, slab: 0.25, nodes: [], walls: [], openings: [], rooms: [], items: [], dims: [], fix: [], def: { h: false, v: false } };
 }
 function newProject(name = 'Mein Haus') {
   return { id: uid(), name, version: 1, created: Date.now(), floors: [newFloor('Erdgeschoss')], links: [],
@@ -610,7 +612,9 @@ function normalize(p) {
   if (p.settings.fromOrigin === undefined) p.settings.fromOrigin = true;
   p.links = p.links || [];
   if (!p.floors || !p.floors.length) p.floors = [newFloor('Erdgeschoss')];
-  for (const f of p.floors) for (const k of ['nodes', 'walls', 'openings', 'rooms', 'items', 'dims']) f[k] = f[k] || [];
+  for (const f of p.floors) for (const k of ['nodes', 'walls', 'openings', 'rooms', 'items', 'dims', 'fix']) f[k] = f[k] || [];
+  // 1.2.23: vorhandene Häuser gelten außen als definiert (Außenwände rücken nicht mehr durch Innenmaße)
+  for (const f of p.floors) if (!f.def) f.def = { h: f.walls.length > 2, v: f.walls.length > 2, all: f.walls.length > 2 };
   return p;
 }
 
@@ -811,8 +815,21 @@ function insetPoly(pts, offs) {
 }
 
 /* ---------- Wände & Knoten ---------- */
-function degreeMap(f) {
-  const m = new Map(); for (const w of f.walls) { m.set(w.a, (m.get(w.a) || 0) + 1); m.set(w.b, (m.get(w.b) || 0) + 1); } return m;
+function degreeMap(f) {   // Anzahl Wände je Ecke; m.at = die Wände selbst
+  const m = new Map(); m.at = new Map();
+  for (const w of f.walls) for (const id of [w.a, w.b]) { m.set(id, (m.get(id) || 0) + 1); if (!m.at.has(id)) m.at.set(id, []); m.at.get(id).push(w); }
+  return m;
+}
+/* Wie weit reicht eine Wand über den Eckpunkt hinaus? An Ecken bis zur Außenfläche der Nachbarwand (deren halbe Stärke, nicht
+   die eigene, sonst ändert eine Wandstärke das Außenmaß); an durchlaufenden Wänden höchstens bis zu deren Außenfläche. */
+function wallEnd(f, w, id, deg) {
+  const t = w.thickness / 2, others = (deg.at.get(id) || []).filter(x => x !== w); if (!others.length) return 0;
+  const dir = x => { const P = N(f, id), Q = N(f, x.a === id ? x.b : x.a), L = dist(P, Q) || 1e-9; return { x: (Q.x - P.x) / L, y: (Q.y - P.y) / L }; };
+  const u = dir(w), across = others.map(x => ({ x, d: dir(x) })).filter(o => Math.abs(o.d.x * u.y - o.d.y * u.x) > 0.2);
+  if (!across.length) return Math.min(t, 0.01);
+  if (!across.every(o => Math.abs(o.d.x * u.x + o.d.y * u.y) < 0.1)) return t;   // schräge Ecke
+  const to = Math.max(...across.map(o => o.x.thickness / 2)), through = across.some(p => across.some(q => p.d.x * q.d.x + p.d.y * q.d.y < -0.9));
+  return through || others.length > across.length ? Math.min(t, to) : to;
 }
 function wallBetween(f, a, b) { return f.walls.find(w => (w.a === a && w.b === b) || (w.a === b && w.b === a)); }
 function wallLen(f, w) { return dist(N(f, w.a), N(f, w.b)); }
@@ -824,7 +841,7 @@ function wallFrame(f, w) {
 }
 function wallQuad(f, w, deg) {
   const { A, B, u, n } = wallFrame(f, w), t = w.thickness / 2;
-  const ea = (deg.get(w.a) || 0) > 1 ? t : 0, eb = (deg.get(w.b) || 0) > 1 ? t : 0;
+  const ea = wallEnd(f, w, w.a, deg), eb = wallEnd(f, w, w.b, deg);
   const a = { x: A.x - u.x * ea, y: A.y - u.y * ea }, b = { x: B.x + u.x * eb, y: B.y + u.y * eb };
   return [{ x: a.x + n.x * t, y: a.y + n.y * t }, { x: b.x + n.x * t, y: b.y + n.y * t },
           { x: b.x - n.x * t, y: b.y - n.y * t }, { x: a.x - n.x * t, y: a.y - n.y * t }];
@@ -886,6 +903,11 @@ function snapToGeometry(f, p, tol) {
   return { x: p.x, y: p.y };
 }
 function removeWall(f, id) {
+  const gone = wallById(f, id);
+  if (gone && (f.fix || []).some(x => x.a === id || x.b === id)) {   // festes Maß auf ein verbleibendes Stück derselben geraden Wand übertragen
+    const o = [...wallLineNodes(f, gone).walls].map(i => wallById(f, i)).find(w => w && w !== gone && Math.abs(w.thickness - gone.thickness) < 0.002);
+    f.fix = f.fix.filter(x => { for (const [k, s] of [['a', 'sa'], ['b', 'sb']]) if (x[k] === id) { if (!o) return false; x[s] = sideAs(f, gone, x[s], o); x[k] = o.id; } return true; });
+  }
   f.walls = f.walls.filter(w => w.id !== id);
   const dead = f.openings.filter(o => o.wallId === id).map(o => o.id);
   f.openings = f.openings.filter(o => o.wallId !== id);
@@ -1303,7 +1325,8 @@ function draw() {
   const quads = f.walls.map(w => [w, wallQuad(f, w, deg)]);
   // Darstellung wie in der Bauzeichnung: kräftige Kontur, innen helle Fläche mit feiner 45°-Schraffur
   ctx.lineJoin = 'miter'; ctx.strokeStyle = C.wallEdge; ctx.lineWidth = 3.6;
-  for (const [, q] of quads) { pathPoly(q); ctx.stroke(); }
+  const freeW = dimInfo(f).free;   // noch nicht definierte Wände blau (wie in SolidWorks)
+  for (const [w, q] of quads) { ctx.strokeStyle = freeW.has(w.id) ? DIM_COL.free : C.wallEdge; pathPoly(q); ctx.stroke(); }
   for (const [, q] of quads) { pathPoly(q); ctx.fillStyle = C.wallFill; ctx.fill(); }
   drawWallHatch(quads.filter(([w]) => w.thickness >= 0.3).map(([, q]) => q), 6);   // tragende/dicke Wände dichter
   drawWallHatch(quads.filter(([w]) => w.thickness < 0.3).map(([, q]) => q), 10);
@@ -1324,7 +1347,7 @@ function draw() {
   // Verknüpfungen
   drawLinks(f);
   // Bemaßungen
-  for (const d of f.dims) drawDim(d, sameRef(selection, 'dim', d.id) ? C.sel : C.measure);
+  for (const d of f.dims) drawDim(d, sameRef(selection, 'dim', d.id) ? C.sel : DIM_COL[dimInfo(f).dims.get(d.id)] || C.measure);
   if (ptr.down && ptr.mode === 'drag' && ptr.hit && (ptr.hit.kind === 'dimEnd' || ptr.hit.kind === 'roomVertex') && ptr.snap) drawSnapMark(ptr.snap);   // Fang beim Ziehen zeigen
   // Knoten
   if (tool === 'select' || tool === 'wall') {
@@ -1447,11 +1470,18 @@ function dimLine(a, b, off, text, o = {}) {   // a, b in Welt-Koordinaten; off =
   }
   ctx.restore();
 }
+const dimLook = st => ({ color: DIM_COL[st] || '#5b6b85', font: st === 'fix' ? '700 11.5px Inter, system-ui' : undefined });
 // Lichte Maße: Raumkanten liegen auf den Wandoberflächen → Kantenlänge = lichtes Maß
+// Raumkanten von Ecke zu Ecke (Zwischenpunkte auf gerader Wand zählen nicht); i = Index des Startpunkts in P
+function roomEdges(P) {
+  const n = P.length, turn = P.map((p, i) => { const a = P[(i - 1 + n) % n], b = P[(i + 1) % n], x = p.x - a.x, y = p.y - a.y, X = b.x - p.x, Y = b.y - p.y;
+    return !(Math.abs(x * Y - y * X) < 0.01 * (Math.hypot(x, y) * Math.hypot(X, Y)) && x * X + y * Y > 0); });
+  const at = P.map((_, i) => i).filter(i => turn[i]), idx = at.length > 2 ? at : P.map((_, i) => i);
+  return idx.map((i, k) => { const a = P[i], b = P[idx[(k + 1) % idx.length]]; return { i, a, b, L: dist(a, b), dx: b.x - a.x, dy: b.y - a.y, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; });
+}
 function drawRoomDims(r) {
   if (r.shape) { drawShapeDims(r, shapeOf(r)); return; }
-  const P = r.points, n = P.length;
-  const edges = P.map((a, i) => { const b = P[(i + 1) % n]; return { i, a, b, L: dist(a, b), dx: b.x - a.x, dy: b.y - a.y, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; });
+  const P = r.points, edges = roomEdges(P), n = edges.length;
   let show = edges;
   const rect = n === 4 && edges.every((e, i) => { const g = edges[(i + 1) % 4]; return Math.abs(e.dx * g.dx + e.dy * g.dy) < 1e-3 * e.L * g.L + 1e-6; });
   if (rect) {   // Rechteck: nur oben und links bemaßen
@@ -1463,7 +1493,7 @@ function drawRoomDims(r) {
     if (e.L * view.s < 40) continue;
     // nach innen versetzen: prüfen, auf welcher Seite der Kante der Raum liegt
     const k = 0.04 / e.L, inside = pointInPoly({ x: e.mx - e.dy * k, y: e.my + e.dx * k }, P);
-    dimLine(e.a, e.b, (inside ? 1 : -1) * 12, fmt(e.L), { ext: false, color: '#5b6b85', act: { type: 'room', roomId: r.id, i: e.i },
+    dimLine(e.a, e.b, (inside ? 1 : -1) * 12, fmt(e.L), { ext: false, ...dimLook((dimInfo(F()).rooms.get(r.id) || [])[e.i]), act: { type: 'room', roomId: r.id, i: e.i },
       mv: { store: r, key: rect ? (Math.abs(e.dx) >= Math.abs(e.dy) ? 'h' : 'v') : 'k' + e.i, sg: inside ? 1 : -1 } });
   }
 }
@@ -1498,7 +1528,7 @@ function drawOuterDims(f, quads) {
       for (let i = 0; i < stops.length - 1; i++) dimLine(sd.pt(stops[i]), sd.pt(stops[i + 1]), sd.off * base, fmt(stops[i + 1] - stops[i]), { extFrom: 4, act: { type: 'chain' }, mv: { store: f, key: 'c' + si, hide: `c${si}:${ids[i]}>${ids[i + 1]}`, sg: sd.off } });
       lvl = 2;
     }
-    dimLine(sd.pt(sd.a), sd.pt(sd.b), sd.off * (base + step * (lvl - 1)), fmt(sd.b - sd.a), { extFrom: 4, font: '600 12px Inter, system-ui', color: '#4b5263', act: { type: 'outer', side: sides.indexOf(sd) }, mv: { store: f, key: 'o' + sides.indexOf(sd), sg: sd.off } });
+    dimLine(sd.pt(sd.a), sd.pt(sd.b), sd.off * (base + step * (lvl - 1)), fmt(sd.b - sd.a), { extFrom: 4, font: '600 12px Inter, system-ui', color: DIM_COL[defOf(f)[sd.ax === 'x' ? 'h' : 'v'] ? 'fix' : 'free'], act: { type: 'outer', side: sides.indexOf(sd) }, mv: { store: f, key: 'o' + sides.indexOf(sd), sg: sd.off } });
   }
 }
 // Wandstärke in cm mitten in die Wand (an der längsten Stelle ohne Öffnung)
@@ -1592,21 +1622,28 @@ function moveHouse(dv, keepDim) {
   }
 }
 async function editUserDim(d) {
-  const f = F(), g = dimGeom(d), u = dimDir(d), w = wallAtPoint(f, d.b, u);
-  const ch = [];
-  if (w) ch.push({ k: 'wall', label: 'Wand am Endpunkt rückt parallel (ganze Wandflucht)' });
-  ch.push({ k: 'house', label: 'Ganzes Haus verschiebt sich parallel' });
-  const r = await lenDialog('Maß ändern', d.origin ? 'Abstand vom Nullpunkt' : 'Neues Maß', fmt(g.L), ch);
+  const f = F(), g = dimGeom(d), S = sketch(f), { u, A, B } = userDimEnds(f, d), two = A && B && S.line(A.w) !== S.line(B.w), ch = [];
+  const ax = Math.abs(u.x) > 0.99 ? 'h' : Math.abs(u.y) > 0.99 ? 'v' : null, fx = two ? findFix(S, A, B) : null;
+  if (two) {
+    const out = E => S.ext.get(E.w.id) === E.s, outline = out(A) && out(B), ends = movableEnds(S, A, B, fx, outline);
+    if (!ends.length) { await dependentDlg(f, fixPath(S, S.line(A.w), S.line(B.w), fx, outline) || { fixes: [], ground: true }, outline ? null : ax); return; }
+    for (const e of ends) ch.push({ k: 'wall', e, label: (e.s > 0 ? 'Wand am Endpunkt rückt' : 'Wand am Startpunkt rückt') + (e.g.lines.size > 1 ? ' (samt fest bemaßten Wänden)' : '') });
+  } else {
+    if (B) { const g2 = fixGroup(S, S.line(B.w)); if (!g2.grounded) ch.push({ k: 'wall', e: { s: 1, g: g2 }, label: 'Wand am Endpunkt rückt parallel' }); }
+    ch.push({ k: 'house', label: 'Ganzes Haus verschiebt sich parallel' });
+  }
+  const r = await lenDialog('Maß ändern', d.origin ? 'Abstand vom Nullpunkt' : 'Neues Maß', fmt(g.L), ch, 'm', null, two ? { fixed: !!fx } : null);
   if (!r) return;
-  const dl = r.v - g.L; if (Math.abs(dl) < 0.0005) return;
-  const dv = { x: u.x * dl, y: u.y * dl };
+  if (r.unlock) { dropFix(f, [fx]); changed(); toast('Maß gelöst.'); return; }
+  const dl = r.v - g.L, go = Math.abs(dl) > 0.0005;
   if (r.choice.k === 'wall') {
-    const { walls } = wallLineNodes(f, w), move = [];
-    for (const x of f.dims) for (const k of ['a', 'b']) { if (x.origin && k === 'a') continue; if ((x === d && k === 'b') || onWallLine(f, walls, x[k])) move.push([x, k, { x: r3(x[k].x + dv.x), y: r3(x[k].y + dv.y) }]); }
-    if (!guardedMove(f, () => moveWallLine(f, w, dv))) { toast(WALL_BLOCKED, 4500); return; }
-    for (const [x, k, q] of move) x[k] = q;
-  } else moveHouse(dv, d);
-  changed(); toast(`Maß jetzt ${fmt(r.v)} m`);
+    const e = r.choice.e;
+    if (fx) dropFix(f, [fx]);
+    if (go && !moveGroup(S, e.g, { x: u.x * dl * e.s, y: u.y * dl * e.s })) { if (fx) f.fix.push(fx); toast(WALL_BLOCKED, 4500); return; }
+    const rest = r.v - dimGeom(d).L; if (go && Math.abs(rest) > 0.002) { d.b.x = r3(d.b.x + u.x * rest); d.b.y = r3(d.b.y + u.y * rest); }
+    if (two) setFix(f, A, B, fx);
+  } else if (go) moveHouse({ x: u.x * dl, y: u.y * dl }, d);
+  changed(); toast(`Maß ${fmt(r.v)} m${two ? ' ist jetzt fest' : ''}`);
 }
 function wallLineNodes(f, w0) {
   const { A, u } = wallFrame(f, w0), onLine = n => Math.abs((n.x - A.x) * u.y - (n.y - A.y) * u.x) < 0.01;
@@ -1716,15 +1753,17 @@ function wallConflicts(f) {
 }
 /* Wände verschieben nur, wenn dabei keine Wand durch eine andere rutscht; sonst alles zurück und false */
 function guardedMove(f, fn) {
-  const keys = ['nodes', 'openings', 'rooms', 'dims'], old = keys.map(k => f[k].map(e => [e, clone(e)]));
+  const keys = ['nodes', 'walls', 'openings', 'rooms', 'dims'], old = keys.map(k => f[k].map(e => [e, clone(e)]));
+  const held = (f.fix || []).map(x => [x, fixMeasure(f, x)]).filter(q => q[1] != null);   // feste Maße dürfen sich nicht ändern
   const before = wallConflicts(f), dirs = f.walls.map(w => ({ w, ...wallFrame(f, w) })).filter(q => q.L > 0.02);
   const res = fn();
-  const bad = dirs.some(q => { const n = wallFrame(f, q.w); return n.L < 0.02 || n.u.x * q.u.x + n.u.y * q.u.y < 0; }) || [...wallConflicts(f)].some(k => !before.has(k));
+  const bad = dirs.some(q => { const n = wallFrame(f, q.w); return n.L < 0.02 || n.u.x * q.u.x + n.u.y * q.u.y < 0; }) || [...wallConflicts(f)].some(k => !before.has(k))
+    || held.some(([x, v]) => Math.abs(fixMeasure(f, x) - v) > 0.003);
   if (!bad) return res === undefined ? true : res;
   for (const list of old) for (const [e, c] of list) { for (const k in e) if (!(k in c)) delete e[k]; Object.assign(e, c); }
   return false;
 }
-const WALL_BLOCKED = 'Das geht nicht: Die Wand würde durch eine andere Wand rutschen. Es wurde nichts geändert.';
+const WALL_BLOCKED = 'Das geht nicht: Eine Wand würde durch eine andere rutschen oder ein festes Maß verletzen. Es wurde nichts geändert.';
 function moveWallLine(f, w0, d) {   // d = Verschiebung {x,y} in m
   const anchors = roomAnchors(f);
   const { nodes, walls } = wallLineNodes(f, w0);
@@ -1753,6 +1792,210 @@ function sideRoomName(f, p, dir, w) {   // Raum hinter der Wand in Richtung dir
   return r ? `„${r.name || 'Raum'}“` : 'außen';
 }
 const parseLen = v => { const x = parseFloat(String(v).replace(',', '.').replace(/[^\d.\-]/g, '')); return isFinite(x) ? x : null; };
+/* ---------- Feste Maße (wie in SolidWorks) ----------
+   Ein eingegebenes Maß ist danach „definiert“: f.fix = [{ id, a, sa, b, sb }] hält den Abstand zweier paralleler Wandflächen
+   (Wand-Id + Seite bezogen auf deren Normale, 0 = Achse). f.def = { h, v }: Außenmaß Breite/Tiefe definiert → alle Außenwände
+   dieser Richtung sind starr („Boden“ der Skizze, Versätze einer neuen L-Form erst mit eigenem Maß). Innen kann deshalb nie eine Außenwand rücken.
+   Wandfluchten sind die Knoten, feste Maße die Kanten: Beim Ändern eines Maßes rückt die ganze Gruppe, die nicht am Boden hängt. */
+const defOf = f => f.def || (f.def = { h: false, v: false });
+function sketch(f) {
+  const lines = [], lineOf = new Map();
+  for (const w of f.walls) {
+    if (lineOf.has(w.id)) continue;
+    const { walls } = wallLineNodes(f, w), { u } = wallFrame(f, w), i = lines.length;
+    for (const id of walls) if (!lineOf.has(id)) lineOf.set(id, i);
+    lines.push({ w, walls, ax: Math.abs(u.x) < 0.02 ? 'h' : Math.abs(u.y) < 0.02 ? 'v' : null, ext: false });   // h = Lage in der Breite
+  }
+  // Außenwände: Kanten der größten (umlaufenden) Fläche
+  const ext = new Map(), faces = findFaces(f).map(cleanCycle).filter(s => s.length > 2).map(ids => ({ ids, pts: ids.map(id => N(f, id)) })).map(x => ({ ...x, A: polyArea(x.pts) }));
+  if (faces.length) {
+    const outer = faces.reduce((m, x) => Math.abs(x.A) > Math.abs(m.A) ? x : m), sg = Math.sign(outer.A);
+    const rest = faces.filter(x => x !== outer && Math.sign(x.A) !== sg);
+    outer.ids.forEach((id, i) => {
+      const w = wallBetween(f, id, outer.ids[(i + 1) % outer.ids.length]); if (!w) return;
+      const { A, L, u, n } = wallFrame(f, w), q = { x: A.x + u.x * L / 2 + n.x * 0.02, y: A.y + u.y * L / 2 + n.y * 0.02 };
+      ext.set(w.id, (rest.length ? rest.some(x => pointInPoly(q, x.pts)) : pointInPoly(q, outer.pts)) ? -1 : 1);   // Seite, die nach außen zeigt
+      lines[lineOf.get(w.id)].ext = true;
+    });
+  }
+  const def = defOf(f), fixes = (f.fix || []).filter(x => lineOf.has(x.a) && lineOf.has(x.b) && lineOf.get(x.a) !== lineOf.get(x.b));
+  // Äußerste Wände je Richtung; ein Versatz dazwischen (L-Form) bleibt frei, bis er bemaßt ist (def.all = ganzer Umriss fest)
+  for (const l of lines) if (l.ext && l.ax) { const w = f.walls.find(x => l.walls.has(x.id) && ext.has(x.id)), { A, n } = wallFrame(f, w), k = ext.get(w.id) * w.thickness / 2; l.at = l.ax === 'h' ? A.x + n.x * k : A.y + n.y * k; }
+  for (const ax of ['h', 'v']) { const L = lines.filter(l => l.ext && l.ax === ax), v = L.map(l => l.at), a = Math.min(...v), b = Math.max(...v); for (const l of L) l.step = l.at > a + 0.03 && l.at < b - 0.03; }
+  const ground = i => lines[i].ext && (lines[i].ax ? !!def[lines[i].ax] && (def.all || !lines[i].step) : def.h && def.v);
+  return { f, lines, lineOf, ext, fixes, ground, line: w => lineOf.get(w.id) };
+}
+const wallById = (f, id) => f.walls.find(w => w.id === id);
+function faceSide(f, w, p) { const { A, n } = wallFrame(f, w), c = (p.x - A.x) * n.x + (p.y - A.y) * n.y; return Math.abs(c) < w.thickness / 4 ? 0 : Math.sign(c); }
+// Seite s von Wand a, ausgedrückt in der Normalen von Wand b
+function sideAs(f, a, s, b) { const p = wallFrame(f, a).n, q = wallFrame(f, b).n; return s * (p.x * q.x + p.y * q.y < 0 ? -1 : 1); }
+function fixMeasure(f, x) {
+  const a = wallById(f, x.a), b = wallById(f, x.b); if (!a || !b) return null;
+  const p = wallFrame(f, a), q = wallFrame(f, b), ka = x.sa * a.thickness / 2, kb = x.sb * b.thickness / 2;
+  return Math.abs((q.A.x + q.n.x * kb - p.A.x - p.n.x * ka) * p.n.x + (q.A.y + q.n.y * kb - p.A.y - p.n.y * ka) * p.n.y);
+}
+function findFix(S, A, B) {
+  const same = (id, s, E) => { const w = wallById(S.f, id); return S.lineOf.get(id) === S.line(E.w) && sideAs(S.f, w, s, E.w) === E.s && Math.abs(w.thickness - E.w.thickness) < 0.002; };
+  return S.fixes.find(x => (same(x.a, x.sa, A) && same(x.b, x.sb, B)) || (same(x.a, x.sa, B) && same(x.b, x.sb, A))) || null;
+}
+/* Weg zwischen zwei Wandfluchten über feste Maße (und den starren Außenumriss): null = unabhängig */
+function fixPath(S, from, to, skip, noGround) {
+  const prev = new Map([[from, null]]), q = [from];
+  while (q.length) {
+    const i = q.shift();
+    if (i === to) { const fx = []; let g = false, k = i; while (prev.get(k)) { const p = prev.get(k); if (p.fx) fx.push(p.fx); else g = true; k = p.i; } return { fixes: fx, ground: g }; }
+    for (const x of S.fixes) { if (x === skip) continue; const a = S.lineOf.get(x.a), b = S.lineOf.get(x.b), o = a === i ? b : b === i ? a : null; if (o != null && !prev.has(o)) { prev.set(o, { i, fx: x }); q.push(o); } }
+    if (!noGround && S.ground(i)) S.lines.forEach((l, o) => { if (!prev.has(o) && S.ground(o) && l.ax === S.lines[i].ax) { prev.set(o, { i }); q.push(o); } });
+  }
+  return null;
+}
+// Alle Wandfluchten, die über feste Maße mitrücken müssen
+function fixGroup(S, start, skip, block) {
+  const set = new Set([start]), q = [start];
+  while (q.length) { const i = q.shift(); for (const x of S.fixes) { if (x === skip) continue; const a = S.lineOf.get(x.a), b = S.lineOf.get(x.b), o = a === i ? b : b === i ? a : null; if (o != null && o !== block && !set.has(o)) { set.add(o); q.push(o); } } }
+  return { lines: set, grounded: [...set].some(i => S.ground(i)) };
+}
+const lineDefined = (S, i) => fixGroup(S, i).grounded;
+// Mehrere Wandfluchten verschieben (vorderste zuerst, damit dazwischen nichts zusammengedrückt wird)
+function moveLines(f, list) {   // [{ w, d }]
+  const pos = m => { const A = N(f, m.w.a), L = Math.hypot(m.d.x, m.d.y) || 1; return (A.x * m.d.x + A.y * m.d.y) / L; };
+  for (const m of list.filter(m => Math.hypot(m.d.x, m.d.y) > 1e-9).sort((a, b) => pos(b) - pos(a))) moveWallLine(f, m.w, m.d);
+}
+const moveGroup = (S, group, d) => guardedMove(S.f, () => moveLines(S.f, [...group.lines].map(i => ({ w: S.lines[i].w, d }))));
+/* Welche Enden eines Maßes dürfen rücken? Innenwände zuerst. outline = Maß zwischen Außenflächen (ändert den Umriss) */
+function movableEnds(S, A, B, fx, outline) {
+  const out = [];
+  for (const [E, O, s] of [[B, A, 1], [A, B, -1]]) {
+    if (!E) continue; const g = fixGroup(S, S.line(E.w), fx);
+    if (O && g.lines.has(S.line(O.w))) continue;
+    if (g.grounded && !outline) continue;
+    out.push({ E, s, g, ext: S.lines[S.line(E.w)].ext });
+  }
+  return out.sort((a, b) => a.ext - b.ext);
+}
+function setFix(f, A, B, fx) {
+  f.fix = (f.fix || []).filter(x => x !== fx && wallById(f, x.a) && wallById(f, x.b));
+  f.fix.push({ id: uid(), a: A.w.id, sa: A.s, b: B.w.id, sb: B.s });
+}
+const dropFix = (f, list) => { f.fix = (f.fix || []).filter(x => !list.includes(x)); };
+function roomEnds(f, a, b) {
+  const L = dist(a, b) || 1, u = { x: (b.x - a.x) / L, y: (b.y - a.y) / L }, wa = wallAtCorner(f, a, u), wb = wallAtCorner(f, b, u);
+  const sq = w => { const { n } = wallFrame(f, w); return Math.abs(n.x * u.x + n.y * u.y) > 0.99; };
+  return { u, L, A: wa && { w: wa, s: faceSide(f, wa, a) }, B: wb && { w: wb, s: faceSide(f, wb, b) }, ok: !!(wa && wb && wa !== wb && sq(wa) && sq(wb)) };
+}
+function userDimEnds(f, d) {
+  const u = dimDir(d), sq = w => { const { n } = wallFrame(f, w); return Math.abs(n.x * u.x + n.y * u.y) > 0.99; };
+  const wb = wallAtPoint(f, d.b, u), wa = d.origin ? null : wallAtPoint(f, d.a, u);
+  const A = wa && sq(wa) ? { w: wa, s: faceSide(f, wa, d.a) } : null, B = wb && sq(wb) ? { w: wb, s: faceSide(f, wb, d.b) } : null;
+  return { u, A, B };
+}
+const endsState = (S, A, B) => findFix(S, A, B) ? 'fix' : S.line(A.w) === S.line(B.w) || fixPath(S, S.line(A.w), S.line(B.w)) ? 'dep' : 'free';
+const DIM_COL = { fix: '#1d2330', dep: '#8d95a5', free: '#2f6fec' };
+/* Zustand aller Maße und Wände fürs Zeichnen, nur neu berechnet, wenn sich etwas geändert hat */
+let dimInfoKey = '', dimInfoVal = null;
+function dimInfo(f) {
+  const key = JSON.stringify([f.id, f.nodes, f.walls.map(w => [w.id, w.a, w.b, w.thickness]), f.fix, f.def, f.rooms.map(r => [r.id, r.points]), f.dims.map(d => [d.id, d.a, d.b, d.mode, d.origin])]);
+  if (key === dimInfoKey) return dimInfoVal;
+  const S = sketch(f), rooms = new Map(), dims = new Map(), free = new Set();
+  for (const r of f.rooms) { const st = []; for (const q of roomEdges(r.points)) { const e = roomEnds(f, q.a, q.b); st[q.i] = e.ok ? endsState(S, e.A, e.B) : null; } rooms.set(r.id, st); }
+  for (const d of f.dims) { const e = userDimEnds(f, d); dims.set(d.id, e.A && e.B && S.line(e.A.w) !== S.line(e.B.w) ? endsState(S, e.A, e.B) : null); }
+  S.lines.forEach((l, i) => { if (l.ax && !lineDefined(S, i)) l.walls.forEach(id => free.add(id)); });
+  dimInfoKey = key; return dimInfoVal = { S, rooms, dims, free, freeLines: S.lines.filter((l, i) => l.ax && !l.ext && !lineDefined(S, i)).length, freeSteps: S.lines.filter((l, i) => l.step && !lineDefined(S, i)).length };
+}
+/* Alles so festlegen, wie es jetzt ist: Außenmaß und so viele Raummaße, bis keine Wand mehr frei ist */
+function fixAll(f) {
+  const d = defOf(f); d.h = d.v = d.all = true;
+  for (const r of f.rooms) roomEdges(r.points).forEach(q => {
+    const e = roomEnds(f, q.a, q.b); if (!e.ok) return;
+    if (endsState(sketch(f), e.A, e.B) === 'free') setFix(f, e.A, e.B);
+  });
+}
+// Maß folgt schon aus anderen festen Maßen → erklären und Lösen anbieten
+async function dependentDlg(f, path, ax) {
+  const vals = path.fixes.map(x => fmt(fixMeasure(f, x)) + ' m').join(' · ');
+  const why = path.fixes.length ? `Es ergibt sich aus den festen Maßen ${vals}${path.ground ? ' und dem festen Außenmaß' : ''}.` : 'Es liegt zwischen zwei Außenwänden, und das Außenmaß ist fest.';
+  const acts = [{ label: 'OK', value: null, primary: true }];
+  if (dimEditing) acts.unshift({ label: 'Maß löschen', value: 'del', danger: true });
+  if (path.ground && ax) acts.unshift({ label: '🔓 Außenmaß lösen', value: 'def' });
+  if (path.fixes.length) acts.unshift({ label: '🔓 Diese Maße lösen', value: 'fix' });
+  const mv = dimEditing;
+  const r = await modal({ title: 'Maß ist schon bestimmt', body: h('p', { class: 'muted', style: 'margin:0' }, why + ' Deshalb lässt es sich nicht einzeln ändern. Ändere eines dieser Maße oder löse es.'), actions: acts });
+  if (r === 'del') { hideDim(mv, mv.key); return; }
+  if (r === 'fix') { dropFix(f, path.fixes); changed(); toast('Maße gelöst. Jetzt kannst du neu bemaßen.'); }
+  if (r === 'def') { defOf(f)[ax] = false; changed(); toast('Außenmaß gelöst. Es wird wieder fest, wenn du es eingibst.'); }
+}
+/* ---------- Wandstärke ---------- */
+const WALL_T = [0.10, 0.115, 0.15, 0.175, 0.20, 0.24, 0.30, 0.365, 0.425, 0.49];
+const cmText = v => String(Math.round(v * 1000) / 10).replace('.', ',') + ' cm';
+/* Stärke ändern, ohne feste Maße zu verletzen: die gehaltene Fläche bleibt stehen (Außenwand: außen), die Wand wächst zur
+   anderen Seite, dort per festem Maß angehängte Wände rücken mit. Gibt eine Fehlermeldung zurück oder null. */
+function setThickness(f, w, t, scope = 'line') {
+  const S = sketch(f), i = S.line(w), D = t - w.thickness, isExt = S.ext.has(w.id), nw = wallFrame(f, w).n;
+  const ws = scope === 'one' ? [w] : [...S.lines[i].walls].map(id => wallById(f, id)).filter(x => S.ext.has(x.id) === isExt);
+  const side = { 1: { any: false, held: false, lines: new Set() }, [-1]: { any: false, held: false, lines: new Set() } };
+  if (scope !== 'one') {
+    if (isExt) side[S.ext.get(w.id)].held = true;
+    for (const x of S.fixes) for (const [me, s, o] of [[x.a, x.sa, x.b], [x.b, x.sb, x.a]]) {
+      if (S.lineOf.get(me) !== i || !s) continue;
+      const k = side[sideAs(f, wallById(f, me), s, w)], g = fixGroup(S, S.lineOf.get(o), x, i);
+      k.any = true; if (g.grounded) k.held = true; g.lines.forEach(l => k.lines.add(l));
+    }
+    if (side[1].held && side[-1].held) return 'Diese Wandstärke ist durch feste Maße auf beiden Seiten bestimmt. Löse zuerst eines der angrenzenden Maße.';
+  }
+  const hold = side[1].held ? 1 : side[-1].held ? -1 : side[1].any ? 1 : side[-1].any ? -1 : 0, list = [];
+  if (hold) {
+    list.push({ w, d: { x: -nw.x * hold * D / 2, y: -nw.y * hold * D / 2 } });
+    for (const l of side[-hold].lines) if (!side[hold].lines.has(l)) list.push({ w: S.lines[l].w, d: { x: -nw.x * hold * D, y: -nw.y * hold * D } });
+  }
+  const ok = guardedMove(f, () => { moveLines(f, list); const an = roomAnchors(f); for (const x of ws) x.thickness = t; applyRoomAnchors(f, an); });
+  return ok ? null : 'Das geht nicht: Die Änderung würde ein festes Maß oder eine andere Wand verletzen. Es wurde nichts geändert.';
+}
+async function thickDialog(w) {
+  const f = F(), S = sketch(f), isExt = S.ext.has(w.id);
+  const inp = h('input', { value: cmText(w.thickness).replace(' cm', ''), inputmode: 'decimal', style: 'width:100%;font-size:18px' });
+  const chips = h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px' });
+  const paint = () => [...chips.children].forEach((b, k) => b.classList.toggle('primary', Math.abs((parseLen(inp.value) || 0) / 100 - WALL_T[k]) < 1e-4));
+  WALL_T.forEach(v => chips.append(h('button', { type: 'button', style: 'padding:7px 10px', onclick: () => { inp.value = cmText(v).replace(' cm', ''); paint(); } }, cmText(v))));
+  inp.addEventListener('input', paint); paint();
+  const n = [...S.lines[S.line(w)].walls].filter(id => S.ext.has(id) === isExt).length;
+  let scope = 'line';
+  const sc = n > 1 && !isExt ? h('div', { class: 'field' }, ...[['line', 'Ganze gerade Wand'], ['one', 'Nur dieses Teilstück']].map(([v, l], k) => {
+    const rb = h('input', { type: 'radio', name: 'thscope', checked: !k }); rb.onchange = () => scope = v;
+    return h('label', { style: 'display:flex;gap:8px;align-items:center;font-size:14px;color:var(--text);padding:4px 0' }, rb, l); })) : null;
+  const ok = await modal({ title: 'Wandstärke', body: h('div', {}, chips, h('div', { class: 'field' }, h('label', {}, 'Eigenes Maß (cm)'), inp), sc,
+    h('p', { class: 'muted', style: 'font-size:12px;margin:6px 0 0' }, isExt ? 'Die Außenkante bleibt stehen, die Wand wird nach innen dicker oder dünner.' : 'Feste Maße bleiben erhalten.')),
+    actions: [{ label: 'Abbrechen', value: false }, { label: 'Übernehmen', value: true, primary: true }] });
+  if (!ok) return;
+  const v = parseLen(inp.value); if (v == null || v <= 0) { toast('Bitte eine Zahl eingeben.'); return; }
+  const err = setThickness(f, w, clamp(v / 100, 0.01, 2), scope); if (err) { toast(err, 5000); return; }
+  changed(); toast(`Wandstärke jetzt ${cmText(w.thickness)}`);
+}
+/* Eckpunkt bzw. Wandlänge über die Seitenleiste: nur, was nicht definiert ist; immer parallel */
+const DEFINED_MSG = 'Diese Wand ist durch feste Maße bestimmt. Ändere das Maß im Plan oder löse es.';
+function nodeLocked(S, n, d) {
+  return S.f.walls.some(w => {
+    if (w.a !== n.id && w.b !== n.id) return false;
+    const q = wallFrame(S.f, w).n; return Math.abs(q.x * d.x + q.y * d.y) > 1e-6 && lineDefined(S, S.line(w));
+  });
+}
+function setNodePos(f, n, x, y) {
+  const S = sketch(f), d = { x: x - n.x, y: y - n.y }; if (Math.hypot(d.x, d.y) < 5e-4) return;
+  if (nodeLocked(S, n, d)) { toast(DEFINED_MSG, 4500); return; }
+  const ok = guardedMove(f, () => { if (!moveCornerParallel(f, n.id, { x, y })) { const an = roomAnchors(f); n.x = r3(x); n.y = r3(y); applyRoomAnchors(f, an); } });
+  if (!ok) toast(WALL_BLOCKED, 4500);
+}
+function setWallLength(f, w, v) {
+  const { u, L } = wallFrame(f, w), S = sketch(f), dl = v - L; if (Math.abs(dl) < 5e-4) return;
+  for (const [id, s] of [[w.b, 1], [w.a, -1]]) {
+    const d = { x: u.x * s * dl, y: u.y * s * dl }, at = f.walls.filter(x => x !== w && (x.a === id || x.b === id));
+    if (!at.length) { const n = N(f, id); n.x = r3(n.x + d.x); n.y = r3(n.y + d.y); clampOpenings(f); return; }   // freies Wandende
+    const o = at.find(x => { const q = wallFrame(f, x).n; return Math.abs(q.x * u.x + q.y * u.y) > 0.99; }); if (!o) continue;
+    const g = fixGroup(S, S.line(o)); if (g.grounded) continue;
+    if (!moveGroup(S, g, d)) toast(WALL_BLOCKED, 4500);
+    return;
+  }
+  toast(DEFINED_MSG, 4500);
+}
 /* Automatisches Maß löschen (= ausblenden); zurückholen unter „Bemaßung“ */
 let dimEditing = null;   // Maß, dessen Dialog gerade offen ist (für „Maß löschen“)
 function hideDim(mv, key) {
@@ -1768,16 +2011,17 @@ async function tapDim(hit) {
   }
   dimEditing = mv || null; try { await editDim(act); } finally { dimEditing = null; }
 }
-async function lenDialog(title, label, value, choices, unit = 'm', note) {
+async function lenDialog(title, label, value, choices, unit = 'm', note, lock) {   // lock: { fixed } = Maß kann fest sein
   const inp = h('input', { value: String(value).replace('.', ','), inputmode: 'decimal', style: 'width:100%;font-size:18px' });
   let pick = choices && choices.length ? 0 : -1;
   const chs = choices && choices.length > 1 ? h('div', { class: 'field' }, h('label', {}, choices.some(c => c.k === 'house') ? 'Was soll sich bewegen?' : 'Welche Wand rückt?'),
     ...choices.map((c, i) => { const rb = h('input', { type: 'radio', name: 'dimside', checked: i === 0 }); rb.onchange = () => pick = i;
       return h('label', { style: 'display:flex;gap:8px;align-items:center;font-size:14px;color:var(--text);padding:4px 0' }, rb, c.label); })) : null;
   const ok = await modal({ title, body: h('div', {}, h('div', { class: 'field' }, h('label', {}, label + ` (${unit})`), inp), chs,
-    h('p', { class: 'muted', style: 'font-size:12px;margin:6px 0 0' }, note || 'Alles rückt parallel (nie nur eine Ecke). Bei einer Wand wird die ganze gerade Wandflucht verschoben; angrenzende Wände werden länger oder kürzer. Rückgängig mit ↶.')),
-    actions: [...(dimEditing ? [{ label: 'Maß löschen', value: 'del', danger: true }] : []), { label: 'Abbrechen', value: false }, { label: 'Übernehmen', value: true, primary: true }] });
-  if (ok === 'del') { hideDim(dimEditing, dimEditing.key); return null; }
+    h('p', { class: 'muted', style: 'font-size:12px;margin:6px 0 0' }, note || (lock ? (lock.fixed ? '🔒 Dieses Maß ist fest. Nichts anderes kann es verändern, bis du es löst.' : 'Mit „Übernehmen“ wird dieses Maß fest. Danach kann nichts anderes es verändern, bis du es löst.') : 'Alles rückt parallel. Rückgängig mit ↶.'))),
+    actions: [...(dimEditing ? [{ label: 'Maß löschen', value: 'del', danger: true }] : []), ...(lock && lock.fixed ? [{ label: '🔓 Lösen', value: 'unlock' }] : []), { label: 'Abbrechen', value: false }, { label: 'Übernehmen', value: true, primary: true }] });
+  if (ok === 'unlock') return { unlock: true };
+  if (ok === 'del') { if (lock && lock.drop) lock.drop(); hideDim(dimEditing, dimEditing.key); return null; }
   if (!ok) return null;
   const v = parseLen(inp.value); if (v == null || v <= 0) { toast('Bitte eine Zahl eingeben.'); return null; }
   return { v, choice: choices && choices[pick] };
@@ -1796,27 +2040,28 @@ async function editDim(act) {
   }
   if (act.type === 'thick') {
     const w = f.walls.find(x => x.id === act.wallId); if (!w) return;
-    const r = await lenDialog('Wandstärke', 'Neue Stärke', Math.round(w.thickness * 1000) / 10, null, 'cm'); if (!r) return;
-    const an = roomAnchors(f); w.thickness = clamp(r.v / 100, 0.01, 2); applyRoomAnchors(f, an); changed(); toast(`Wandstärke jetzt ${String(Math.round(w.thickness * 1000) / 10).replace('.', ',')} cm`); return;
+    await thickDialog(w); return;
   }
   if (act.type === 'room') {
     const room = f.rooms.find(x => x.id === act.roomId); if (!room) return;
-    const P = room.points, a = P[act.i], b = P[(act.i + 1) % P.length], L = dist(a, b), u = { x: (b.x - a.x) / L, y: (b.y - a.y) / L };
-    const wb = wallAtCorner(f, b, u), wa = wallAtCorner(f, a, u), ch = [];
-    const nm = (p, dv, w) => { const n = sideRoomName(f, p, dv, w); return n === 'außen' ? 'Außenwand' : 'Wand zu ' + n; };
-    if (wb) ch.push({ w: wb, s: 1, label: nm(b, u, wb) });
-    if (wa && wa !== wb) ch.push({ w: wa, s: -1, label: nm(a, { x: -u.x, y: -u.y }, wa) });
-    if (!ch.length) {
+    const edge = roomEdges(room.points).find(q => q.i === act.i); if (!edge) return;
+    const { a, b } = edge, S = sketch(f), { u, L, A, B, ok } = roomEnds(f, a, b), ax = Math.abs(u.x) > 0.99 ? 'h' : Math.abs(u.y) > 0.99 ? 'v' : null;
+    if (!A && !B) {
       const mv = dimEditing; if (!mv) return;
       if (await modal({ title: 'Maß', body: h('p', { class: 'muted', style: 'margin:0' }, 'Dieser Raum hängt nicht an Wänden, deshalb lässt sich das Maß hier nicht ändern.'),
         actions: [{ label: 'Abbrechen', value: null }, { label: 'Maß löschen', value: 'del', danger: true }] })) hideDim(mv, mv.key);
       return;
     }
-    const r = await lenDialog(`Lichtes Maß · ${room.name || 'Raum'}`, 'Neues lichtes Maß', fmt(L), ch); if (!r) return;
-    const dl = r.v - L; if (Math.abs(dl) < 0.0005) return;
-    if (!guardedMove(f, () => moveWallLine(f, r.choice.w, { x: u.x * dl * r.choice.s, y: u.y * dl * r.choice.s }))) { toast(WALL_BLOCKED, 4500); return; }
-    changed();
-    toast(`Lichtes Maß jetzt ${fmt(r.v)} m`); return;
+    const fx = ok ? findFix(S, A, B) : null, ends = movableEnds(S, A, B, fx, false);
+    if (!ends.length) { await dependentDlg(f, (A && B && fixPath(S, S.line(A.w), S.line(B.w), fx)) || { fixes: [], ground: true }, ax); return; }
+    const nm = e => { const n = sideRoomName(f, e.s > 0 ? b : a, { x: u.x * e.s, y: u.y * e.s }, e.E.w); return (n === 'außen' ? 'Außenwand' : 'Wand zu ' + n) + (e.g.lines.size > 1 ? ' (samt fest bemaßten Wänden)' : ''); };
+    const r = await lenDialog(`Lichtes Maß · ${room.name || 'Raum'}`, 'Neues lichtes Maß', fmt(L), ends.map(e => ({ e, label: nm(e) })), 'm', null, ok ? { fixed: !!fx, drop: () => fx && dropFix(f, [fx]) } : null); if (!r) return;
+    if (r.unlock) { dropFix(f, [fx]); changed(); toast('Maß gelöst.'); return; }
+    const dl = r.v - L, e = r.choice.e;
+    if (fx) dropFix(f, [fx]);
+    if (Math.abs(dl) > 0.0005 && !moveGroup(S, e.g, { x: u.x * dl * e.s, y: u.y * dl * e.s })) { if (fx) f.fix.push(fx); toast(WALL_BLOCKED, 4500); return; }
+    if (ok) setFix(f, A, B, fx);
+    changed(); toast(`Lichtes Maß ${fmt(r.v)} m${ok ? ' ist jetzt fest' : ''}`); return;
   }
   if (act.type === 'outer') {
     const deg = degreeMap(f), quads = f.walls.map(w => [w, wallQuad(f, w, deg)]);
@@ -1831,11 +2076,16 @@ async function editDim(act) {
     if (wEnd) ch.push({ w: wEnd, s: 1, label: horiz ? 'rechte Außenwand' : 'untere Außenwand' });
     if (wStart) ch.push({ w: wStart, s: -1, label: horiz ? 'linke Außenwand' : 'obere Außenwand' });
     if (!ch.length) return;
-    const r = await lenDialog(horiz ? 'Außenmaß Breite' : 'Außenmaß Tiefe', 'Neues Außenmaß', fmt(L), ch); if (!r) return;
-    const dl = r.v - L; if (Math.abs(dl) < 0.0005) return;
-    if (!guardedMove(f, () => moveWallLine(f, r.choice.w, { x: dir.x * dl * r.choice.s, y: dir.y * dl * r.choice.s }))) { toast(WALL_BLOCKED, 4500); return; }
-    changed(); zoomFit();
-    toast(`Außenmaß jetzt ${fmt(r.v)} m`);
+    const S = sketch(f), ax = horiz ? 'h' : 'v', def = defOf(f);
+    if (wEnd && wStart) {   // über feste Innenmaße durchgehend bestimmt?
+      const p = fixPath(S, S.line(wStart), S.line(wEnd), null, true); if (p) { await dependentDlg(f, p, null); return; }
+    }
+    const r = await lenDialog(horiz ? 'Außenmaß Breite' : 'Außenmaß Tiefe', 'Neues Außenmaß', fmt(L), ch, 'm', null, { fixed: !!def[ax] }); if (!r) return;
+    if (r.unlock) { def[ax] = false; changed(); toast('Außenmaß gelöst.'); return; }
+    const dl = r.v - L;
+    if (Math.abs(dl) > 0.0005 && !moveGroup(S, fixGroup(S, S.line(r.choice.w)), { x: dir.x * dl * r.choice.s, y: dir.y * dl * r.choice.s })) { toast(WALL_BLOCKED, 4500); return; }
+    def[ax] = true; changed(); if (Math.abs(dl) > 0.0005) zoomFit();
+    toast(`Außenmaß ${fmt(r.v)} m ist jetzt fest`);
   }
 }
 // Fangen fürs Messen: Raumecken, Wandecken, Knoten, dann Wandoberflächen (für lichte Maße)
@@ -2381,7 +2631,7 @@ function toolDown(p, e) {
     const ids = ax.map(q => resolveSnap(f, snapToGeometry(f, q, 0.003)));
     for (let i = 0; i < ids.length; i++) addWall(f, ids[i], ids[(i + 1) % ids.length], t);
     project.settings.dimOuter = true; draft = null; wallShape = 'line'; setTool('select'); changed(); zoomFit();
-    toast('Außenwände stehen. Außenmaß antippen und genauen Wert eingeben – danach Innenwände mit „Wand“ einziehen.');
+    toast('Außenwände stehen, sind aber noch frei (blau). Beide Außenmaße antippen und eingeben, dann sind sie fest.', 5000);
   } else if (tool === 'wall') {
     const s = wallSnap(f);
     if (!draft || !draft.start) { draft = { start: s }; renderToolOpts(); return; }
@@ -2472,6 +2722,12 @@ function finishPolyRoom() {
 }
 function applyDrag(p) {
   const f = F(), hh = ptr.hit, g = v => gridRound(v);
+  if ((hh.kind === 'node' || hh.kind === 'wall') && !ptr.sk) {   // definierte Wände lassen sich nicht ziehen
+    const S = ptr.sk = sketch(f); ptr.group = hh.kind === 'wall' ? fixGroup(S, S.line(findEl('wall', hh.id, f))) : null;
+    ptr.locked = ptr.group ? ptr.group.grounded : f.walls.some(w => (w.a === hh.id || w.b === hh.id) && lineDefined(S, S.line(w)));
+    if (ptr.locked) toast(DEFINED_MSG, 4500);
+  }
+  if (ptr.locked) return;
   if ((hh.kind === 'node' || hh.kind === 'wall') && !ptr.anchors) ptr.anchors = roomAnchors(f);   // freie Räume ziehen mit
   if (hh.kind === 'node') {
     const n = N(f, hh.id);
@@ -2485,7 +2741,7 @@ function applyDrag(p) {
     const w = findEl('wall', hh.id, f), L = dist(ptr.orig.a, ptr.orig.b) || 1;
     const nx = -(ptr.orig.b.y - ptr.orig.a.y) / L, ny = (ptr.orig.b.x - ptr.orig.a.x) / L;
     const off = g((p.x - ptr.start.x) * nx + (p.y - ptr.start.y) * ny), dd = off - (ptr.applied || 0);
-    if (Math.abs(dd) > 1e-6) { if (guardedMove(f, () => moveWallLine(f, w, { x: nx * dd, y: ny * dd }))) ptr.applied = off; }
+    if (Math.abs(dd) > 1e-6) { if (moveGroup(ptr.sk, ptr.group, { x: nx * dd, y: ny * dd })) ptr.applied = off; }
   } else if (hh.kind === 'item') {
     const it = findEl('item', hh.id, f); it.x = r3(ptr.orig.x + g(p.x - ptr.start.x)); it.y = r3(ptr.orig.y + g(p.y - ptr.start.y));
     if (it.type === 'treppe') snapStair(f, it);
@@ -2650,12 +2906,20 @@ function renderToolOpts() {
     hint(isTouch() ? 'In den Plan tippen' : 'In den Plan klicken'); return;
   }
   if (tool === 'wall') {
-    const opts = [[0.115, '11,5 cm'], [0.175, '17,5 cm'], [0.24, '24 cm'], [0.30, '30 cm'], [0.365, '36,5 cm'], [0.49, '49 cm']];
+    const opts = WALL_T.map(v => [v, cmText(v)]);
     const sel = h('select', { title: 'Wandstärke', style: 'padding:5px 6px' }, opts.map(([v, l]) => h('option', { value: v }, l)));
     const cur = opts.find(([v]) => Math.abs(project.settings.wallThickness - v) < 1e-4);
     if (!cur) sel.append(h('option', { value: project.settings.wallThickness }, fmt(project.settings.wallThickness * 100, 1) + ' cm'));
     sel.value = cur ? cur[0] : project.settings.wallThickness;
-    sel.onchange = () => { project.settings.wallThickness = parseFloat(sel.value); commit(); requestDraw(); };
+    sel.append(h('option', { value: 'own' }, 'eigenes Maß …'));
+    sel.onchange = async () => {
+      if (sel.value === 'own') {
+        const v = parseLen(await promptDlg('Eigene Wandstärke', 'Stärke (cm)', cmText(project.settings.wallThickness).replace(' cm', '')) || '');
+        if (v > 0) project.settings.wallThickness = clamp(v / 100, 0.01, 2);
+        commit(); renderToolOpts(); requestDraw(); return;
+      }
+      project.settings.wallThickness = parseFloat(sel.value); commit(); requestDraw();
+    };
     const shp = h('select', { title: 'Form', style: 'padding:5px 6px' }, WALL_SHAPES.map(([v, l]) => h('option', { value: v }, l)));
     shp.value = wallShape; shp.onchange = () => { wallShape = shp.value; draft = null; if (wallShape !== 'line' && project.settings.wallThickness < 0.3) project.settings.wallThickness = 0.365; renderToolOpts(); requestDraw(); };
     el.append(h('span', { class: 'muted', style: 'font-size:12.5px' }, 'Form'), shp, h('span', { class: 'muted', style: 'font-size:12.5px' }, 'Stärke'), sel);
@@ -3177,10 +3441,9 @@ function renderPanel() {
   p.append(h('div', { class: 'muted', style: 'margin:-6px 0 12px;font-size:12px' }, KIND_LABEL[kind] + (kind !== 'link' ? ' · ' + f.name : '')));
   if (kind === 'wall') {
     p.append(textRow('Bezeichnung', () => el.name, v => el.name = v, { placeholder: 'z. B. Außenwand Süd', focus: 'name' }));
-    p.append(numRow('Länge', () => wallLen(f, el), v => {
-      const fr = wallFrame(f, el), B = N(f, el.b); B.x = r3(fr.A.x + fr.u.x * v); B.y = r3(fr.A.y + fr.u.y * v); clampOpenings(f);
-    }, { min: 0.05 }));
-    p.append(numRow('Stärke', () => el.thickness * 100, v => { const an = roomAnchors(f); el.thickness = v / 100; applyRoomAnchors(f, an); }, { step: 0.5, min: 1, unit: 'cm' }));
+    p.append(numRow('Länge', () => wallLen(f, el), v => setWallLength(f, el, v), { min: 0.05 }));
+    p.append(row('Stärke', h('button', { style: 'width:100%', onclick: () => thickDialog(el) }, cmText(el.thickness) + ' ✏️')));
+    p.append(h('div', { class: 'hint' }, dimInfo(f).free.has(el.id) ? '🔵 Diese Wand ist noch frei. Ein Maß im Plan antippen und eingeben, dann ist sie fest.' : '🔒 Diese Wand ist durch feste Maße bestimmt.'));
     p.append(numRow('Höhe', () => el.height, v => el.height = v, { allowEmpty: true, placeholder: `Stockwerk (${fmt(f.height)})`, min: 0.1 }));
     p.append(h('div', { class: 'btns' },
       h('button', { onclick: () => { const fr = wallFrame(f, el); const nid = splitWall(f, el, { x: (fr.A.x + fr.B.x) / 2, y: (fr.A.y + fr.B.y) / 2 }); selection = { kind: 'node', id: nid }; changed(); } }, '✂ In der Mitte teilen'),
@@ -3271,8 +3534,8 @@ function renderPanel() {
     const db = h('button', { onclick: duplicateItem }); db.innerHTML = svg('copy') + 'Duplizieren';
     p.append(h('div', { class: 'btns' }, rb, db));
   } else if (kind === 'node') {
-    p.append(numRow('X', () => el.x, v => el.x = v));
-    p.append(numRow('Y', () => el.y, v => el.y = v));
+    p.append(numRow('X', () => el.x, v => setNodePos(f, el, v, el.y)));
+    p.append(numRow('Y', () => el.y, v => setNodePos(f, el, el.x, v)));
     p.append(row('Wände', h('span', {}, String(f.walls.filter(w => w.a === el.id || w.b === el.id).length))));
     p.append(h('div', { class: 'hint' }, wallsFixed() ? 'Wände sind fest: Maß im Plan antippen und Wert eingeben. Frei ziehen: 🧲 → „Wände fest“ ausschalten.' : 'Eckpunkt ziehen verändert alle angeschlossenen Wände. Auf einen anderen Punkt ziehen = verbinden.'));
   } else if (kind === 'dim') {
@@ -3420,6 +3683,13 @@ function renderOverview(p, f) {
   p.append(textRow('Projektname', () => project.name, v => { project.name = v; $('#projName').value = v; }));
   p.append(numRow('Fangraster', () => project.settings.grid * 100, v => project.settings.grid = Math.max(0.1, v) / 100, { step: 1, unit: 'cm' }));
   p.append(h('h3', {}, 'Bemaßung'));
+  if (f.walls.length > 2) {
+    const di = dimInfo(f), d = defOf(f), miss = [!d.h && 'Außenmaß Breite', !d.v && 'Außenmaß Tiefe', di.freeSteps && 'Schenkel der Außenform', di.freeLines && `${di.freeLines} Innenw${di.freeLines > 1 ? 'ände' : 'and'}`].filter(Boolean);
+    p.append(h('div', { class: 'hint' }, miss.length ? `🔵 Noch frei: ${miss.join(', ')}.` : '🔒 Alles fest definiert.',
+      h('div', { style: 'margin-top:6px;font-size:12px' }, h('b', { style: 'color:#4d86f5' }, 'Blau'), ' = frei, ', h('b', {}, 'Schwarz'), ' = fest, ', h('b', { style: 'color:#8d95a5' }, 'Grau'), ' = ergibt sich aus festen Maßen.'),
+      h('div', { class: 'btns' }, miss.length ? h('button', { onclick: () => { fixAll(f); changed(); toast('Alles ist jetzt so festgelegt, wie es gezeichnet ist.'); } }, '🔒 Alles festlegen') : null,
+        f.fix.length ? h('button', { onclick: () => { f.fix = []; changed(); toast('Innenmaße gelöst. Das Außenmaß bleibt, wie es war.'); } }, '🔓 Innenmaße lösen') : null)));
+  }
   p.append(checkRow('Lichte Raummaße', () => project.settings.dimRoom, v => project.settings.dimRoom = v));
   p.append(checkRow('Außenmaße (Maßketten)', () => project.settings.dimOuter, v => project.settings.dimOuter = v));
   p.append(checkRow('Wandstärken überall (cm)', () => project.settings.dimThick, v => project.settings.dimThick = v));
@@ -3456,6 +3726,7 @@ function remapFloorIds(nf) {
   for (const w of nf.walls) { w.a = map.get(w.a); w.b = map.get(w.b); }
   for (const o of nf.openings) o.wallId = map.get(o.wallId);
   for (const r of nf.rooms) if (r.auto) r.auto.nodes = r.auto.nodes.map(x => map.get(x));
+  nf.fix = (nf.fix || []).map(x => ({ ...x, id: uid(), a: map.get(x.a), b: map.get(x.b) })).filter(x => x.a && x.b);
   for (const it of nf.items) it.photos = [];
   for (const r of nf.rooms) r.photos = [];
 }
@@ -3548,7 +3819,7 @@ function build3D() {
     for (const w of f.walls) {
       const { A, L, u } = wallFrame(f, w); if (L < 1e-4) continue;
       const t = w.thickness, H = cut ? Math.min(cut, wallHeight(f, w)) : wallHeight(f, w), base = -f.slab;
-      const ea = (deg.get(w.a) || 0) > 1 ? t / 2 : 0, eb = (deg.get(w.b) || 0) > 1 ? t / 2 : 0;
+      const ea = wallEnd(f, w, w.a, deg), eb = wallEnd(f, w, w.b, deg);
       const wg = new THREE.Group(); wg.position.set(A.x, 0, A.y); wg.rotation.y = -Math.atan2(u.y, u.x);
       wg.userData.ref = refOf('wall', w.id, f.id);
       const wm = mat(t >= 0.3 ? '#efe9df' : '#f5f2ec');
@@ -4170,6 +4441,7 @@ function buildRectHouse(o) {
     const f = newFloor(name, elev, height); p.floors.push(f);
     const c = [[0, 0], [o.w, 0], [o.w, o.d], [0, o.d]];
     for (let i = 0; i < 4; i++) addWallPts(f, { x: c[i][0], y: c[i][1] }, { x: c[(i + 1) % 4][0], y: c[(i + 1) % 4][1] }, o.t);
+    f.def = { h: true, v: true };   // Maße wurden eingegeben
     return f;
   };
   let elev = 0;
@@ -4337,7 +4609,7 @@ function buildSample() {
   L(swW, lampW, 'schaltet'); L(swW, lampE, 'schaltet'); L(fuse, sock, 'Stromkreis 4');
 
   const og = newFloor('Obergeschoss', r3(eg.height + eg.slab), 2.5); p.floors.push(og);
-  outer(og);
+  outer(og); eg.def = { h: true, v: true }; og.def = { h: true, v: true };
   W(og, [5, 0], [5, 9], 0.175);
   W(og, [5, 4], [11, 4], 0.115);
   W(og, [8, 4], [8, 9], 0.115);
