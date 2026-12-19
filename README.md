@@ -148,9 +148,29 @@ Anstoßende Wände teilen die durchlaufende intern in Teilstücke (für die Raum
 zusammen, sobald nichts mehr anstößt (nicht bei Wandfotos oder Notizen). Einzelnes Stück: „✂ Nur dieses Teilstück löschen“.
 Fällt eine Trennwand weg, verschmelzen die Räume; benannte Räume behalten ihren Namen. Achspunkte und Achsmaße gibt es nicht mehr.
 
+## Wände trennen
+
+Werkzeug „Trennen“ (X), Funktionen `cut…`: **Stück herausschneiden** (zwei Punkte oder Anfang + Länge), **bis zur nächsten Wand**, **nur trennen**.
+`cutPoint` rastet an Wandenden, anstoßenden Wänden und Öffnungskanten ein und liegt nie in einer Öffnung. „Nur trennen“ setzt am Knoten
+`cut = true`; `wallRun` und `healWalls` fügen dort nicht zusammen, im Plan steht ein Trennstrich. „Wieder verbinden“ löscht `cut`.
+
+## Wandansicht
+
+Wand in 3D antippen oder in den Eigenschaften der Wand die Seite wählen. `elev` hält Punkt und Blickrichtung (`p`, `nrm`), `elevGeom()` ermittelt
+daraus bei jedem Zeichnen Wand, Raum und sichtbaren Bereich. Koordinaten: X ab linkem Wandende aus Sicht des Betrachters, Z über Boden.
+- Setzen (`elevPlace`): Dosen, Schalter (1- bis 5-fach im Rahmen, `gang`/`vert`), Türen, Fenster, Durchgänge, alle Wandobjekte. `ELEV_STD` = übliche Höhen.
+- Maße antippen (`elevEdit`): der Abstand zur Raumecke wird als fester `hold` gespeichert, alles andere ist einmalig.
+- Leitungszonen (`elevZones`) sind eine Orientierung nach DIN 18015-3, kein Ersatz für die Planung durch den Elektriker.
+
+## Objekte und 3D
+
+`LIB` = Auswahl (`as`/`set`: Variante eines anderen Typs), `OBJ` = 3D-Form je Typ, `OBJ_OPTS` = Auswahlfelder in den Eigenschaften. Rückseite = −d/2.
+`autoMir` spiegelt Duschglas und Ecksofa passend zur Wand. `upperCabs`: Oberschränke nur ohne Fenster dahinter, außer selbst gewählt (`ober`).
+**3D-Steuerung** (`nav`): WASD/Pfeile schieben, Q/E bzw. Bild↑/↓ senkrecht, Umschalt = schneller; aktiv in „3D“ oder mit dem Zeiger über dem 3D-Fenster.
+
 ## Schornsteine
 
-Werkzeug „Schornstein“ (K): einzügig, mit Lüftungsschacht oder zweizügig, Zug rund oder eckig, eigene Maße. Rastet an Wänden ein.
+Werkzeug „Schornstein“ (K): einzügig, mit Lüftungsschacht oder zweizügig, Zug rund oder eckig, eigene Maße. Platzwahl Ecke/Wand/Frei wie bei allen Objekten.
 - `type: 'schornstein'`, ein Exemplar je Stockwerk mit gemeinsamer `cid`; `syncChimneys` gleicht Lage und Maße ab.
 - Abstände zur Wand antippen = fest (`hold`), er rückt dann mit der Wand mit. „Steht in“ wählt die Stockwerke.
 - 3D (`chimneyMesh`): durch alle Decken, oben `over` Meter über die letzte Decke. Grundfläche wird vom Raum abgezogen (`roomArea`).
@@ -172,7 +192,7 @@ Dazu Setzstufen (`riser`) und Geländer (`rail`; `railAuto` wählt die freie Sei
 Objekt `type: 'treppe'` mit `stair` (`straight` | `quarter` | `half`), `turn` (`r` | `l`), `sw` (Laufbreite) und `steps`
 (leer = automatisch, höchstens 18,5 cm Steigung). `stairPath(it)` liefert Lauflinie, Schnittlinien, Grundflächen und
 Fortschritt; 2D (`drawStair`), 3D (`itemMesh`), Treffer und Rundgang (`stairProgress`) nutzen alle dieselbe Geometrie.
-Wendelstufen laufen auf die Innenecke zu (nicht verzogen). `snapStair` schiebt die Treppe an die Raumwände.
+Wendelstufen laufen auf die Innenecke zu (nicht verzogen). Platz im Raum über `placeItem` (Ecke, Wand, Frei).
 **Treppenloch**: `stairsInto(f)` findet Treppen des Stockwerks darunter, die auf Höhe von `f` enden (`it.hole = false` schaltet
 ab). `roomShapes` schneidet deren Grundfläche (`stairHole`) aus Bodenplatte und Zimmerdecke; im Plan oben blass gezeichnet.
 Die Raumfläche in m² bleibt unverändert (Loch wird nicht abgezogen).
