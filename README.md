@@ -64,8 +64,10 @@ Weitere Tasten am PC:
 | `Strg+Z` / `Strg+Y` | Rückgängig / Wiederholen |
 | `Strg+S` | Projekt als Datei sichern |
 
-**Am Handy** ist der Grundriss zum Ansehen da, gezeichnet wird am Rechner:
-- Wand, Raum, Fenster, Objekt oder Leitung antippen: die Karte unten zeigt die Maße. Bei einer Wand stehen die lichten Längen aller Räume daran.
+**Am Handy** ist der Grundriss zum Ansehen und Nachmessen da, gezeichnet wird am Rechner:
+- Wand, Raum, Fenster, Objekt oder Leitung antippen: die Karte unten zeigt die Maße. Als Wand zählt nur der angetippte Abschnitt zwischen zwei Querwänden, nicht die ganze Hauslänge.
+- **Maße ändern:** in 3D auf Fenster, Tür oder Dose tippen, die Wand erscheint von vorne. Dann das unterstrichene Maß antippen und den neuen Wert eingeben. Dasselbe geht in der Karte, auch bei Möbeln. ↶ nimmt die Änderung zurück. Neu einzeichnen, verschieben mit dem Finger und löschen geht dort nicht.
+- In der Wandansicht blättern ◀ ▶ zur nächsten Wand im Raum, außen zum nächsten Abschnitt.
 - 📏 misst zwischen zwei Punkten (wird nicht gespeichert), 👁 öffnet den Filter.
 - Mit zwei Fingern zoomst und verschiebst du den Plan. Fotos und Notizen gehen auch am Handy.
 - Doch am Handy zeichnen: Menü ⋮ → *Am Handy bearbeiten*. Dann ist die Werkzeugleiste unten wieder da. Tablets haben sie immer.
