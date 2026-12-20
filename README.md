@@ -76,6 +76,10 @@ Weitere Tasten am PC:
 
 **Rechte Leiste:** Überschrift anklicken klappt einen Abschnitt auf oder zu, der Pfeil am Rand blendet die ganze Leiste aus.
 
+**Stockwerke:** Das gewählte Stockwerk oben in der Leiste anklicken (▾) oder ein anderes mit der rechten Maustaste. Im Menü stehen *Umbenennen*, *Duplizieren*, *Raumhöhe und Höhenlage* und *Löschen*. Ein neues kommt über das + daneben.
+- *Duplizieren* legt die Kopie direkt darüber oder ganz nach oben, im Keller direkt darunter. Die anderen Stockwerke rücken passend, das Erdgeschoss bleibt auf 0,00. Fotos und Verknüpfungen werden nicht kopiert.
+- *Löschen* schließt die Lücke. Liegt ein Anbau auf halber Höhe daneben, bleibt alles stehen. ↶ macht beides rückgängig.
+
 **Jedes Element** kann Fotos (z. B. vom Sicherungskasten), eigene Angaben (Hersteller, Preis, Kaufdatum …) und Notizen bekommen. Angaben mit „Preis“ oder „Kosten“ im Namen werden in der Übersicht zu einer **Kostenübersicht** addiert. Über die **Suche** in der Übersicht findest du jedes Element in allen Stockwerken.
 
 ## 3D & Rundgang

@@ -67,6 +67,9 @@ kbd{font:11px ui-monospace,monospace;background:var(--chip);border:1px solid var
 #floorTabs{display:flex;gap:2px;overflow-x:auto;background:var(--chip);padding:3px;border-radius:12px;scrollbar-width:none;flex:none;max-width:45vw}
 #floorTabs button{padding:5px 12px;border-radius:9px;background:transparent;font-weight:500;color:var(--muted)}
 #floorTabs button.active{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+#floorTabs .fcar{display:inline-flex;margin:-5px -8px -5px -2px;padding:5px 3px;border-radius:7px;color:var(--accent-ink)}
+#floorTabs .fcar svg{width:16px;height:16px;transition:transform .15s}
+#floorTabs button[aria-expanded=true] .fcar svg{transform:rotate(180deg)}
 .seg{display:flex;background:var(--chip);padding:3px;border-radius:12px;gap:2px}
 .seg button{padding:5px 12px;border-radius:9px;background:transparent;font-weight:500;color:var(--muted)}
 .seg button.active{background:var(--surface);color:var(--accent-ink);box-shadow:var(--shadow)}
@@ -76,6 +79,8 @@ kbd{font:11px ui-monospace,monospace;background:var(--chip);border:1px solid var
 .dropdown.open{display:block;animation:pop .15s ease-out}
 .dropdown button{display:flex;width:100%;text-align:left;background:transparent;padding:9px 10px}
 .dropdown button:hover{background:var(--accent-weak)}
+#floorMenu{position:fixed;right:auto;min-width:230px;z-index:65}
+#floorMenu .mh{padding:6px 10px 4px;font-size:12px;color:var(--muted)}
 .dropdown hr{border:none;border-top:1px solid var(--line);margin:5px 4px}
 @keyframes pop{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
 
@@ -547,8 +552,12 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.33';
+const APP_VERSION = '1.2.34';
 const CHANGELOG = [
+  { v: '1.2.34', items: ['Geschosse verwalten, direkt oben an der Leiste: das gewählte Geschoss anklicken (▾) oder ein anderes mit der rechten Maustaste. Im Menü: Umbenennen, Duplizieren, Raumhöhe und Höhenlage, Löschen',
+    'Duplizieren fragt nach dem Namen und wohin die Kopie soll: direkt darüber oder ganz oben. Was darüber liegt, rückt passend nach oben. Im Keller kommt die Kopie darunter, das Erdgeschoss bleibt auf 0,00',
+    'Löschen zeigt vorher, was alles wegfällt, und schließt die Lücke. ↶ holt das Geschoss zurück',
+    'Beim Duplizieren gehen keine Fotos mehr mit, auch nicht die an Wänden und Fenstern'] },
   { v: '1.2.33', items: ['Behoben: Im Vollbild lag die Leiste der Wandansicht am iPhone unter der Uhr, man kam nicht mehr heraus. Jetzt bleibt der Rand oben frei, im Querformat auch neben der Kamera',
     'Zweiter Ausweg am Handy: die Karte unten öffnen und „✕ Wandansicht schließen“ antippen',
     'Im Vollbild am Handy ist die Karte zu angetippten Möbeln und Räumen jetzt zu sehen'] },
@@ -954,9 +963,10 @@ function commit() {
   undoStack.push(lastState); if (undoStack.length > 200) undoStack.shift();
   redoStack = []; lastState = s; persist(); dirty3d = true; updateUndoBtns();
 }
+let floorBack = null;   // hierhin zurück, wenn das gezeigte Stockwerk durch ↶ oder ↷ verschwindet
 function restore(s) {
   project = normalize(JSON.parse(s)); lastState = s; persist();
-  if (!floorById(currentFloorId)) currentFloorId = sortedFloors()[0].id;
+  if (!floorById(currentFloorId)) currentFloorId = (floorById(floorBack) || sortedFloors()[0]).id;
   if (selection && !findEl(selection.kind, selection.id)) selection = null;
   draft = null; dirty3d = true; refreshAll();
 }
@@ -4703,13 +4713,9 @@ function renderOverview(p, f) {
   p.append(numRow('Deckenstärke', () => f.slab, v => f.slab = v, { min: 0 }));
   if (okffb(f) > 0) p.append(h('div', { class: 'muted', style: 'font-size:12px;margin:2px 0 6px' }, `Raumhöhe zählt ab Fertigfußboden, Rohbauhöhe ab Rohboden (${cm1(okffb(f))} tiefer). Die Deckenstärke ist mit Fußbodenaufbau.`));
   if (f.pipes.length || f.rooms.some(r => r.fb || r.dk) || f.items.some(it => it.type === 'schacht')) p.append(h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => matDlg('floor') }, '📋 Materialliste')));
-  const dupB = h('button', { onclick: () => addFloor('dup') }); dupB.innerHTML = svg('copy') + 'Duplizieren';
+  const dupB = h('button', { onclick: () => dupFloorDlg(f) }); dupB.innerHTML = svg('copy') + 'Duplizieren';
   p.append(h('div', { class: 'btns' }, dupB,
-    project.floors.length > 1 ? h('button', { class: 'danger', onclick: async () => {
-      if (!await confirmDlg('Stockwerk löschen?', `„${f.name}“ mit allen Wänden, Räumen und Objekten löschen? (Rückgängig ist möglich)`, 'Löschen', true)) return;
-      for (const k of ['wall', 'node', 'opening', 'room', 'item', 'dim', 'pipe']) for (const e of f[COLL[k]]) removeLinksTo(k, e.id);
-      project.floors = project.floors.filter(x => x.id !== f.id); currentFloorId = sortedFloors()[0].id; renderTabs(); changed(); zoomFit();
-    } }, 'Löschen') : null));
+    project.floors.length > 1 ? h('button', { class: 'danger', onclick: () => delFloorDlg(f) }, 'Löschen') : null));
 
   underlaySection(p, f);
 
@@ -4733,21 +4739,82 @@ function renderOverview(p, f) {
 /* =====================================================================
    Stockwerke
    ===================================================================== */
+function pickFloor(f) {
+  currentFloorId = f.id; if (tool !== 'link') draft = null; selection = null; renderTabs(); renderPanel(); renderToolOpts(); dirty3d = true; requestDraw();
+  if (walk.active) walkTeleport(bestSpot(f));
+}
 function renderTabs() {
-  const el = $('#floorTabs'); el.innerHTML = '';
+  const el = $('#floorTabs'); el.innerHTML = ''; closeFloorMenu();
   for (const f of [...sortedFloors()].reverse()) {
-    el.append(h('button', { class: f.id === currentFloorId ? 'active' : '', title: `Höhenlage ${fmt(f.elevation)} m`,
-      onclick: () => {
-        currentFloorId = f.id; if (tool !== 'link') draft = null; selection = null; renderTabs(); renderPanel(); renderToolOpts(); dirty3d = true; requestDraw();
-        if (walk.active) walkTeleport(bestSpot(f));
-      } }, f.name));
+    const act = f.id === currentFloorId, b = h('button', { class: act ? 'active' : '', title: `Höhenlage ${fmt(f.elevation)} m` + (act && !viewOnly() ? ' · anklicken: umbenennen, duplizieren, löschen' : ''),
+      onclick: e => { if (act && !viewOnly() && (!walk.active || e.target.closest('.fcar'))) { toggleFloorMenu(f); return; } pickFloor(f); },
+      oncontextmenu: e => { e.preventDefault(); if (viewOnly()) return; if (!act) pickFloor(f); toggleFloorMenu(f, true); } }, f.name);
+    if (act) { const c = h('span', { class: 'fcar edit-only' }); c.innerHTML = svg('chevdown'); b.append(c); b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false'); }
+    el.append(b);
   }
   const add = h('button', { class: 'edit-only', title: 'Stockwerk hinzufügen', onclick: async () => {
     const v = await modal({ title: 'Stockwerk hinzufügen', body: h('p', { class: 'muted', style: 'margin:0' }, 'Das darunterliegende Stockwerk wird grau angezeigt, damit du Wände leicht nachzeichnen kannst.'),
-      actions: [{ label: 'Abbrechen', value: null }, { label: 'Keller (unten)', value: 'down' }, { label: 'Aktuelles kopieren', value: 'dup' }, { label: 'Neu oben', value: 'up', primary: true }] });
-    if (v) addFloor(v);
+      actions: [{ label: 'Abbrechen', value: null }, { label: 'Keller (unten)', value: 'down' }, { label: 'Aktuelles kopieren …', value: 'dup' }, { label: 'Neu oben', value: 'up', primary: true }] });
+    if (v === 'dup') dupFloorDlg(F()); else if (v) addFloor(v);
   } });
   add.innerHTML = svg('plus'); el.append(add);
+  const a = $('#floorTabs .active'); if (a) { const r = a.getBoundingClientRect(), q = el.getBoundingClientRect(); if (r.right > q.right || r.left < q.left) el.scrollLeft += r.left - q.left - 8; }   // bei vielen Stockwerken das gewählte ins Bild holen
+}
+/* Menü am aktiven Reiter (▾, Klick auf den aktiven Reiter oder Rechtsklick): umbenennen, duplizieren, Höhen, löschen */
+let floorPop = null;
+function closeFloorMenu() { if (!floorPop) return; floorPop.remove(); floorPop = null; const b = $('#floorTabs .active'); if (b) b.setAttribute('aria-expanded', 'false'); }
+function toggleFloorMenu(f, open = !floorPop) {
+  closeFloorMenu(); if (!open) return; $('#fileMenu').classList.remove('open');
+  const tab = $('#floorTabs .active'), it = (ic, t, fn, o = {}) => { const b = h('button', { role: 'menuitem', ...o, onclick: () => { closeFloorMenu(); fn(); } }); b.innerHTML = svg(ic) + t; return b; };
+  floorPop = h('div', { id: 'floorMenu', class: 'dropdown open', role: 'menu' }, h('div', { class: 'mh' }, f.name),
+    it('edit', 'Umbenennen', async () => { const v = await promptDlg('Stockwerk umbenennen', 'Name', f.name); if (v && v !== f.name) { f.name = v; renderTabs(); changed(); } }),
+    it('copy', 'Duplizieren', () => dupFloorDlg(f)), it('measure', 'Raumhöhe und Höhenlage', () => showFloorPanel()), h('hr'),
+    it('trash', 'Löschen', () => delFloorDlg(f), project.floors.length > 1 ? { class: 'danger' } : { class: 'danger', disabled: '', title: 'Das letzte Stockwerk muss bleiben' }));
+  document.body.append(floorPop); const r = tab.getBoundingClientRect(), w = floorPop.offsetWidth;
+  floorPop.style.left = clamp(r.left, 8, Math.max(8, innerWidth - w - 8)) + 'px'; floorPop.style.top = r.bottom + 6 + 'px'; tab.setAttribute('aria-expanded', 'true');
+}
+document.addEventListener('pointerdown', e => { if (floorPop && !floorPop.contains(e.target) && !(e.target.closest && e.target.closest('#floorTabs .active'))) closeFloorMenu(); }, true);
+document.addEventListener('keydown', e => { if (floorPop && e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); closeFloorMenu(); } }, true);
+window.addEventListener('resize', closeFloorMenu);
+function showFloorPanel() {   // Abschnitt „Stockwerk“ in der Leiste aufklappen und zeigen
+  if (elev.on) closeElev(); if (tool !== 'select') setTool('select'); selection = null; folds['ov:Stockwerk'] = true; saveFolds(); showPanel(true); renderPanel(); openSheet(); requestDraw();
+  const t = $('#panelBody h3[data-key="ov:Stockwerk"]'); if (t) t.scrollIntoView({ block: 'start' });
+}
+// Stockwerke, die ganz über f liegen. Halb versetzte (Garage, Anbau) zählen nicht, die bleiben beim Kopieren und Löschen stehen.
+const floorsAbove = f => sortedFloors().filter(o => o !== f && o.elevation > f.elevation + f.height - 0.01);
+const floorsBelow = f => sortedFloors().filter(o => o !== f && o.elevation + o.height < f.elevation + 0.01);
+const floorNames = L => L.map(o => `„${o.name}“`).join(' und ') + (L.length > 1 ? ' rücken' : ' rückt');
+// Kopie direkt daneben: über f, im Keller darunter (das Erdgeschoss bleibt so auf 0,00). Gleicher Abstand wie bisher zum nächsten Stockwerk.
+function floorSpot(f) {
+  const low = f.elevation < -0.01, up = floorsAbove(f), by = r3(!low && up[0] ? up[0].elevation - f.elevation : f.height + f.slab);
+  return { low, by, move: low ? floorsBelow(f) : up };
+}
+async function dupFloorDlg(f) {
+  const base = f.name.replace(/ \(Kopie( \d+)?\)$/, ''), has = n => project.floors.some(o => o.name === n); let name = base + ' (Kopie)'; for (let i = 2; has(name); i++) name = `${base} (Kopie ${i})`;
+  const S = floorSpot(f), two = S.low || S.move.length > 0, inp = h('input', { value: name, style: 'width:100%' });
+  const v = await modal({ title: `„${f.name}“ duplizieren`, body: h('div', {}, h('div', { class: 'field' }, h('label', {}, 'Name der Kopie'), inp),
+    S.move.length ? h('p', { class: 'muted', style: 'margin:10px 0 0' }, `Direkt ${S.low ? 'darunter' : 'darüber'}: ${floorNames(S.move)} um ${fmt(S.by)} m nach ${S.low ? 'unten' : 'oben'}.`) : null,
+    h('p', { class: 'muted', style: 'margin:10px 0 0' }, 'Wände, Räume, Objekte und Leitungen werden kopiert, Fotos und Verknüpfungen nicht.')),
+    actions: [{ label: 'Abbrechen', value: null }, ...(two ? [{ label: 'Ganz oben', value: 'top' }, { label: S.low ? 'Direkt darunter' : 'Direkt darüber', value: 'near', primary: true }] : [{ label: 'Duplizieren', value: 'top', primary: true }])] });
+  if (v) dupFloor(f, v, inp.value.trim() || name);
+}
+function dupFloor(f, where, name) {
+  leaveFloorViews(); const top = sortedFloors().pop(), S = floorSpot(f), nf = clone(f); nf.id = uid(); nf.name = name; remapFloorIds(nf);
+  if (where === 'near') { for (const o of S.move) o.elevation = r3(o.elevation + (S.low ? -S.by : S.by)); nf.elevation = r3(f.elevation + (S.low ? -S.by : S.by)); } else nf.elevation = r3(top.elevation + top.height + top.slab);
+  project.floors.push(nf); floorBack = f.id; currentFloorId = nf.id; selection = null; renderTabs(); changed(); zoomFit();
+  toast(`„${nf.name}“ liegt jetzt ${where === 'top' ? 'ganz oben' : `direkt ${S.low ? 'unter' : 'über'} „${f.name}“`}. Rückgängig mit ↶.`, 3600);
+}
+function leaveFloorViews() { if (walk.active) stopWalk(); if (elev.on) closeElev(); draft = null; }
+async function delFloorDlg(f) {
+  if (project.floors.length < 2) return;
+  // Lücke schließen: was darüber liegt, rückt nach. Im Keller rückt nach, was darunter liegt. Liegt noch etwas auf gleicher Höhe, bleibt alles stehen.
+  const low = f.elevation < -0.01, up = floorsAbove(f), side = project.floors.length - 1 - up.length - floorsBelow(f).length, move = side || !up[0] ? [] : low ? floorsBelow(f) : up, by = up[0] ? r3(up[0].elevation - f.elevation) : 0;
+  const n = [[new Set(f.walls.map(w => wallRun(f, w).walls.map(x => x.id).sort()[0])).size, 'Wand', 'Wände'], [f.rooms.length, 'Raum', 'Räume'], [f.items.length, 'Objekt', 'Objekte']].filter(q => q[0]).map(q => `${q[0]} ${q[0] > 1 ? q[2] : q[1]}`);
+  if (!await confirmDlg(`„${f.name}“ löschen?`, (n.length ? `Gelöscht wird alles darin: ${n.join(', ')}. ` : 'Das Stockwerk ist leer. ') + (move.length ? `${floorNames(move)} um ${fmt(by)} m nach ${low ? 'oben' : 'unten'}. ` : '') + 'Mit ↶ holst du es zurück.', 'Löschen', true)) return;
+  leaveFloorViews(); const dn = floorsBelow(f).pop(), next = (dn && dn.elevation > -0.01 ? dn : up[0] || dn) || sortedFloors().find(o => o !== f);   // lieber oben als im Keller landen
+  for (const k of ['wall', 'node', 'opening', 'room', 'item', 'dim', 'pipe']) for (const e of f[COLL[k]]) removeLinksTo(k, e.id);
+  for (const o of move) o.elevation = r3(o.elevation + (low ? by : -by));
+  project.floors = project.floors.filter(x => x.id !== f.id); floorBack = currentFloorId = next.id; selection = null; renderTabs(); changed(); zoomFit(); toast(`„${f.name}“ gelöscht. Rückgängig mit ↶.`);
 }
 function remapFloorIds(nf) {
   const map = new Map();
@@ -4758,19 +4825,18 @@ function remapFloorIds(nf) {
   nf.fix = (nf.fix || []).map(x => ({ ...x, id: uid(), a: map.get(x.a), b: map.get(x.b) })).filter(x => x.a && x.b);
   for (const it of nf.items) { it.photos = []; if (isChim(it)) delete it.hold; else for (const ax in it.hold || {}) it.hold[ax].w = map.get(it.hold[ax].w); }
   for (const r of [...nf.openings.filter(o => o.hold).map(o => o.hold.r), ...nf.dims.filter(d => d.op).flatMap(d => [d.op.a, d.op.b])]) for (const k of ['w', 'o', 'n']) if (r[k]) r[k] = map.get(r[k]);
-  for (const r of nf.rooms) r.photos = [];
+  for (const r of [...nf.rooms, ...nf.walls, ...nf.openings, ...nf.dims]) { if (r.photos) r.photos = []; delete r.views; delete r.quads; }   // auch Wandfotos in 3D
   for (const p of nf.pipes) { p.photos = []; for (const k of ['e1', 'e2']) if (p[k]) p[k] = map.has(p[k].id) ? { ...p[k], id: map.get(p[k].id) } : null; }
 }
 function addFloor(mode) {
-  const fl = sortedFloors(), top = fl[fl.length - 1], bottom = fl[0], src = F();
+  leaveFloorViews(); floorBack = F().id; const fl = sortedFloors(), top = fl[fl.length - 1], bottom = fl[0];
   let nf;
-  if (mode === 'dup') { nf = clone(src); nf.id = uid(); nf.name = src.name + ' (Kopie)'; remapFloorIds(nf); }
-  else if (mode === 'down') nf = newFloor(fl.some(f => /keller/i.test(f.name)) ? 'Untergeschoss' : 'Keller', 0, 2.4);
+  if (mode === 'down') nf = newFloor(fl.some(f => /keller/i.test(f.name)) ? 'Untergeschoss' : 'Keller', 0, 2.4);
   else { const og = fl.filter(f => f.elevation > 0.1).length; nf = newFloor(og ? `${og + 1}. Obergeschoss` : 'Obergeschoss', 0, top.height); }
   nf.elevation = mode === 'down' ? r3(bottom.elevation - nf.height - nf.slab) : r3(top.elevation + top.height + top.slab);
-  if (mode !== 'dup') for (const it of (mode === 'down' ? bottom : top).items) if (isChim(it)) nf.items.push(chimCopy(it, nf));   // Schornstein geht durch
+  for (const it of (mode === 'down' ? bottom : top).items) if (isChim(it)) nf.items.push(chimCopy(it, nf));   // Schornstein geht durch
   project.floors.push(nf); currentFloorId = nf.id; selection = null; renderTabs(); changed(); zoomFit();
-  toast(mode === 'dup' ? 'Stockwerk kopiert und oben angefügt.' : `„${nf.name}“ angelegt.`);
+  toast(`„${nf.name}“ angelegt.`);
 }
 /* =====================================================================
    Ausbau: Fußbodenaufbau, Fußbodenheizung, abgehängte Decke, Meterriss, Material
