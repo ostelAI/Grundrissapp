@@ -280,6 +280,11 @@ footer#statusbar span{min-width:0;white-space:nowrap;overflow:hidden;text-overfl
 .rsec .ce{stroke:#8d95a5;stroke-width:1.6;fill:none}
 .rsec .h2{stroke:#1f7a9e;stroke-width:.9;stroke-dasharray:4 3;fill:none}
 .rsec .di{stroke:#6b7280;stroke-width:.8;fill:none}
+.rsec .in{fill:#fbfbf8}
+.rsec .ds{stroke:#b9a88f;stroke-width:.9;stroke-dasharray:3 2.5;fill:none}
+.rsec .gp{fill:#eaf3fb;stroke:#2b6ea8;stroke-width:1}
+.rsec .gl{stroke:#2b6ea8;stroke-width:2.6;fill:none}
+.rsec .gw{fill:#bfdcf3;stroke:#2b6ea8;stroke-width:1}
 .rsec .man{stroke:#a9b0bd;stroke-width:1.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .roofdlg{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0 20px}
 .roofdlg .roofs{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -596,8 +601,13 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.36';
+const APP_VERSION = '1.2.37';
 const CHANGELOG = [
+  { v: '1.2.37', items: ['Dachfenster: links auf „Dachfenster“, Größe wählen und auf die Dachfläche klicken. Gängige Größen oder eigenes Maß, auf dem Flachdach wird es eine Lichtkuppel',
+    'Gauben: Schleppgaube, Satteldachgaube, Walmgaube, Flachdachgaube, Spitzgaube und Zwerchhaus. Bündig auf der Außenwand oder zurückgesetzt, mit Fenster und Verkleidung',
+    'Maße wie gewohnt: blau ist frei, antippen und eingeben macht sie fest, mit „Lösen“ wieder frei. Eine Schnittzeichnung zeigt Unterkante und Höhe',
+    'In 3D und im Rundgang echt ausgeschnitten, in der Gaube kann man aufrecht stehen. Sparren, Wechsel, Verkleidung und Dachfläche stehen in der Materialliste, die Wohnfläche zählt mit',
+    'Passt etwas nach einer Änderung am Dach nicht mehr, bleibt es stehen und wird im Plan rot'] },
   { v: '1.2.36', items: ['Dachgeschoss mit richtigem Dach: oben auf + und „Dachgeschoss mit Dach“. Zur Wahl stehen Satteldach, Walmdach, Krüppelwalmdach, Mansarddach, Zeltdach, Pultdach und Flachdach, dazu Neigung, Kniestock, Überstand und Eindeckung. Eine Schnittzeichnung zeigt sofort, wie hoch es wird',
     'Balkenlage: Pfettendach, Kehlbalkendach oder Sparrendach mit Querschnitt und Abstand der Sparren, dazu auf Wunsch eine Holzbalkendecke darunter. Die Holzliste steht in der Materialliste',
     'In 3D umschaltbar: Dach zu, nur Balken, ohne Dach. Wände, Wandansicht und Rundgang richten sich nach der Schräge, der Schornstein geht durchs Dach',
@@ -692,6 +702,7 @@ const ICONS = {
   upload: '<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/>',
   image: '<rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L5 21"/>',
   chimney: '<path d="M7 21V6h10v15M5.5 6V3h13v3zM7 11h10M7 16h10M12 6v5M9.5 11v5M14.5 11v5M12 16v5"/>',
+  dorm: '<path d="M2.5 19 12 5l9.5 14M5.5 19h13M9.2 17.2l1.5-5.4h4.6l1.5 5.4zM13 11.8v5.4"/>',
   stair: '<path d="M3 21h18V4h-4.5v4.25H12v4.25H7.5v4.25H3z"/>',
   camera: '<path d="M14.5 4h-5L7.5 6.5H4.5a2 2 0 0 0-2 2V18a2 2 0 0 0 2 2h15a2 2 0 0 0 2-2V8.5a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/>',
   cube: '<path d="M21 16V8l-9-5-9 5v8l9 5z"/><path d="m3.3 7.5 8.7 5 8.7-5M12 22V12.5"/>',
@@ -991,7 +1002,7 @@ const F = () => project.floors.find(f => f.id === currentFloorId) || sortedFloor
 const floorById = id => project.floors.find(f => f.id === id);
 const N = (f, id) => f.nodes.find(n => n.id === id);
 const COLL = { node: 'nodes', wall: 'walls', opening: 'openings', room: 'rooms', item: 'items', dim: 'dims', pipe: 'pipes' };
-const findEl = (kind, id, f = F()) => kind === 'hole' ? stairsInto(f).find(e => e.id === id) : kind === 'link' ? project.links.find(l => l.id === id) : (f[COLL[kind]] || []).find(e => e.id === id);
+const findEl = (kind, id, f = F()) => kind === 'hole' ? stairsInto(f).find(e => e.id === id) : kind === 'dorm' ? roofAdds(f).find(e => e.id === id) : kind === 'link' ? project.links.find(l => l.id === id) : (f[COLL[kind]] || []).find(e => e.id === id);
 currentFloorId = sortedFloors()[0].id;
 
 /* ---------- Undo / Speichern ---------- */
@@ -1029,7 +1040,7 @@ function undo() { if (!undoStack.length) return; redoStack.push(lastState); rest
 function redo() { if (!redoStack.length) return; undoStack.push(lastState); restore(redoStack.pop()); updateUndoBtns(); }
 function updateUndoBtns() { $('#undoBtn').disabled = !undoStack.length; $('#redoBtn').disabled = !redoStack.length; }
 function changed(rerender = true) {
-  healWalls(F()); syncChimneys(); syncPipes(); syncOpenings(); autoRooms(F()); refreshRooms(F()); commit(); requestDraw(); dirty3d = true; if (rerender) renderPanel();
+  healWalls(F()); syncChimneys(); syncDorms(); syncPipes(); syncOpenings(); autoRooms(F()); refreshRooms(F()); commit(); if (toolsRoof !== hasRoof()) renderTools(); requestDraw(); dirty3d = true; if (rerender) renderPanel();
   bauSendRooms();
 }
 
@@ -2218,7 +2229,7 @@ function removeLinksTo(kind, id) { project.links = project.links.filter(l => !((
 function refOf(kind, id, floorId = currentFloorId) { return { floorId, kind, id }; }
 function resolveRef(ref) { const f = floorById(ref.floorId); if (!f) return null; const el = findEl(ref.kind, ref.id, f); return el ? { f, el } : null; }
 function elCenter(f, kind, el) {
-  if (kind === 'node' || kind === 'item' || kind === 'hole') return { x: el.x, y: el.y };
+  if (kind === 'node' || kind === 'item' || kind === 'hole' || kind === 'dorm') return { x: el.x, y: el.y };
   if (kind === 'wall') { const A = N(f, el.a), B = N(f, el.b); return { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 }; }
   if (kind === 'opening') { const fr = openingFrame(f, el); return fr ? fr.c : { x: 0, y: 0 }; }
   if (kind === 'room') return centroid(el.points);
@@ -2226,7 +2237,7 @@ function elCenter(f, kind, el) {
   if (kind === 'pipe') return pipeMid(el);
   return { x: 0, y: 0 };
 }
-const KIND_LABEL = { node: 'Eckpunkt', wall: 'Wand', opening: 'Öffnung', room: 'Raum', item: 'Objekt', link: 'Verknüpfung', dim: 'Bemaßung', pipe: 'Leitung', hole: 'Loch im Boden' };
+const KIND_LABEL = { node: 'Eckpunkt', wall: 'Wand', opening: 'Öffnung', room: 'Raum', item: 'Objekt', link: 'Verknüpfung', dim: 'Bemaßung', pipe: 'Leitung', hole: 'Loch im Boden', dorm: 'Im Dach' };
 function elName(f, kind, el) {
   if (kind === 'wall') { const q = viewOnly() && wallSec(f, el); return el.name || `Wand ${fmt(q ? q.L : wallRun(f, el).len)} m`; }
   if (kind === 'opening') return el.name || ({ door: 'Tür', window: 'Fenster', passage: 'Durchgang' }[el.type]);
@@ -2234,6 +2245,7 @@ function elName(f, kind, el) {
   if (kind === 'item') return el.name || 'Objekt';
   if (kind === 'node') return 'Eckpunkt';
   if (kind === 'hole') return 'Treppenloch';
+  if (kind === 'dorm') return dormName(el);
   if (kind === 'link') return el.label || 'Verknüpfung';
   if (kind === 'pipe') return el.name || medName(el.m, el.s);
   if (kind === 'dim') return el.label || `Maß ${fmt(dimGeom(el).L)} m`;
@@ -2242,6 +2254,7 @@ function elName(f, kind, el) {
 function elIcon(kind, el) {
   if (kind === 'item') return (LIBMAP[el.type] || LIBMAP.box).ic;
   if (kind === 'opening') return el.type === 'window' ? '🪟' : '🚪';
+  if (kind === 'dorm') return el.t === 'win' ? '🪟' : '🏠';
   return { wall: '🧱', room: '⬚', node: '•', link: '🔗', dim: '📏', pipe: '〰️', hole: '🕳️' }[kind] || '';
 }
 function refName(ref) { const r = resolveRef(ref); return r ? elName(r.f, ref.kind, r.el) : '(gelöscht)'; }
@@ -2361,7 +2374,7 @@ function draw() {
   for (const n of f.nodes) if (n.cut) { const w = f.walls.find(w => w.a === n.id || w.b === n.id); if (!w) continue; const { n: m } = wallFrame(f, w), t = w.thickness / 2; const [p, q] = [t, -t].map(k => w2s({ x: n.x + m.x * k, y: n.y + m.y * k })); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.strokeStyle = C.wallEdge; ctx.lineWidth = 2; ctx.stroke(); }   // Trennstelle
   // Öffnungen
   for (const o of f.openings) drawOpening(f, o);
-  drawRoofOver(f);
+  drawRoofOver(f); drawDorms(f);
   // Maße
   if (view.s > 30) for (const w of f.walls) if (vopt('dimThick') || sameRef(selection, 'wall', w.id)) drawWallThickness(f, w);
   if (f.origin) drawOrigin(f.origin);
@@ -3063,6 +3076,7 @@ async function editDim(act) {
   const f = F();
   if (act.type === 'chim') { await editChimDim(f, act); return; }
   if (act.type === 'hole' || act.type === 'eye') { await editHoleDim(f, act); return; }
+  if (act.type === 'dorm') { await editDormDim(f, act); return; }
   if (act.type === 'opgap') { await openGapDlg(f, act.r, { o: act.id, k: act.k }, act.id); return; }
   if (act.type === 'opw') { const o = opById(f, act.id); if (o) await openWidthDlg(f, o); return; }
   if (act.type === 'shape') {
@@ -3275,6 +3289,8 @@ function drawHighlight(f, ref, color, lw) {
     }
   } else if (ref.kind === 'hole') {
     drawHole(f, el, ref === selection);
+  } else if (ref.kind === 'dorm') {
+    drawDormSel(f, el, color);
   } else if (ref.kind === 'opening') {
     const fr = openingFrame(f, el); if (!fr) return; const t = fr.w.thickness / 2 + 0.04, hw = el.width / 2;
     pathPoly([[-hw, t], [hw, t], [hw, -t], [-hw, -t]].map(([a, c]) => ({ x: fr.c.x + fr.u.x * a + fr.n.x * c, y: fr.c.y + fr.u.y * a + fr.n.y * c }))); ctx.stroke();
@@ -3403,6 +3419,8 @@ function drawToolPreview(f, deg) {
     }
   } else if (tool === 'opref') {
     hud = drawPickRef(f);
+  } else if (tool === 'dorm') {
+    hud = previewDorm(f);
   } else if (tool === 'measure') {
     const s = snapMeasure(f, mouseW);
     if (draft && draft.setOrigin) { drawSnapMark(s); hud = isTouch() ? '' : 'Nullpunkt hier setzen'; }
@@ -3569,6 +3587,7 @@ function hitTest(f, p, opt = {}) {
     if (projOnSeg(ps, a, b).d < pxTol() || dist(ps, mid) < 22) return { kind: 'dim', id: d.id };
   }
   const w = wallUnder(f, p); if (w) return { kind: 'wall', id: w.id };
+  if (tool !== 'link') { const q = dormHit(f, p); if (q) return q; }
   if (!opt.noNodes && !viewOnly()) { const ho = stairsInto(f).find(it => holeHas(it, p)); if (ho) return { kind: 'hole', id: ho.id }; }
   if (!fltOff('links')) for (const l of project.links) {
     const L = linkScreen(l, f); if (!L || !(L.onA && L.onB)) continue;
@@ -3641,7 +3660,7 @@ cv.addEventListener('pointermove', e => {
   } else if (e.pointerType !== 'touch' && (tool === 'select' || tool === 'link')) {
     const hh = hitTest(F(), mouseW, { noNodes: tool === 'link' });
     hover = hh && hh.kind !== 'roomVertex' && hh.kind !== 'dimEnd' && hh.kind !== 'itemCorner' && hh.kind !== 'pipePt' && hh.kind !== 'holeEdge' ? hh : null;
-    cv.style.cursor = hh && hh.kind === 'holeEdge' ? (Math.abs(hh.n.x) > Math.abs(hh.n.y) ? 'ew-resize' : 'ns-resize') : hh ? (hh.kind === 'room' || hh.kind === 'hole' || hh.kind === 'link' || (hh.kind === 'pipe' && !sameRef(selection, 'pipe', hh.id)) || (wallsFixed() && (hh.kind === 'wall' || hh.kind === 'node')) ? 'pointer' : 'move') : 'default';
+    cv.style.cursor = hh && hh.kind === 'holeEdge' ? (Math.abs(hh.n.x) > Math.abs(hh.n.y) ? 'ew-resize' : 'ns-resize') : hh ? (hh.kind === 'room' || hh.kind === 'hole' || hh.kind === 'link' || (/^(pipe|dorm)$/.test(hh.kind) && !sameRef(selection, hh.kind, hh.id)) || (wallsFixed() && (hh.kind === 'wall' || hh.kind === 'node')) ? 'pointer' : 'move') : 'default';
     if (tool === 'link') cv.style.cursor = hh ? 'pointer' : 'crosshair';
   } else { hover = null; cv.style.cursor = tool === 'select' ? 'default' : 'crosshair'; }
   requestDraw();
@@ -3702,10 +3721,11 @@ function toolDown(p, e) {
     }
     // Wände und Ecken sind fest: Ziehen verschiebt die Ansicht, geändert wird nur über die Maße (abschaltbar unter 🧲)
     if (wallsFixed() && (hh.kind === 'wall' || hh.kind === 'node')) { ptr.mode = 'clickpan'; ptr.hit = hh; return; }
-    if (hh.kind === 'pipe' && !sameRef(selection, 'pipe', hh.id)) { ptr.mode = 'clickpan'; ptr.hit = hh; return; }   // erst antippen, dann ziehen
+    if (/^(pipe|dorm)$/.test(hh.kind) && !sameRef(selection, hh.kind, hh.id)) { ptr.mode = 'clickpan'; ptr.hit = hh; return; }   // erst antippen, dann ziehen
     selection = { kind: hh.kind === 'roomVertex' ? 'room' : hh.kind === 'dimEnd' ? 'dim' : hh.kind === 'itemCorner' ? 'item' : hh.kind === 'pipePt' ? 'pipe' : hh.kind === 'holeEdge' ? 'hole' : hh.kind, id: hh.id };
     ptr.mode = 'drag'; ptr.hit = hh; if (hh.kind === 'holeEdge') ptr.orig = clone(findEl('hole', hh.id, f).holeOff || null); if (hh.kind === 'pipe' || hh.kind === 'pipePt') ptr.orig = clone(findEl('pipe', hh.id, f));
     if (hh.kind === 'node') ptr.orig = { ...N(f, hh.id) };
+    if (hh.kind === 'dorm') { ptr.orig = clone(findEl('dorm', hh.id, f)); ptr.bad0 = !!(addOf(f, hh.id) || { bad: 1 }).bad; }
     if (hh.kind === 'roomVertex') { const r = findEl('room', hh.id, f); ptr.orig = { pts: r.points.map(q => ({ ...q })) }; }
     if (hh.kind === 'wall') { const w = findEl('wall', hh.id, f); ptr.orig = { a: { ...N(f, w.a) }, b: { ...N(f, w.b) } }; }
     if (hh.kind === 'item' || hh.kind === 'itemCorner') { const it = findEl('item', hh.id, f); it.place = placeOf(f, it); ptr.orig = { x: it.x, y: it.y, rot: it.rot, back: backToWall(it) && chimGaps(f, it).some(g => Math.abs(g.gap) < 0.004 && (g.ax === 'h' ? (g.dir < 0 ? 270 : 90) : g.dir < 0 ? 0 : 180) === it.rot) }; }
@@ -3757,8 +3777,10 @@ function toolDown(p, e) {
     draft.points.push(s); renderToolOpts();
   } else if (tool === 'cut') {
     cutClick(f, p);
+  } else if (tool === 'dorm') {
+    dormAdd(f, p);
   } else if (tool === 'door' || tool === 'window' || tool === 'passage') {
-    const w = wallUnder(f, p); if (!w) { toast('Bitte direkt auf eine Wand tippen/klicken.'); return; }
+    const w = wallUnder(f, p); if (!w) { toast(tool === 'window' && f.roof && roofZ(f, p) != null ? 'Das ist keine Wand. Für die Dachschräge oben „In die Dachschräge“ wählen.' : 'Bitte direkt auf eine Wand tippen/klicken.', 3500); return; }
     fltShow('o:' + tool); const o = addOpening(f, w, p, tool); selection = { kind: 'opening', id: o.id }; changed();
     if (!tipOpen) { tipOpen = true; toast('Blaues Maß antippen und eingeben, dann ist die Lage fest. Von wo gemessen wird, stellst du in den Details unter „Lage“ ein.', 5500); }
   } else if (tool === 'stair') {
@@ -3836,6 +3858,7 @@ function finishPolyRoom() {
 }
 function applyDrag(p) {
   const f = F(), hh = ptr.hit, g = v => gridRound(v);
+  if (hh.kind === 'dorm') { const D = findEl('dorm', hh.id, f); if (D) dragDorm(f, D, p.x - ptr.start.x, p.y - ptr.start.y); dirty3d = true; return; }
   if ((hh.kind === 'node' || hh.kind === 'wall') && !ptr.sk) {   // definierte Wände lassen sich nicht ziehen
     const S = ptr.sk = sketch(f); ptr.group = hh.kind === 'wall' ? fixGroup(S, S.line(findEl('wall', hh.id, f))) : null;
     ptr.locked = ptr.group ? ptr.group.grounded : f.walls.some(w => (w.a === hh.id || w.b === hh.id) && lineDefined(S, S.line(w)));
@@ -3909,7 +3932,7 @@ function applyDrag(p) {
 }
 function finishDrag(m) {
   if (!m.moved) return;
-  const f = F();
+  const f = F(); if (m.hit.kind === 'dorm' && m.why) toast(m.why + ' Weiter geht es so nicht.', 4500);
   if (m.hit.kind === 'node' && m.snap && !m.parallel) {
     if (m.snap.nodeId && m.snap.nodeId !== m.hit.id) { mergeNode(f, m.hit.id, m.snap.nodeId); selection = { kind: 'node', id: m.snap.nodeId }; }
     else if (m.snap.wallId) {
@@ -3939,10 +3962,12 @@ function deleteSelection() {
   else if (kind === 'node') { for (const w of f.walls.filter(w => w.a === id || w.b === id)) removeWall(f, w.id); }
   else if (kind === 'link') project.links = project.links.filter(l => l.id !== id);
   else if (kind === 'hole') { const it = findEl('hole', id, f); if (it) { it.hole = false; toast('Treppenloch geschlossen. Wieder öffnen: Treppe anklicken → „Treppenloch“, oder ↶.', 4500); } }
+  else if (kind === 'dorm') dropDorm(f, id);
   else { f[COLL[kind]] = f[COLL[kind]].filter(e => e.id !== id); removeLinksTo(kind, id); }
   cleanupNodes(f); selection = null; changed();
 }
 function duplicateItem() {
+  if (selection && selection.kind === 'dorm') { dupDorm(F(), findEl('dorm', selection.id)); return; }
   if (!selection || selection.kind !== 'item') return;
   const f = F(), it = findEl('item', selection.id, f), c = { ...clone(it), id: uid(), x: it.x + 0.3, y: it.y + 0.3, photos: [] };
   delete c.hold; c.place = 'free';
@@ -4008,6 +4033,7 @@ const TOOLS = [
     mhint: 'In einen von Wänden umschlossenen Bereich tippen' },
   { id: 'door', label: 'Tür', key: 't', hint: 'Auf Wand klicken, um eine Tür einzusetzen', mhint: 'Auf eine Wand tippen' },
   { id: 'window', label: 'Fenster', key: 'f', hint: 'Auf Wand klicken, um ein Fenster einzusetzen', mhint: 'Auf eine Wand tippen' },
+  { id: 'dorm', label: 'Dachfenster', key: 'd', hint: 'Dachfenster oder Gaube oben wählen, dann auf die Dachfläche klicken · danach Maße anklicken und eingeben', mhint: 'Auf die Dachfläche tippen' },
   { id: 'passage', label: 'Durchgang', key: 'g', hint: 'Auf Wand klicken, um eine offene Öffnung einzusetzen', mhint: 'Auf eine Wand tippen' },
   { id: 'stair', label: 'Treppe', key: 's', hint: 'Form und Bauart oben wählen, dann in den Raum klicken: sie sitzt fest in der nächsten Ecke (oder Wand/frei wählen) · Q/E = drehen', mhint: 'In den Raum tippen' },
   { id: 'chimney', label: 'Schornstein', key: 'k', hint: 'Bauart oben wählen, Ecke, Wand oder frei, dann in den Plan klicken · Q/E = drehen · steht in allen Stockwerken', mhint: 'In den Plan tippen' },
@@ -4020,9 +4046,12 @@ const TOOLS = [
     mhint: 'Erstes Element antippen, dann das zweite' },
   { id: 'measure', label: 'Messen', key: 'm', hint: 'Zwei Punkte anklicken – die Bemaßung bleibt im Plan (löschen mit Entf)', mhint: 'Ersten Punkt antippen, dann den zweiten' },
 ];
+const hasRoof = () => project.floors.some(f => f.roof);
+let toolsRoof = null;   // Dachfenster gibt es nur, wenn ein Dach da ist
 function renderTools() {
-  const el = $('#tools'); el.innerHTML = '';
+  const el = $('#tools'); el.innerHTML = ''; toolsRoof = hasRoof();
   TOOLS.forEach((t, i) => {
+    if (t.id === 'dorm' && !toolsRoof) return;
     if (['door', 'item', 'build', 'pipe', 'link'].includes(t.id)) el.append(h('hr'));
     const b = h('button', { class: tool === t.id ? 'active' : '', title: `${t.label} (${t.key.toUpperCase()})`, onclick: () => setTool(t.id) });
     b.innerHTML = svg(t.id) + `<span>${t.label}</span>`;
@@ -4031,6 +4060,10 @@ function renderTools() {
 }
 function setTool(id) {
   if (viewOnly() && !/^(select|measure)$/.test(id)) { toast('Am Handy wird nur angesehen. Einschalten: Menü ⋮ → „Am Handy bearbeiten“.', 4000); return; }
+  if (id === 'dorm' && !roofGeo(F())) {
+    const r = project.floors.find(q => roofGeo(q)); if (!r) { toast('Dafür braucht das Haus erst ein Dach: oben auf + und „Dachgeschoss mit Dach“.', 4500); return; }
+    currentFloorId = r.id; selection = null; renderTabs(); dirty3d = true;
+  }
   viewDim = null; if (/^(item|build)$/.test(id)) showPanel(true);
   if (!(tool === 'link' && id === 'link')) draft = null;
   if (elev.on && id !== 'select') closeElev();
@@ -4087,6 +4120,15 @@ function renderToolOpts() {
     if (ausb.tab === 'decke') el.append(...[['plat', 'Platten'], ['prof', 'Profile']].map(([k, l]) => btn((ausb[k] ? '✓ ' : '') + l, () => { ausb[k] = !ausb[k]; renderToolOpts(); requestDraw(); })));
     el.append(btn('📋 Material', () => matDlg(selection && selection.kind === 'room' ? 'room' : 'floor'))); if (mobile) hint('Raum antippen'); return;
   }
+  if (tool === 'dorm') {
+    const fl = F().roof && F().roof.type === 'flach', mk = (title, opts, val, set) => { const e = h('select', { title, style: 'padding:5px 6px' }, opts.map(([v, l]) => h('option', { value: v }, l))); e.value = val; e.onchange = () => set(e.value); return e; }, up = () => { renderToolOpts(); requestDraw(); }; if (fl) dormSel.t = 'win';
+    el.append(...[['win', fl ? 'Lichtkuppel' : 'Dachfenster'], ...(fl ? [] : [['gaube', 'Gaube']])].map(([v, l]) => btn(l, () => { dormSel.t = v; up(); }, dormSel.t === v ? 'chip active' : 'chip')));
+    if (dormSel.t === 'win') el.append(mk('Größe: Breite × Höhe', [...(DF_SIZES.includes(dormSel.size) ? [] : [dormSel.size]), ...DF_SIZES].map(v => [v, v.replace('/', ' × ') + ' cm']).concat([['own', 'eigenes Maß …']]), dormSel.size, async v => {
+      if (v === 'own') { const r = await promptDlg('Eigene Größe', 'Breite / Höhe in cm, zum Beispiel 80/120', dormSel.size), m = /^\s*([\d.,]+)\s*[\/x×]\s*([\d.,]+)\s*$/.exec(r || ''), n = m && [m[1], m[2]].map(q => parseFloat(q.replace(',', '.'))); if (n && n.every(q => q >= 30 && q <= 400)) dormSel.size = n.map(q => String(q).replace('.', ',')).join('/'); else if (r) toast('Bitte so eingeben: 80/120'); } else dormSel.size = v; up(); }));
+    else el.append(mk('Form', DORM_NEW, dormSel.form, v => { dormSel.form = v; up(); }));
+    hint(isTouch() ? 'Auf die Dachfläche tippen' : dormSel.t === 'win' ? 'Auf die Dachfläche klicken' : 'Dorthin klicken, wo vorn die Front stehen soll'); return;
+  }
+  if (tool === 'window' && roofGeo(F()) && !(draft && draft.a)) el.append(btn('In die Dachschräge', () => startDorm('win')));
   if (tool === 'riss') { el.append(btn(`Fertigfußboden ${cm1(okffb(F()))} über Rohboden ✏️`, () => okffbDlg(F()))); hint(isTouch() ? 'An die Wand tippen' : 'An die Wand klicken'); return; }
   if (tool === 'pipe') {
     const mk = (title, opts, val, set) => { const e = h('select', { title, style: 'padding:5px 6px;max-width:190px' }, opts); e.value = val; e.onchange = () => { set(e.value); renderToolOpts(); requestDraw(); }; return e; }, O = L => L.map(([v, l]) => h('option', { value: v }, l));
@@ -4644,7 +4686,7 @@ let panelKey = '';
 function renderPanel() {
   const p = $('#panelBody'), top = p.scrollTop; p.innerHTML = ''; fillPanel(p);
   const ctx = tool === 'item' ? 'lib' : tool === 'build' ? 'bau' : selection ? selection.kind : tool === 'pipe' ? 'rohr' : 'ov', key = ctx + (selection ? selection.id : '');
-  foldSections(p, ctx); if (key === panelKey) p.scrollTop = top; panelKey = key; applyView(); if (elev.on && viewOnly()) elevHint();
+  foldSections(p, ctx); p.scrollTop = key === panelKey ? top : 0; panelKey = key; applyView(); if (elev.on && viewOnly()) elevHint();
 }
 function fillPanel(p) {
   const f = F();
@@ -4666,6 +4708,7 @@ function fillPanel(p) {
       h('div', { class: 'hint' }, 'Kante ziehen = Boden herausziehen oder wegnehmen. Maß antippen = genauen Wert eingeben. Das Loch rückt mit der Treppe mit.'));
     return;
   }
+  if (kind === 'dorm') { dormPanel(p, f, el); return; }
   if (kind === 'wall') {
     const run = wallRun(f, el);
     p.append(textRow('Bezeichnung', () => el.name, v => run.walls.forEach(w => w.name = v), { placeholder: 'z. B. Außenwand Süd', focus: 'name' }));
@@ -5170,7 +5213,7 @@ function ringRects(P) {   // Vieleck im Hausraster → größte Rechtecke, das b
 const roofMemo = new Map();
 function roofGeo(f) {
   const o = f && f.roof; if (!o) return null; const b = roofBase(f); if (!b) return null; const R = houseRing(b), ch = f.items.filter(isChim).map(it => itemCorners(it));
-  const key = JSON.stringify([o, f.height, ch]), m = roofMemo.get(f.id); if (m && m.key === key && m.R === R) return m.g; const g = buildRoof(f, o, R, ch); roofMemo.set(f.id, { key, R, g }); return g;
+  const key = JSON.stringify([o, f.height, ch]), m = roofMemo.get(f.id); if (m && m.key === key && m.R === R) return m.g; const g = buildRoof(f, o, R, ch); g.adds = (o.add || []).map(D => addGeo(g, D)); for (const A of g.adds) addCheck(g, A); for (const A of g.adds) addNear(A, g.adds); for (const A of g.adds) A.on = !A.bad; roofMemo.set(f.id, { key, R, g }); return g;
 }
 function buildRoof(f, o, R, ch) {
   const fr = ringFrame(R), P = R.at(0).map(fr.L), { all, R: rects, exact } = ringRects(P), t = R.t, m = Math.tan(rad(clamp(o.pitch, 0, 80))), m2 = Math.tan(rad(clamp(o.pitch2 ?? 30, 1, 80))), [sw, sh] = wood(o.sp);
@@ -5210,8 +5253,11 @@ function buildRoof(f, o, R, ch) {
   return g;
 }
 const upBy = (q, off) => ({ ...q, c: q.c + off * Math.hypot(1, q.a, q.b) });   // Ebene senkrecht zur Dachfläche um off anheben
-function roofFaces(g, off = 0) {   // sichtbare Dachflächen: [{ P, q, i, n, H }] im Hausraster
-  const key = 'f' + off; if (g[key]) return g[key]; const out = [];
+function roofFaces(g, off = 0) {   // sichtbare Dachflächen: [{ P, q, i, n, H }] im Hausraster; Gauben haben i = -1 und d = Gaube
+  if (!g.adds.some(A => A.on && A.pl)) return mainFaces(g, off); const key = 'f' + off; return g[key] = g[key] || [...dormCut(g, mainFaces(g, off), off), ...g.adds.flatMap(A => A.on && A.pl ? dormFaces(g, A, off) : [])];
+}
+function mainFaces(g, off = 0) {   // nur das Hauptdach
+  const key = 'm' + off; if (g[key]) return g[key]; const out = [];
   g.parts.forEach((r, i) => r.pl.forEach((q0, n) => {
     const q = upBy(q0, off); let P = rcPoly(r.ext);
     r.pl.forEach((s0, k) => { if (k !== n) { const s = upBy(s0, off); P = hpClip(P, { a: s.a - q.a, b: s.b - q.b, c: s.c - q.c + (k < n ? -1e-7 : 1e-7) }); } }); if (!polyOk(P)) return;
@@ -5221,6 +5267,9 @@ function roofFaces(g, off = 0) {   // sichtbare Dachflächen: [{ P, q, i, n, H }
   return g[key] = out;
 }
 function roofAt(g, l, off = 0) {   // Höhe an der Stelle l (Hausraster) oder null neben dem Dach
+  let z = mainAt(g, l, off); if (z != null) for (const A of g.adds) if (A.on && A.pl && inRc(A.box, l)) z = Math.max(z, Math.min(...A.pl.map(q => hpv(upBy(q, offD(g, off)), l)))); return z;
+}
+function mainAt(g, l, off = 0) {
   let best = null; for (const r of g.parts) { if (l.x < r.ext.x0 - 1e-6 || l.x > r.ext.x1 + 1e-6 || l.y < r.ext.y0 - 1e-6 || l.y > r.ext.y1 + 1e-6) continue; const z = Math.min(...r.pl.map(q => hpv(upBy(q, off), l))); if (best == null || z > best) best = z; }
   return best;
 }
@@ -5229,7 +5278,11 @@ const roofTop = f => { const g = roofGeo(f); return g ? Math.max(...roofFaces(g)
 function roofAlong(f, p, q) {   // Unterkante Dach entlang der Strecke p → q: [{ s, z }] mit allen Knicken
   const g = roofGeo(f); if (!g) return null; const a = g.L(p), b = g.L(q), L = dist(a, b); if (L < 1e-6) return null; const S = [0, L], at = s => ({ x: a.x + (b.x - a.x) * s / L, y: a.y + (b.y - a.y) * s / L });
   for (const fc of roofFaces(g)) for (const w of fc.H) { const va = hpv(w, a), vb = hpv(w, b); if (va * vb < 0) S.push(L * va / (va - vb)); }
-  const out = []; for (const s of S.sort((x, y) => x - y)) { const z = roofAt(g, at(clamp(s, 0, L))); if (z == null) return null; const l = out[out.length - 1]; if (l && s - l.s < 1e-4) continue; out.push({ s, z }); }
+  const out = []; for (const s of S.sort((x, y) => x - y)) {
+    const z = roofAt(g, at(clamp(s, 0, L))), l = out[out.length - 1]; if (z == null) return null; if (l && s - l.s < 1e-4) continue;
+    if (g.adds.length && s > 1e-3 && s < L - 1e-3) { const a1 = roofAt(g, at(s - 2e-4)), b1 = roofAt(g, at(s + 2e-4)); if (a1 != null && b1 != null && Math.abs(a1 - b1) > 0.01) { out.push({ s, z: a1 }, { s, z: b1 }); continue; } }   // Sprung an der Gaubenwange
+    out.push({ s, z });
+  }
   for (let i = 1; i < out.length - 1;) { const [u, v, w] = [out[i - 1], out[i], out[i + 1]]; if (Math.abs(u.z + (w.z - u.z) * (v.s - u.s) / (w.s - u.s) - v.z) < 1e-5) out.splice(i, 1); else i++; }
   return out;
 }
@@ -5244,23 +5297,23 @@ function roofWallTop(f, w) {   // größte Höhe dieser Wand unter dem Dach oder
   return r3(Math.max(0.1, Math.min(roofCap(f, w), Math.max(...S.flat().map(p => p.z)))));
 }
 /* Linien der Dachdraufsicht: First, Grat, Kehle, Knick, Traufe, Ortgang */
-function roofLines(g, off = 0) {
-  const key = 'l' + off; if (g[key]) return g[key]; const FC = roofFaces(g, off), V = FC.flatMap(q => q.P), raw = [], seen = new Set();
+function roofLines(g, off = 0, main) {   // main = ohne Gauben; Linien an Gauben haben d, 'wange' = senkrechter Absatz
+  const key = (main ? 'k' : 'l') + off; if (g[key]) return g[key]; const FC = main ? mainFaces(g, off) : roofFaces(g, off), V = FC.flatMap(q => q.P), raw = [], seen = new Set();
   for (const fc of FC) fc.P.forEach((a, k) => {
     const b = fc.P[(k + 1) % fc.P.length], L = dist(a, b); if (L < 0.02) return; const u = { x: (b.x - a.x) / L, y: (b.y - a.y) / L }, n = { x: -u.y, y: u.x }, S = [0, L];
     for (const v of V) { const t = (v.x - a.x) * u.x + (v.y - a.y) * u.y; if (t > 0.01 && t < L - 0.01 && Math.abs((v.x - a.x) * n.x + (v.y - a.y) * n.y) < 0.002) S.push(t); } S.sort((x, y) => x - y);
     for (let i = 1; i < S.length; i++) {
       if (S[i] - S[i - 1] < 0.01) continue; const at = s => ({ x: a.x + u.x * s, y: a.y + u.y * s }), p = at(S[i - 1]), q = at(S[i]), c = at((S[i] + S[i - 1]) / 2), id = [Math.round(c.x * 50), Math.round(c.y * 50)].join(); if (seen.has(id)) continue;
       const side = d => { const z = { x: c.x + n.x * d, y: c.y + n.y * d }; return FC.find(o => pointInPoly(z, o.P)); }, A = side(0.004), B = side(-0.004), za = hpv(fc.q, p), zb = hpv(fc.q, q), hor = Math.abs(za - zb) < 0.005 * (S[i] - S[i - 1]) + 1e-6; let kind;
-      if (!A || !B) kind = hor ? 'traufe' : 'ortgang'; else if (Math.abs(A.q.a - B.q.a) + Math.abs(A.q.b - B.q.b) + Math.abs(A.q.c - B.q.c) < 1e-4) continue;
+      if (!A || !B) kind = hor ? 'traufe' : 'ortgang'; else if (Math.abs(A.q.a - B.q.a) + Math.abs(A.q.b - B.q.b) + Math.abs(A.q.c - B.q.c) < 1e-4) continue; else if (Math.abs(hpv(A.q, c) - hpv(B.q, c)) > 0.03) kind = 'wange';
       else { const sa = A.q.a * n.x + A.q.b * n.y, sb = B.q.a * n.x + B.q.b * n.y, crest = sa < sb; kind = hor ? crest && sa < 1e-6 && sb > -1e-6 ? 'first' : 'knick' : crest ? 'grat' : 'kehle'; }
-      seen.add(id); raw.push({ kind, a: p, b: q, za, zb });
+      seen.add(id); raw.push({ kind, a: p, b: q, za, zb, d: !!((A && A.d) || (B && B.d)) });
     }
   });
   for (let i = 0; i < raw.length; i++) for (let j = i + 1; j < raw.length; j++) {   // Stücke auf einer Linie verbinden
-    const p = raw[i], q = raw[j]; if (p.kind !== q.kind) continue; const E = [['a', 'a'], ['a', 'b'], ['b', 'a'], ['b', 'b']].find(([x, y]) => dist(p[x], q[y]) < 0.005 && Math.abs(p['z' + x] - q['z' + y]) < 0.01); if (!E) continue;
+    const p = raw[i], q = raw[j]; if (p.kind !== q.kind || p.d !== q.d) continue; const E = [['a', 'a'], ['a', 'b'], ['b', 'a'], ['b', 'b']].find(([x, y]) => dist(p[x], q[y]) < 0.005 && Math.abs(p['z' + x] - q['z' + y]) < 0.01); if (!E) continue;
     const ox = E[0] === 'a' ? 'b' : 'a', oy = E[1] === 'a' ? 'b' : 'a', P0 = p[ox], Q0 = q[oy]; if (projOnSeg(p[E[0]], P0, Q0).d > 0.004 || (P0.x - p[E[0]].x) * (Q0.x - p[E[0]].x) + (P0.y - p[E[0]].y) * (Q0.y - p[E[0]].y) > 0) continue;
-    raw[i] = { kind: p.kind, a: P0, b: Q0, za: p['z' + ox], zb: q['z' + oy] }; raw.splice(j, 1); i = -1; break;
+    raw[i] = { kind: p.kind, a: P0, b: Q0, za: p['z' + ox], zb: q['z' + oy], d: p.d }; raw.splice(j, 1); i = -1; break;
   }
   return g[key] = raw;
 }
@@ -5275,17 +5328,25 @@ const flatPl = z => ({ a: 0, b: 0, c: z }), perp = { x: 'y', y: 'x' };
 function roofTimber(f) {   // { bits: [{ key, P, lo, hi }], rows: [{ n, sz, L: [Längen] }], purl, posts, area }
   const g = roofGeo(f); if (!g) return null; if (g.tim) return g.tim; const o = g.o, { sw, sh } = g, bits = [], rows = new Map(), purl = [], posts = [], pit = o.type === 'pult' || o.type === 'flach';
   const log = (n, sz, len) => { if (len < 0.1) return; const k = n + sz, e = rows.get(k) || { n, sz, L: [] }; e.L.push(len); rows.set(k, e); }, put = (key, P, lo, hi) => { if (polyOk(P)) bits.push({ key, P, lo, hi }); };
-  const FT = roofFaces(g, sh), FU = roofFaces(g), cut = L => g.holes.reduce((q, H) => q.flatMap(p => hpCut(p, H)), L);
+  const FT = roofFaces(g, sh).filter(q => q.i >= 0), FM = mainFaces(g, sh), FU = mainFaces(g), FW = roofFaces(g).filter(q => q.i >= 0), cut = L => g.holes.reduce((q, H) => q.flatMap(p => hpCut(p, H)), L);
   // Sparren (beim Flachdach liegende Balken), je Dachfläche gleichmäßig verteilt
   const done = new Set();
   g.parts.forEach((r, i) => r.pl.forEach((q0, n) => {
     const ax = q0.side[0], al = perp[ax], id = r.shared ? 's' : i + ':' + n; if (done.has(id)) return; done.add(id);
-    const fs = FT.filter(q => r.shared || (q.i === i && q.n === n)); if (!fs.length) return; const s = r.span, e0 = r.shared ? Math.min(...g.parts.map(p => p.ext[al + '0'])) : r.ext[al + '0'], e1 = r.shared ? Math.max(...g.parts.map(p => p.ext[al + '1'])) : r.ext[al + '1'];
-    const pos = spread(s[al + '0'], s[al + '1'], sw, o.re); if (s[al + '0'] - e0 > 0.14) pos.unshift(e0 + sw / 2); if (e1 - s[al + '1'] > 0.14) pos.push(e1 - sw / 2);
-    for (const c of pos) { const L = cut(fs.map(q => hpAll(q.P, strip(al, c, sw))).filter(polyOk)); for (const P of L) put('sparren', P, upBy(fs[0].q, -sh), fs[0].q); for (const [a, b] of spans(L, ax)) log(o.type === 'flach' ? 'Dachbalken' : 'Sparren', o.sp, (b - a) * Math.hypot(1, q0.m)); }
+    const mine = q => r.shared || (q.i === i && q.n === n), fs = FT.filter(mine); if (!fs.length) return; const s = r.span, e0 = r.shared ? Math.min(...g.parts.map(p => p.ext[al + '0'])) : r.ext[al + '0'], e1 = r.shared ? Math.max(...g.parts.map(p => p.ext[al + '1'])) : r.ext[al + '1'];
+    let pos = spread(s[al + '0'], s[al + '1'], sw, o.re); if (s[al + '0'] - e0 > 0.14) pos.unshift(e0 + sw / 2); if (e1 - s[al + '1'] > 0.14) pos.push(e1 - sw / 2);
+    const near = g.adds.filter(A => A.on && (r.shared || (A.i === i && A.q.side === q0.side))), wn = near.filter(A => A.D.t === 'win');
+    for (const A of near) {   // Sparren neben Fenster oder Gaube rücken, durchtrennte zählen
+      const k = sw / 2 + (A.D.t === 'win' ? 0.02 : 0), [l, hh] = [A.a0 - k, A.a1 + k]; pos = pos.map(c => c > l && c < A.a0 + sw / 2 ? l : c < hh && c > A.a1 - sw / 2 ? hh : c); if (A.D.t !== 'win') for (const c of [l, hh]) if (!pos.some(p => Math.abs(p - c) < sw * 0.9)) pos.push(c);
+      if (r.shared || A.n === n) A.cuts = pos.filter(c => c > l + 1e-6 && c < hh - 1e-6).length;
+      if ((!r.shared && A.n !== n) || !A.cuts) continue; const a = Math.max(...pos.filter(c => c <= l + 1e-6)) + sw / 2, b = Math.min(...pos.filter(c => c >= hh - 1e-6)) - sw / 2, F1 = FM.filter(mine); if (!isFinite(a) || !isFinite(b)) continue;
+      for (const v of A.D.t === 'win' ? [A.band[0] - sw, A.band[1]] : A.flush ? [A.v1] : [A.v0 - sw, A.v1]) { const L = cut(F1.map(q => hpAll(q.P, rcHP(A.rect(a, b, v, v + sw)))).filter(polyOk)); for (const P of L) put('wechsel', P, upBy(F1[0].q, -sh), F1[0].q); for (const [p, q] of spans(L, al)) log('Wechsel', o.sp, q - p); }
+    }
+    const slot = P => wn.reduce((L, A) => L.flatMap(p => hpCut(p, rcHP(A.rect(A.a0, A.a1, ...A.band)))), [P]);
+    for (const c of pos) { const L = cut(fs.map(q => hpAll(q.P, strip(al, c, sw))).filter(polyOk)).flatMap(slot); for (const P of L) put('sparren', P, upBy(fs[0].q, -sh), fs[0].q); for (const [a, b] of spans(L, ax)) log(o.type === 'flach' ? 'Dachbalken' : 'Sparren', o.sp, (b - a) * Math.hypot(1, q0.m)); }
   }));
   // Grat- und Kehlsparren
-  if (!pit) for (const l of roofLines(g, sh)) if (l.kind === 'grat' || l.kind === 'kehle') {
+  if (!pit) for (const l of roofLines(g, sh, true)) if (l.kind === 'grat' || l.kind === 'kehle') {
     const L = dist(l.a, l.b); if (L < 0.2) continue; const w = sw + 0.04, hh = sh + 0.04, u = { x: (l.b.x - l.a.x) / L, y: (l.b.y - l.a.y) / L }, k = (l.zb - l.za) / L, top = { a: u.x * k, b: u.y * k, c: l.za - (l.a.x * u.x + l.a.y * u.y) * k - (l.kind === 'grat' ? w / 2 * Math.tan(rad(o.pitch)) * 0.7 : 0) }, P = [[0, 1], [L, 1], [L, -1], [0, -1]].map(([s, d]) => ({ x: l.a.x + u.x * s - u.y * d * w / 2, y: l.a.y + u.y * s + u.x * d * w / 2 }));
     for (const q of cut([P])) put('grat', q, upBy(top, -hh), top); log(l.kind === 'grat' ? 'Gratsparren' : 'Kehlsparren', `${fmt(w * 100, 0)}/${fmt(hh * 100, 0)}`, L * Math.hypot(1, k));
   }
@@ -5301,11 +5362,11 @@ function roofTimber(f) {   // { bits: [{ key, P, lo, hi }], rows: [{ n, sz, L: [
           let d = k * j / (N2 + 1); if (r.knick) d = r.knick.d - pw / 2; else if (N2 === 1 && o.flat) { const dh = (f.height - o.knee) / q.m; if (dh > k * 0.3 && dh < k * 0.72) d = dh; }
           const c = e + sg * (g.t + d), z = o.knee + (d - pw / 2) * q.m + 0.03, L = cut(fs.map(w => hpAll(w.P, strip(q.side[0], c, pw))).filter(polyOk)); beam(r.knick ? 'Knickpfette' : 'Mittelpfette', ax, L, c, z, i);
         }
-        const L = fs.map(w => hpAll(w.P, strip(q.side[0], e + sg * g.t / 2, 0.14))).filter(polyOk); for (const [a, b] of spans(L, ax)) log('Fußpfette', '14/14', b - a);
+        const L = FW.filter(w => r.shared || (w.i === i && w.n === n)).map(w => hpAll(w.P, strip(q.side[0], e + sg * g.t / 2, 0.14))).filter(polyOk); for (const [a, b] of spans(L, ax)) log('Fußpfette', '14/14', b - a);
         if (r.shared) for (const [a, b] of spans(fs.map(w => hpAll(w.P, strip(q.side[0], s[q.side[0] + (sg > 0 ? '1' : '0')] - sg * g.t / 2, 0.14))).filter(polyOk), ax)) log('Pfette oben', '14/14', b - a);
       });
     });
-    for (const l of roofLines(g)) if (l.kind === 'first' && dist(l.a, l.b) > 0.3) {
+    for (const l of roofLines(g, 0, true)) if (l.kind === 'first' && dist(l.a, l.b) > 0.3) {
       const ax = Math.abs(l.b.x - l.a.x) > Math.abs(l.b.y - l.a.y) ? 'x' : 'y', c = l.a[perp[ax]], q = FU.find(w => Math.abs(hpv(w.q, l.a) - l.za) < 1e-3 && (w.q.a || w.q.b)), k = q ? Math.hypot(q.q.a, q.q.b) : 0, [a, b] = [l.a[ax], l.b[ax]].sort((x, y) => x - y);
       beam('Firstpfette', ax, cut([rcPoly(ax === 'x' ? { x0: a, x1: b, y0: c - pw / 2, y1: c + pw / 2 } : { x0: c - pw / 2, x1: c + pw / 2, y0: a, y1: b })]), c, l.za - pw / 2 * k + 0.03, 0);
     }
@@ -5318,11 +5379,12 @@ function roofTimber(f) {   // { bits: [{ key, P, lo, hi }], rows: [{ n, sz, L: [
   // Kehlbalken bzw. Zangen auf Höhe der Decke
   if (!pit && o.cons !== 'sparren') {
     const za = o.cons === 'pfette', sz = za ? o.zg || '5/18' : o.kb, [W, kh] = wood(sz), z0 = f.height + (o.flat ? 0.025 : 0);
-    g.parts.forEach((r, i) => { const al = r.dir, ax = perp[al], s = r.span, fs = FT.filter(q => q.i === i).map(q => hpClip(q.P, { a: q.q.a, b: q.q.b, c: q.q.c - z0 - kh })).filter(polyOk); if (!fs.length) return;
+    g.parts.forEach((r, i) => { const al = r.dir, ax = perp[al], s = r.span, fs = FM.filter(q => q.i === i).map(q => hpClip(q.P, { a: q.q.a, b: q.q.b, c: q.q.c - z0 - kh })).filter(polyOk); if (!fs.length) return;
       for (const p0 of spread(s[al + '0'], s[al + '1'], sw, o.re)) for (const c of za ? [p0 - sw / 2 - W / 2, p0 + sw / 2 + W / 2] : [p0]) { if (c < r[al + '0'] || c > r[al + '1']) continue; const L = cut(fs.map(P => hpAll(P, strip(al, c, W))).filter(polyOk)); for (const P of L) put('kehl', P, flatPl(z0), flatPl(z0 + kh)); for (const [a, b] of spans(L, ax)) log(za ? 'Zange' : 'Kehlbalken', sz, b - a); }
     });
   }
-  const area = FT.reduce((s, q) => s + Math.abs(polyArea(q.P)) * Math.hypot(1, q.q.a, q.q.b), 0);
+  const gb = g.adds.filter(A => A.on && A.pl); for (const A of gb) dormTimber(g, A, put, log);
+  const area = [...roofFaces(g, sh), ...gb.flatMap(A => dormFaces(g, A, sh, true))].reduce((s, q) => s + Math.abs(polyArea(q.P)) * Math.hypot(1, q.q.a, q.q.b), 0) - g.adds.reduce((s, A) => s + (A.on && !A.pl ? A.D.w * A.D.h : 0), 0);
   return g.tim = { bits, rows: [...rows.values()], purl, posts, area };
 }
 // Balkenlage der Decke unter diesem Stockwerk
@@ -5361,14 +5423,17 @@ function coverMat(k) {
 }
 const roofMode = () => elev.on ? 'off' : ui.roof3d;   // in der Wandansicht stört das Dach den Blick
 const TIMBER = '#cda06a';
+function coverOn(gp, F, cover) {   // Eindeckung, je Dachneigung ein Netz
+  const sz = cover === 'blech' ? 2.4 : 1.3, by = new Map(); for (const q of F) { const k = q.q.a + ',' + q.q.b; if (!by.has(k)) by.set(k, []); by.get(k).push(q); }
+  for (const L of by.values()) { const q = L[0].q, k = Math.hypot(q.a, q.b), d = k > 1e-6 ? { x: q.a / k, y: q.b / k } : { x: 0, y: 1 }, st = Math.hypot(1, k); gp.add(prismMesh(L.map(w => ({ P: w.P, hi: w.q, lo: upBy(w.q, -COVER_T) })), coverMat(cover), p => [(p.x * d.y - p.y * d.x) / sz, (p.x * d.x + p.y * d.y) * st / sz])); }
+}
 function roof3D(f, fg) {
   const mode = roofMode(), g = roofGeo(f); if (!g || mode === 'off') return; const o = g.o, rg = new THREE.Group(), T = roofTimber(f); rg.rotation.y = -g.ang; rg.userData.ref = refOf('roof', f.id, f.id); fg.add(rg);
   rg.add(prismMesh(T.bits, mat(TIMBER, { roughness: 0.75 }))); if (mode !== 'full') return;
-  const off = g.sh + COVER_T, sz = o.cover === 'blech' ? 2.4 : 1.3, by = new Map(); for (const q of roofFaces(g, off)) { const k = q.q.a + ',' + q.q.b; if (!by.has(k)) by.set(k, []); by.get(k).push(q); }
-  for (const L of by.values()) { const q = L[0].q, k = Math.hypot(q.a, q.b), d = k > 1e-6 ? { x: q.a / k, y: q.b / k } : { x: 0, y: 1 }, st = Math.hypot(1, k); rg.add(prismMesh(L.map(w => ({ P: w.P, hi: w.q, lo: upBy(w.q, -COVER_T) })), coverMat(o.cover), p => [(p.x * d.y - p.y * d.x) / sz, (p.x * d.x + p.y * d.y) * st / sz])); }
+  const off = g.sh + COVER_T, own = h => winCut(g, roofFaces(g, h).filter(q => q.i >= 0), h); coverOn(rg, own(off), o.cover); for (const A of g.adds) dorm3D(f, g, A, rg);
   // Innen: Schräge verkleidet, darüber die flache Decke
   const skin = [], box0 = r => { const q = {}; for (const s of ['x0', 'x1', 'y0', 'y1']) q[s] = r[s] + (r.end[s] === 'inner' ? 0 : s[1] === '0' ? 0.05 : -0.05); return rcHP(q); };
-  for (const q of roofFaces(g)) { const P = hpAll(q.P, box0(g.parts[q.i])), k = o.flat ? f.height : 99; if (!P.length) continue; const A = hpClip(P, { a: -q.q.a, b: -q.q.b, c: k - q.q.c }), B = o.flat ? hpClip(P, { a: q.q.a, b: q.q.b, c: q.q.c - k }) : []; if (polyOk(A)) skin.push({ P: A, hi: q.q, lo: { ...q.q, c: q.q.c - 0.02 } }); if (polyOk(B)) skin.push({ P: B, hi: flatPl(k + 0.02), lo: flatPl(k) }); }
+  for (const q of own(0)) { const P = hpAll(q.P, box0(g.parts[q.i])), k = o.flat ? f.height : 99; if (!P.length) continue; const A = hpClip(P, { a: -q.q.a, b: -q.q.b, c: k - q.q.c }), B = o.flat ? hpClip(P, { a: q.q.a, b: q.q.b, c: q.q.c - k }) : []; if (polyOk(A)) skin.push({ P: A, hi: q.q, lo: { ...q.q, c: q.q.c - 0.02 } }); if (polyOk(B)) skin.push({ P: B, hi: flatPl(k + 0.02), lo: flatPl(k) }); }
   if (skin.length) rg.add(prismMesh(skin.flatMap(s => g.holes.reduce((L, H) => L.flatMap(p => hpCut(p, H)), [s.P]).map(P => ({ ...s, P }))), mat('#fbfaf7')));
   if (walk.active) rg.traverse(m => { m.castShadow = false; });   // im Rundgang hell, wie unter den anderen Decken
 }
@@ -5410,16 +5475,17 @@ function drawBeams(bits, G, col, fill) { ctx.save(); ctx.strokeStyle = col; ctx.
 function drawRoofOver(f) {
   const J = (vopt('showJoists') ?? true) && joistTimber(f); if (J) drawBeams(J.plan, J.G, 'rgba(150,105,50,.55)', 'rgba(205,160,106,.16)');
   const g = roofGeo(f); if (!g) return; const T = roofTimber(f), raf = vopt('showRafters') ?? false;
-  if (raf) { drawBeams(T.bits.filter(b => b.key === 'sparren' || b.key === 'grat'), g.G, 'rgba(176,96,30,.7)', 'rgba(226,150,80,.18)'); drawBeams(T.bits.filter(b => b.key === 'pfette'), g.G, 'rgba(120,60,15,.85)', 'rgba(170,100,50,.28)'); }
+  if (raf) { drawBeams(T.bits.filter(b => /^(sparren|grat|wechsel|gaube)$/.test(b.key)), g.G, 'rgba(176,96,30,.7)', 'rgba(226,150,80,.18)'); drawBeams(T.bits.filter(b => b.key === 'pfette'), g.G, 'rgba(120,60,15,.85)', 'rgba(170,100,50,.28)'); }
   for (const P of T.posts) { roofPath(g, P); ctx.fillStyle = TIMBER; ctx.fill(); ctx.strokeStyle = '#6b451c'; ctx.lineWidth = 1.2; ctx.stroke(); const q = P.map(p => w2s(g.G(p))); ctx.beginPath(); ctx.moveTo(q[0].x, q[0].y); ctx.lineTo(q[2].x, q[2].y); ctx.moveTo(q[1].x, q[1].y); ctx.lineTo(q[3].x, q[3].y); ctx.lineWidth = 0.8; ctx.stroke(); }
   ctx.save();
   if (vopt('roofLines') ?? true) for (const l of roofLines(g)) {
+    if (l.kind === 'wange') continue;
     const a = w2s(g.G(l.a)), b = w2s(g.G(l.b)), out = l.kind === 'traufe' || l.kind === 'ortgang'; ctx.strokeStyle = ROOF_COL[l.kind]; ctx.lineWidth = out ? 1 : l.kind === 'first' ? 2 : 1.4; ctx.setLineDash(out ? [3, 4] : [12, 4, 2, 4]); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-    if (l.kind === 'first' && Math.hypot(a.x - b.x, a.y - b.y) > 170) { ctx.setLineDash([]); const k = 0.15, m = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }; canvasLabel(m.x, m.y, `First ${fmt(l.za)} m`, { angle: Math.atan2(b.y - a.y, b.x - a.x), font: '600 10.5px Inter, system-ui', h: 16, bg: 'rgba(255,255,255,.92)', color: ROOF_COL.first }); }
+    if (l.kind === 'first' && !l.d && Math.hypot(a.x - b.x, a.y - b.y) > 170) { ctx.setLineDash([]); const k = 0.15, m = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }; canvasLabel(m.x, m.y, `First ${fmt(l.za)} m`, { angle: Math.atan2(b.y - a.y, b.x - a.x), font: '600 10.5px Inter, system-ui', h: 16, bg: 'rgba(255,255,255,.92)', color: ROOF_COL.first }); }
   }
   if (f.roof.type !== 'flach' && (vopt('roofHeights') ?? true)) {   // 1-m- und 2-m-Linie
     roofInside(g); ctx.strokeStyle = '#1f7a9e'; ctx.lineWidth = 1; ctx.setLineDash([6, 4]); const best = {};
-    for (const hh of [1, 2]) if (Math.abs(hh - f.roof.knee) > 0.04) for (const q of roofFaces(g)) { const X = []; q.P.forEach((a, i) => { const b = q.P[(i + 1) % q.P.length], va = hpv(q.q, a) - hh, vb = hpv(q.q, b) - hh; if (va * vb < 0) X.push({ x: a.x + (b.x - a.x) * va / (va - vb), y: a.y + (b.y - a.y) * va / (va - vb) }); }); if (X.length < 2) continue; const [a, b] = X.map(p => w2s(g.G(p))); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); const L = dist(a, b), k = hh + ':' + q.i + ':' + q.n; if (L > 90 && (!best[k] || L > best[k].L)) best[k] = { a, b, L, hh }; }
+    for (const hh of [1, 2]) if (Math.abs(hh - f.roof.knee) > 0.04) for (const q of roofFaces(g)) { const X = []; q.P.forEach((a, i) => { const b = q.P[(i + 1) % q.P.length], va = hpv(q.q, a) - hh, vb = hpv(q.q, b) - hh; if (va * vb < 0) X.push({ x: a.x + (b.x - a.x) * va / (va - vb), y: a.y + (b.y - a.y) * va / (va - vb) }); }); if (X.length < 2) continue; const [a, b] = X.map(p => w2s(g.G(p))); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); const L = dist(a, b), k = hh + ':' + q.i + ':' + q.n; if (L > 90 && !q.d && (!best[k] || L > best[k].L)) best[k] = { a, b, L, hh }; }
     ctx.setLineDash([]); for (const { a, b, hh } of Object.values(best)) canvasLabel(a.x + (b.x - a.x) * 0.14, a.y + (b.y - a.y) * 0.14, `${hh} m`, { angle: Math.atan2(b.y - a.y, b.x - a.x), font: '600 10px Inter, system-ui', h: 14, bg: 'rgba(255,255,255,.9)', color: '#1f7a9e' });
   }
   ctx.restore();
@@ -5431,8 +5497,8 @@ function livingArea(f, r) {
 }
 
 /* ---------- Schnittzeichnung in der Leiste ---------- */
-function roofSvg(f) {
-  const g = roofGeo(f); if (!g) return ''; const o = g.o, r = g.parts[0], T = roofTimber(f), fl = o.type === 'flach', ax = r.shared ? (fl ? r.pl[0].side[0] : r.pl[0].side[0]) : perp[r.dir], K = ax === 'x' ? 'a' : 'b', pl = r.pl.filter(q => fl || Math.abs(q[K]) > 1e-9), s = r.shared ? { ...g.all, e0: r.ext[ax + '0'], e1: r.ext[ax + '1'] } : { ...r, e0: r.ext[ax + '0'], e1: r.ext[ax + '1'] };
+function roofSvg(f, A) {   // A = Dachfenster oder Gaube: Schnitt genau dort
+  const g = roofGeo(f); if (!g) return ''; const o = g.o, r = A ? A.r : g.parts[0], T = roofTimber(f), fl = o.type === 'flach', ax = A ? A.ax : r.shared ? r.pl[0].side[0] : perp[r.dir], K = ax === 'x' ? 'a' : 'b', pl = r.pl.filter(q => fl || A || Math.abs(q[K]) > 1e-9).map(q => A ? { ...q, c: q.c + q[ax === 'x' ? 'b' : 'a'] * A.c } : q), mine = q => A ? (r.shared || q.i === A.i || q.name === 'Firstpfette') && q.a < A.c && q.b > A.c : r.shared || q.i === 0, s = r.shared ? { ...g.all, e0: r.ext[ax + '0'], e1: r.ext[ax + '1'] } : { ...r, e0: r.ext[ax + '0'], e1: r.ext[ax + '1'] };
   if (r.shared) { s.e0 = Math.min(...g.parts.map(p => p.ext[ax + '0'])); s.e1 = Math.max(...g.parts.map(p => p.ext[ax + '1'])); }
   const y0 = s[ax + '0'], y1 = s[ax + '1'], prof = off => { const Q = pl.map(q => upBy(q, off)), z = v => Math.min(...Q.map(q => q[K] * v + q.c)), V = [s.e0, s.e1]; for (let i = 0; i < Q.length; i++) for (let j = i + 1; j < Q.length; j++) { const d = Q[i][K] - Q[j][K]; if (Math.abs(d) > 1e-9) { const v = (Q[j].c - Q[i].c) / d; if (v > s.e0 && v < s.e1) V.push(v); } } return [...new Set(V.map(v => Math.round(v * 1e4) / 1e4))].sort((a, b) => a - b).map(v => [v, z(v)]); };
   const U = prof(0), O = prof(g.sh), top = Math.max(...O.map(p => p[1])), zU = v => Math.min(...pl.map(q => q[K] * v + q.c)), W = 320, pad = 30, k = Math.min((W - 2 * pad) / (s.e1 - s.e0), 150 / (top + 0.5)), lowest = Math.min(-f.slab, U[0][1], U[U.length - 1][1]), hgt = (top - lowest) * k + 46, X = v => +(pad + (W - 2 * pad - (s.e1 - s.e0) * k) / 2 + (v - s.e0) * k).toFixed(1), Y = z => +(26 + (top - z) * k).toFixed(1), path = (L, c) => L.map((p, i) => (i ? 'L' : 'M') + X(p[0]) + ' ' + Y(p[1])).join('') + (c ? 'Z' : '');
@@ -5440,17 +5506,337 @@ function roofSvg(f) {
   rc(y0, 0, y1, -f.slab, 'class="sl"'); const J = joistTimber(f); if (J) { const [w, hh] = wood(f.joist.sz), z = -f.slab + 0.015; if (J.ax === ax) rc(y0 + 0.12, Math.min(z + hh, -0.025), y1 - 0.12, z, 'class="wd"'); else for (const c of spread(y0 + 0.12, y1 - 0.12, w, f.joist.e)) rc(c - w / 2, Math.min(z + hh, -0.025), c + w / 2, z, 'class="wd"'); }
   for (const [a, b] of [[y0, y0 + g.t], [y1 - g.t, y1]]) out.push(`<path class="wa" d="${path([[a, -f.slab], [a, Math.max(-f.slab, zU(a))], [b, Math.max(-f.slab, zU(b))], [b, -f.slab]], true)}"/>`);
   const at = zU((y0 + y1) / 2), h2 = z => { const L = []; for (let i = 1; i < U.length; i++) { const [p, q] = [U[i - 1], U[i]]; if ((p[1] - z) * (q[1] - z) < 0) L.push(p[0] + (q[0] - p[0]) * (z - p[1]) / (q[1] - p[1])); } return L.length === 2 ? L : null; };
-  if (!fl) { const L = h2(2); if (L && L[1] - L[0] > 0.3) { out.push(`<path class="h2" d="${path([[L[0], 2], [L[1], 2]])}"/>`); tx((X(L[0]) + X(L[1])) / 2, Y(2) - 4, `${fmt(L[1] - L[0])} m breit über 2 m`, 'class="t2"'); } }
+  if (!fl && !A) { const L = h2(2); if (L && L[1] - L[0] > 0.3) { out.push(`<path class="h2" d="${path([[L[0], 2], [L[1], 2]])}"/>`); tx((X(L[0]) + X(L[1])) / 2, Y(2) - 4, `${fmt(L[1] - L[0])} m breit über 2 m`, 'class="t2"'); } }
   const px = X((y0 + y1) / 2) + (o.type === 'pult' ? 0 : 22), py = z => Y(z); if (at > 1.8) out.push(`<g class="man"><circle cx="${px}" cy="${py(1.64)}" r="${(0.11 * k).toFixed(1)}"/><path d="M${px} ${py(1.5)}V${py(0.85)}M${px} ${py(0.85)}L${px - 0.16 * k} ${py(0)}M${px} ${py(0.85)}L${px + 0.16 * k} ${py(0)}M${px - 0.28 * k} ${py(0.95)}L${px} ${py(1.42)}L${px + 0.28 * k} ${py(0.95)}"/></g>`);
   out.push(`<path class="wd" d="${path([...U, ...[...O].reverse()], true)}"/><path class="cv" d="${path(prof(g.sh + COVER_T * 0.6))}"/>`);
-  for (const q of T.purl) if ((r.shared || q.i === 0) && q.ax === perp[ax] && q.c > s.e0 && q.c < s.e1) rc(q.c - q.w / 2, q.hi, q.c + q.w / 2, q.lo, 'class="wd dk"');
-  if (T.posts.length) for (const c of new Set(T.purl.filter(q => (r.shared || q.i === 0) && q.ax === perp[ax] && (q.name !== 'Firstpfette' || T.purl.every(w => w.name === 'Firstpfette'))).map(q => q.c + '|' + q.lo))) { const [v, lo] = c.split('|').map(Number); out.push(`<path class="st" d="${path([[v, lo], [v, 0]])}"/>`); }
+  for (const q of T.purl) if (mine(q) && q.ax === perp[ax] && q.c > s.e0 && q.c < s.e1) rc(q.c - q.w / 2, q.hi, q.c + q.w / 2, q.lo, 'class="wd dk"');
+  if (T.posts.length) for (const c of new Set(T.purl.filter(q => mine(q) && q.ax === perp[ax] && (q.name !== 'Firstpfette' || T.purl.every(w => w.name === 'Firstpfette'))).map(q => q.c + '|' + q.lo))) { const [v, lo] = c.split('|').map(Number); out.push(`<path class="st" d="${path([[v, lo], [v, 0]])}"/>`); }
   const kh = !r.shared && o.cons !== 'sparren' ? wood(o.cons === 'pfette' ? o.zg || '5/18' : o.kb)[1] : 0; if (!r.shared) { const L = h2(f.height); if (L) { if (kh && at > f.height + 0.3) rc(L[0], f.height + kh, L[1], f.height, 'class="wd"'); if (o.flat) out.push(`<path class="ce" d="${path([[L[0], f.height], [L[1], f.height]])}"/>`); } }
-  const im = o.type === 'pult' ? y1 - g.t : (y0 + y1) / 2, zi = zU(im); if (!fl) { const p = U.reduce((a, b) => b[1] > a[1] ? b : a); tx(X(r.shared ? im : p[0]), Y(top) - 8, `${o.type === 'pult' ? 'hohe Seite' : 'First'} ${fmt(o.type === 'pult' ? Math.max(zU(y0 + g.t), zU(y1 - g.t)) : zi)} m`, `class="tb"${o.type === 'pult' ? ' style="text-anchor:middle"' : ''}`); }
-  const lowL = zU(y0 + g.t) <= zU(y1 - g.t) + 1e-6, kx = lowL ? y0 + g.t : y1 - g.t, kz = zU(kx); if (!fl && kz > 0.15) { const x = X(kx) + (lowL ? 6 : -6); out.push(`<path class="di" d="M${x} ${Y(0)}V${Y(kz)}M${x - 3} ${Y(0)}h6M${x - 3} ${Y(kz)}h6"/>`); tx(x + (lowL ? 5 : -5), Y(Math.min(kz / 2, 0.75)) + 4, fmt(kz), `style="text-anchor:${lowL ? 'start' : 'end'}"`); }
+  const im = o.type === 'pult' ? y1 - g.t : (y0 + y1) / 2, zi = A ? Math.max(...U.map(p => p[1])) : zU(im); if (!fl) { const p = U.reduce((a, b) => b[1] > a[1] ? b : a); tx(X(r.shared ? im : p[0]), Y(top) - 8, `${o.type === 'pult' ? 'hohe Seite' : A && zi < r.ridge - 0.02 ? 'höchste Stelle' : 'First'} ${fmt(o.type === 'pult' ? Math.max(zU(y0 + g.t), zU(y1 - g.t)) : zi)} m`, `class="tb"${o.type === 'pult' ? ' style="text-anchor:middle"' : ''}`); }
+  const lowL = A && !r.shared ? A.sg < 0 : zU(y0 + g.t) <= zU(y1 - g.t) + 1e-6, kx = lowL ? y0 + g.t : y1 - g.t, kz = zU(kx); if (!fl && kz > 0.15 && !(A && r.shared)) { const x = X(kx) + (lowL ? 6 : -6); out.push(`<path class="di" d="M${x} ${Y(0)}V${Y(kz)}M${x - 3} ${Y(0)}h6M${x - 3} ${Y(kz)}h6"/>`); tx(x + (lowL ? 5 : -5), Y(Math.min(kz / 2, 0.75)) + 4, fmt(kz), `style="text-anchor:${lowL ? 'start' : 'end'}"`); }
   if (fl) tx(X((y0 + y1) / 2), Y(f.height / 2), `Raumhöhe ${fmt(f.height)} m`, 'class="tb"'); else { const e = lowL ? U[0] : U[U.length - 1]; tx(X(e[0]) + (lowL ? 2 : -2), Y(e[1] + (o.type === 'mansard' ? 1.6 : 1.15)) - 6, `${fmt(o.pitch, o.pitch % 1 ? 1 : 0)}°`, `style="text-anchor:${lowL ? 'end' : 'start'}" class="tb"`); }
+  if (A && A.foot) svgAdd(f, g, A, out, path, tx, X, Y);
   tx(X((y0 + y1) / 2), Y(-f.slab) + 14, `${fmt(y1 - y0)} m`);
   const el = h('div', { class: 'rsec' }); el.innerHTML = `<svg viewBox="0 0 ${W} ${hgt.toFixed(0)}" role="img" aria-label="Schnitt durch das Dach">${out.join('')}</svg>`; return el;
+}
+
+/* ---------- Dachfenster und Gauben ----------
+   f.roof.add = [ { id, t: 'win', w, h (Länge in der Schräge), u (Unterkante innen über Boden), x, y = Mitte },
+                  { id, t: 'gaube', form, w (außen), d (Front ab Außenkante Außenwand, 0 = bündig), he (Höhe innen vorn), p (Neigung °),
+                    ww, wh, ws (Fenster vorn: Breite, Höhe, Brüstung), clad, cutE (Traufe davor unterbrochen), x, y = Mitte der Front } ]
+   Beide: name, notes, fx { k: 'l' | 'r', v } = fester Abstand zur Giebelwand, fu = Höhe bzw. Front fest. x, y in Welt-Koordinaten.
+   Eine Gaube ist ein eigenes kleines Dach aus Ebenen wie das Hauptdach; wo sie höher liegt, ersetzt sie die Dachfläche. Deshalb stimmen
+   Kehlen, Kopfhöhe, Wohnfläche, Wandansicht und Holzliste ohne Sonderfälle. Im Dachraster einer Fläche gilt: c = Lage entlang der Traufe,
+   v = Abstand von der Außenkante der Außenwand nach innen. Steht die Front bündig auf der Außenwand, wächst diese Wand bis unter das
+   Gaubendach, ihr Fenster ist dann eine normale Öffnung (o.dorm = Gaube, o.dc = Abstand zur Gaubenmitte). */
+const DORMS = { schlepp: 'Schleppgaube', sattel: 'Satteldachgaube', walm: 'Walmgaube', flach: 'Flachdachgaube', spitz: 'Spitzgaube' };
+const DORM_NEW = [...Object.entries(DORMS), ['zwerch', 'Zwerchhaus']];
+const CLADS = { putz: ['Putz', '#ebe5d9'], holz: ['Holz', '#a5764a'], blech: ['Blech', '#8d959c'], schiefer: ['Schiefer', '#4b5058'] };
+const DF_SIZES = ['55/78', '55/98', '66/98', '66/118', '78/98', '78/118', '78/140', '94/118', '94/140', '114/118', '114/140', '134/98', '134/140'];
+const DT = { c: 0.14, f: 0.16, sh: 0.14, sw: 0.08, of: 0.25, os: 0.15 };   // Wange, Front, Sparren, Überstand vorn und seitlich
+const r4 = v => Math.round(v * 1e4) / 1e4;   // Lage feiner als 1 mm, sonst wird aus 3,05 m Abstand 3,051
+let dormSel = { t: 'win', size: '78/118', form: 'schlepp' };
+const roofAdds = f => (f && f.roof && f.roof.add) || [];
+const offD = (g, off) => off > 0.05 ? off - g.sh + DT.sh : off;
+const inRc = (r, l, e = 1e-6) => l.x > r.x0 - e && l.x < r.x1 + e && l.y > r.y0 - e && l.y < r.y1 + e;
+const addOf = (f, id) => { const g = roofGeo(f); return (g && g.adds.find(A => A.D.id === id)) || null; };
+const dormName = D => D.name || (D.t === 'win' ? 'Dachfenster' : D.cutE && D.form === 'sattel' ? 'Zwerchhaus' : DORMS[D.form] || 'Gaube');
+const dormSize = D => D.t === 'win' ? `${cm1(D.w).replace(' cm', '')} × ${cm1(D.h)}` : `${fmt(D.w)} m breit`;
+function faceAt(g, l) {   // Dachfläche an der Stelle l (ohne Gauben)
+  let best = null; g.parts.forEach((r, i) => {
+    if (!inRc(r.ext, l)) return; let n = 0, z = Infinity; r.pl.forEach((q, k) => { const v = hpv(q, l); if (v < z - 1e-9) { z = v; n = k; } }); if (!best || z > best.z + 1e-9) best = { i, n, r, q: r.pl[n], z };
+  }); return best;
+}
+function addFrame(g, F) {
+  const { r, q } = F, ax = q.side[0], al = perp[ax], sg = q.side[1] === '0' ? 1 : -1, s = r.span, b = s[q.side], co = v => b + sg * v, at = (c, v) => ({ [ax]: co(v), [al]: c });
+  const inn = k => r.end[al + k] === 'inner', lo = inn('0') ? null : s[al + '0'] + g.t, hi = inn('1') ? null : s[al + '1'] - g.t;
+  return { ax, al, sg, co, at, lo, hi, V: l => sg * (l[ax] - b), zq: v => hpv(q, at(0, v)), zm: (c, v) => mainAt(g, at(c, v)) ?? -99,
+    rect: (c0, c1, v0, v1) => ({ [al + '0']: Math.min(c0, c1), [al + '1']: Math.max(c0, c1), [ax + '0']: Math.min(co(v0), co(v1)), [ax + '1']: Math.max(co(v0), co(v1)) }) };
+}
+const dormSide = (g, X) => { const a = g.G(X.at(0, 0)), b = g.G(X.at(0, 1)); return Math.round(Math.atan2(a.y - b.y, a.x - b.x) * 180 / Math.PI); };   // Himmelsrichtung, in die die Dachseite fällt
+const offSide = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180) > 50;
+function addGeo(g, D) {
+  const l = g.L(D), F = faceAt(g, l), lost = bad => { const a = rad(D.sd || 0), p = g.L({ x: 0, y: 0 }), n = g.L({ x: Math.cos(a), y: Math.sin(a) }), ax = Math.abs(n.x - p.x) > 0.7 ? 'x' : 'y', b = (D.t === 'win' ? D.h * 0.8 : 1.6) / 2, s = D.t === 'win' ? 0 : -b * Math.sign(n[ax] - p[ax]), al = perp[ax]; return { D, bad, lost: true, foot: { [al + '0']: l[al] - D.w / 2, [al + '1']: l[al] + D.w / 2, [ax + '0']: l[ax] + s - b, [ax + '1']: l[ax] + s + b } }; };
+  if (!F) return lost('Liegt nicht mehr auf dem Dach.');
+  const A = { D, ...F, ...addFrame(g, F) }, { q, at, zq, zm } = A, t = g.t, other = D.sd != null && offSide(D.sd, dormSide(g, A)); let c = l[A.al];
+  if (other && q.m > 0.02) return lost('Hier fällt das Dach jetzt zu einer anderen Seite ab.');   // Dachform oder Firstrichtung geändert: stehen lassen statt auf die andere Seite springen
+  if (D.fx && !other) { const R = D.fx.k === 'l' ? A.lo : A.hi; if (R != null) c = D.fx.k === 'l' ? R + D.fx.v + D.w / 2 : R - D.fx.v - D.w / 2; }
+  A.c = c; A.a0 = c - D.w / 2; A.a1 = c + D.w / 2; A.k = Math.hypot(1, q.m); A.flat = q.m < 0.02;
+  if (D.t === 'win') {
+    const n = D.h / A.k; A.v0 = A.flat ? A.V(l) - n / 2 : t + (D.u - zq(t)) / q.m; A.v1 = A.v0 + n; A.z0 = zq(A.v0); A.z1 = zq(A.v1); A.box = A.foot = A.rect(A.a0, A.a1, A.v0, A.v1);
+    const s = g.sh * q.m / A.k; A.band = [A.v0 - s - 0.03, A.v1 + 0.03]; return A;
+  }
+  const sp = D.form === 'spitz', one = D.form === 'schlepp' || D.form === 'flach', m = Math.tan(rad(clamp(D.form === 'flach' ? 2 : D.p, 1, 75))), tc = sp ? 0 : DT.c, v0 = A.v0 = Math.max(0, D.d); A.m = m; A.tc = tc; A.flush = v0 < 0.02 && !!houseRing(g.f); A.tf = A.flush ? g.t : DT.f;
+  if (A.flat) { A.bad = 'Auf einem Flachdach gibt es keine Gaube.'; A.box = A.foot = A.rect(A.a0, A.a1, v0, v0 + 1); A.v1 = A.vc = v0 + 1; return A; }
+  let vr = v0, z = zm(c, v0); A.zf = z; for (let v = v0 + 0.02; v < 40; v += 0.02) { const y = zm(c, v); if (y < z + 1e-6) break; z = y; vr = v; } A.vr = vr; A.zr = z;   // bis zum First
+  const vi = v0 + A.tf, he = sp ? A.zf : D.he, kx = A.ax === 'x' ? 'a' : 'b', kl = A.ax === 'x' ? 'b' : 'a', sl = { [kx]: A.sg * m, [kl]: 0, c: he - m * vi - A.sg * m * A.co(0) }, si = (e, s) => ({ [kx]: 0, [kl]: s * m, c: he - s * m * e });
+  A.pl = one ? [sl] : [si(A.a0 + tc, 1), si(A.a1 - tc, -1), ...(D.form === 'walm' ? [sl] : [])];
+  A.he = he; A.top = one ? he + m * (vr - vi) : he + m * (D.w / 2 - tc); A.zi = zm(c, vi); A.zo = A.zf + (g.sh + COVER_T) * A.k; A.heMin = A.flush ? A.zi + 0.4 : A.zo + 0.2;   // zo = Oberkante Eindeckung vor der Front
+  A.heMax = A.zr - 0.05 - (A.top - he);
+  A.box = A.rect(A.a0, A.a1, v0, vr); A.ext = A.rect(A.a0 - DT.os, A.a1 + DT.os, v0 - DT.of, vr);
+  const P = dormFaces(g, A, 0).flatMap(w => w.P), far = L => L.length ? Math.max(...L.map(p => A.V(p))) : v0; A.v1 = far(P); A.vc = sp ? v0 : far(P.filter(p => Math.abs(p[A.al] - A.a0) < 0.002)); A.foot = A.rect(A.a0, A.a1, v0, Math.max(A.v1, v0 + 0.05)); A.band = [v0, A.vc];
+  if (!sp && he < A.heMin - 0.002) A.bad = `Die Front ist zu niedrig, hier sind mindestens ${fmt(Math.ceil(A.heMin * 100 - 0.01) / 100)} m nötig.`;
+  else if (A.top > A.zr - 0.045) A.bad = sp ? 'Die Gaube ragt über den First. Schmaler oder flacher geht.' : A.heMax < A.heMin ? 'Hier reicht die Dachhöhe für diese Gaube nicht.' : `Die Gaube ragt über den First, vorn gehen höchstens ${fmt(Math.floor(A.heMax * 100 + 0.01) / 100)} m.`;
+  if (!A.flush && D.ww > 0.2) { const w = Math.min(D.ww, D.w - 2 * tc - 0.1), lim = Math.min(...[-1, 1].map(k => Math.min(...A.pl.map(p => hpv(p, at(c + k * w / 2, v0)))))) - 0.08, s = Math.max(D.ws, A.zo + 0.05), h2 = Math.min(s + D.wh, lim) - s; if (w > 0.2 && h2 > 0.15) A.win = { w, s, h: h2 }; }
+  return A;
+}
+function addCheck(g, A) {   // passt das Teil an diese Stelle?
+  if (A.bad || !A.foot) return; const win = A.D.t === 'win', e = win && !A.flat ? 0.04 : -0.005, same = (c, v) => { const F = faceAt(g, A.at(c, v)); return F && F.q.side === A.q.side && (A.r.shared || F.i === A.i) && (!win || F.n === A.n); };
+  if (win && (A.v0 < g.t + 0.01)) { A.bad = A.flat ? 'Zu nah am Rand.' : `Zu tief: Die Unterkante muss über dem Kniestock liegen (${fmt(A.zq(g.t))} m).`; return; }
+  if ((A.lo != null && A.a0 < A.lo - 0.002) || (A.hi != null && A.a1 > A.hi + 0.002)) { A.bad = 'Ragt über die Außenwand hinaus.'; return; }
+  const C4 = win ? [[A.a0 - e, A.v0 - e], [A.a1 + e, A.v0 - e], [A.a0 - e, A.v1 + e], [A.a1 + e, A.v1 + e]] : [[A.a0 - e, A.v0 - e], [A.a1 + e, A.v0 - e], [A.a0 - e, A.vc + e], [A.a1 + e, A.vc + e], [A.c, A.v1 + e]];
+  if (C4.some(([c, v]) => !same(c, v))) { A.bad = 'Passt hier nicht ganz auf die Dachfläche.'; return; }
+  const P = rcPoly(A.foot), hits = H => polyOk(hpAll(P, H)); if (g.holes.some(hits)) { A.bad = 'Hier geht der Schornstein durch.'; return; }
+}
+function addNear(A, all) {   // nicht ineinander; was ohnehin nicht passt, steht niemandem im Weg
+  if (A.bad || !A.foot) return; const P = rcPoly(A.foot), o = all.find(B => B.D.id !== A.D.id && B.foot && (!B.bad || B.near) && polyOk(hpAll(P, polyHP(rcPoly(B.foot), 0.05)))); if (o) { A.bad = `Zu nah an „${dormName(o.D)}“.`; A.near = true; }
+}
+function dormFaces(g, A, off, over) {   // Dachflächen einer Gaube; over = nur der Überstand
+  const key = (over ? 'o' : 'd') + off; if (A[key]) return A[key]; const Q = A.pl.map(q => upBy(q, offD(g, off))), out = [];
+  Q.forEach((q, n) => {
+    let P = rcPoly(over ? A.ext : A.box); Q.forEach((s, k) => { if (k !== n) P = hpClip(P, { a: s.a - q.a, b: s.b - q.b, c: s.c - q.c + (k < n ? -1e-7 : 1e-7) }); }); if (!polyOk(P)) return;
+    let L = over ? hpCut(P, rcHP(A.box)) : [P]; for (const s of g.parts) { const H = [...rcHP(s.ext), ...s.pl.map(w0 => { const w = upBy(w0, off); return { a: w.a - q.a, b: w.b - q.b, c: w.c - q.c + 1e-6 }; })]; L = L.flatMap(p => hpCut(p, H)); }
+    for (const p of L) if (Math.abs(polyArea(p)) > 1e-3) out.push({ P: p, q, i: -1, n, d: A, H: polyHP(p) });
+  });
+  return A[key] = out;
+}
+function dormCut(g, L, off) {   // Hauptdach dort wegnehmen, wo eine Gaube höher liegt
+  for (const A of g.adds) if (A.on && A.pl) {
+    const Q = A.pl.map(q => upBy(q, offD(g, off))), front = A.D.cutE && A.v0 < 0.02 ? rcHP(A.rect(A.a0, A.a1, -(g.o.over + 0.02), 0)) : null;
+    L = L.flatMap(w => { let P = hpCut(w.P, [...rcHP(A.box), ...Q.map(q => ({ a: q.a - w.q.a, b: q.b - w.q.b, c: q.c - w.q.c - 1e-6 }))]); if (front) P = P.flatMap(p => hpCut(p, front)); return P.length === 1 && P[0] === w.P ? [w] : P.filter(p => Math.abs(polyArea(p)) > 1e-3).map(p => ({ ...w, P: p, H: polyHP(p) })); });
+  }
+  return L;
+}
+const addOn = (g, A, w) => A.r.shared ? w.i >= 0 : w.i === A.i && g.parts[w.i].pl[w.n].side === A.q.side;   // liegt A auf dieser Dachfläche?
+function winCut(g, L, off) { for (const A of g.adds) if (A.on && A.D.t === 'win') { const s = off * A.q.m / A.k, H = rcHP(A.rect(A.a0, A.a1, A.v0 - s, A.v1 - s)); L = L.flatMap(w => addOn(g, A, w) ? hpCut(w.P, H).map(P => ({ ...w, P })) : [w]); } return L; }
+function dormTune(g, D) {   // Vorgaben an die Dachfläche anpassen, damit die Gaube unter den First passt
+  const F = faceAt(g, g.L(D)); if (!F || D.t === 'win') return; const deg = Math.atan(F.q.m) * 180 / Math.PI; if (D.form === 'schlepp') D.p = clamp(Math.min(D.p, Math.round(deg) - 12), 3, 60);
+  const A = addGeo(g, D); if (A.heMax != null && D.form !== 'spitz') D.he = r3(clamp(A.flush ? D.he : Math.max(D.he, Math.round((A.zo + 0.95) * 20) / 20), Math.ceil(A.heMin * 100) / 100, Math.max(Math.ceil(A.heMin * 100) / 100, Math.floor(A.heMax * 100) / 100)));
+}
+function newDorm(s = dormSel) {
+  if (s.t === 'win') { const [w, hh] = wood(s.size); return { id: uid(), t: 'win', w, h: hh, u: 0.9, name: '', notes: '' }; }
+  const z = s.form === 'zwerch', form = z ? 'sattel' : s.form, w = z ? 3 : 2.4;
+  return { id: uid(), t: 'gaube', form, w, d: 0, he: z ? 2.3 : 2.2, p: form === 'schlepp' ? 15 : form === 'spitz' ? 50 : 40, ww: form === 'spitz' ? 0.6 : z ? 1.6 : 1.4, wh: form === 'spitz' ? 0.6 : 1.2, ws: 0.9, clad: form === 'spitz' || z ? 'putz' : 'blech', ...(z ? { cutE: true } : {}), name: '', notes: '' };
+}
+function dormPlace(f, D, p, fresh) {   // an die Stelle p (Welt) setzen: Fenstermitte bzw. Mitte der Gaubenfront
+  const g = roofGeo(f), F0 = g && faceAt(g, g.L(p)); if (!F0) return false; const X = addFrame(g, F0), q = F0.q, l = g.L(p), v = X.V(l), t = g.t, tol = 9 / view.s; let c = l[X.al];
+  const fx = D.fx && (D.fx.k === 'l' ? X.lo : X.hi); if (fx != null && D.fx) c = D.fx.k === 'l' ? fx + D.fx.v + D.w / 2 : fx - D.fx.v - D.w / 2;
+  else {
+    const mids = [X.lo != null && X.hi != null ? (X.lo + X.hi) / 2 : null, ...g.adds.filter(A => A.box && A.D.id !== D.id && A.al === X.al).map(A => A.c)].filter(q => q != null), s = project.settings.snapObj !== false && mids.find(m => Math.abs(m - c) < tol);
+    if (s || s === 0) c = s; else if (X.lo != null) c = X.lo + gridRound(c - D.w / 2 - X.lo) + D.w / 2; else if (X.hi != null) c = X.hi - gridRound(X.hi - c - D.w / 2) - D.w / 2;
+    if (X.lo != null) c = Math.max(c, X.lo + D.w / 2); if (X.hi != null) c = Math.min(c, X.hi - D.w / 2);
+  }
+  let at; if (D.t === 'win') {
+    const n = D.h / Math.hypot(1, q.m); if (q.m < 0.02) at = Math.max(t + 0.02, t + gridRound(v - n / 2 - t)) + n / 2; else { if (!D.fu) D.u = r3(Math.max(Math.ceil((X.zq(t) + 0.05) * 100) / 100, Math.round(X.zq(v - n / 2) * 20) / 20)); at = t + (D.u - X.zq(t)) / q.m + n / 2; }
+  } else { if (D.cutE && fresh) D.d = 0; else if (!D.fu) D.d = v < t * 0.8 ? 0 : r3(t + Math.max(0, gridRound(v - t))); at = D.d; }
+  const P = g.G(X.at(c, at)); D.x = r4(P.x); D.y = r4(P.y); if (q.m < 0.02) delete D.sd; else D.sd = dormSide(g, X); if (fresh) dormTune(g, D); return true;
+}
+function dormTry(f, D) { const g = roofGeo(f); if (!g) return null; const A = addGeo(g, D); addCheck(g, A); addNear(A, g.adds); return A; }   // prüfen, ohne es einzubauen
+function dormAdd(f, p) {
+  const D = newDorm(); if (!dormPlace(f, D, p, true)) { toast('Bitte auf die Dachfläche klicken.'); return; } const A = dormTry(f, D); if (A.bad) { toast(A.bad, 4000); return; }
+  delete flt.off.dorm; (f.roof.add = f.roof.add || []).push(D); selection = { kind: 'dorm', id: D.id }; setTool('select'); changed(); openSheet();
+  toast(`${dormName(D)} ${D.t === 'win' ? 'sitzt' : 'steht'}. Blaue Maße antippen und eingeben, dann ist die Lage fest.`, 4500);
+}
+function dormSet(f, D, fn) {   // ändern; passt es nicht, bleibt alles wie vorher
+  const old = clone(D), was = addOf(f, D.id), ok0 = was && !was.bad; fn(D); const A = addOf(f, D.id); if (!ok0 || (A && !A.bad)) return true;
+  for (const k of Object.keys(D)) delete D[k]; Object.assign(D, old); toast(((A && A.bad) || 'Das passt hier nicht.') + ' Es bleibt wie vorher.', 4500); return false;
+}
+// Lage nachführen: gespeicherte Stelle, und bei bündiger Front das Fenster in der Außenwand
+const dormLost = new Map();   // Stockwerk → Zahl der Elemente, die nicht passen
+function syncDorms() {
+  for (const f of project.floors) {
+    const L = roofAdds(f), left = f.openings.filter(o => o.dorm && !L.some(D => D.id === o.dorm)); if (left.length) { f.openings = f.openings.filter(o => !left.includes(o)); for (const o of left) removeLinksTo('opening', o.id); }   // Fenster ohne Gaube, z. B. in der Kopie ohne Dach
+    const g = L.length ? roofGeo(f) : null; if (!g) { dormLost.delete(f.id); continue; }
+    const n = g.adds.filter(A => A.bad).length, n0 = dormLost.get(f.id); if (!(ptr.down && ptr.mode === 'drag')) dormLost.set(f.id, n); if (n > (n0 ?? n) && !(ptr.down && ptr.mode === 'drag')) setTimeout(() => toast(`${n === 1 ? 'Ein Dachfenster oder eine Gaube passt' : n + ' Dachfenster oder Gauben passen'} nicht mehr aufs Dach und ${n === 1 ? 'ist' : 'sind'} im Plan rot. Verschieben, löschen oder ↶.`, 6000), 80);
+    for (const D of L) {
+      const A = g.adds.find(q => q.D.id === D.id); if (!A || !A.on) continue; if (!A.flat) D.sd = dormSide(g, A); const win = D.t === 'win', P = g.G(A.at(A.c, win ? (A.v0 + A.v1) / 2 : A.v0)); if (dist(P, D) > 2e-4) { D.x = r4(P.x); D.y = r4(P.y); }
+      if (win) continue; const wp = g.G(A.at(A.c, g.t / 2)), w = A.flush && wallUnder2(f, wp), mine = f.openings.filter(o => o.dorm === D.id), pos = o => { const q = openingFrame(f, o); return q ? g.L(q.c)[A.al] - A.c : 0; };
+      if (w && !D.fl) {
+        D.fl = 1; D.sc = r4(A.c); if (D.ww > 0.2 && !mine.length) { const o = addOpening(f, w, wp, 'window'); o.width = Math.min(D.ww, D.w - 2 * A.tc - 0.1); o.sill = D.ws; o.height = r3(Math.max(0.3, Math.min(D.wh, A.he - 0.1 - D.ws))); o.dorm = D.id; o.dc = 0; clampOpenings(f); }
+      } else if (!w && D.fl) { f.openings = f.openings.filter(o => o.dorm !== D.id); for (const o of mine) removeLinksTo('opening', o.id); delete D.fl; delete D.sc; }
+      else if (w) {
+        const moved = Math.abs(A.c - D.sc) > 6e-4 || mine.some(o => { const q = openingFrame(f, o); return q && Math.abs(A.V(g.L(q.c)) - g.t / 2) > 0.3; }); D.sc = r4(A.c); for (const o of mine) { if (!moved) { const q = pos(o); if (Math.abs(q - (o.dc || 0)) > 0.0015) o.dc = r3(q); continue; } if (openFixed(o)) continue; const q = g.G(A.at(A.c + (o.dc || 0), g.t / 2)), ow = wallUnder2(f, q) || w, X = wallFrame(f, ow); o.wallId = ow.id; o.offset = r3((q.x - X.A.x) * X.u.x + (q.y - X.A.y) * X.u.y); }
+        if (moved) clampOpenings(f);
+      }
+    }
+  }
+}
+function dropDorm(f, id) { f.roof.add = roofAdds(f).filter(D => D.id !== id); if (!f.roof.add.length) delete f.roof.add; for (const o of f.openings.filter(o => o.dorm === id)) removeLinksTo('opening', o.id); f.openings = f.openings.filter(o => o.dorm !== id); }
+function dupDorm(f, D) {   // Kopie daneben, wo Platz ist
+  const A = addOf(f, D.id), g = roofGeo(f); if (!A || !A.at) return; const c = { ...clone(D), id: uid() }; for (const k of ['fx', 'fl', 'sc']) delete c[k];
+  for (const s of [1, -1, 2, -2, 3, -3]) { const P = g.G(A.at(A.c + s * (D.w + (D.t === 'win' ? 0.4 : 0.8)), D.t === 'win' ? (A.v0 + A.v1) / 2 : A.v0)), q = { ...c, x: r4(P.x), y: r4(P.y) }; if (!dormTry(f, q).bad) { f.roof.add.push(q); selection = { kind: 'dorm', id: q.id }; changed(); return; } }
+  toast('Daneben ist kein Platz für eine Kopie.', 3500);
+}
+function dragDorm(f, D, dx, dy) {
+  const g = roofGeo(f), O = ptr.orig, A0 = ptr.al || (ptr.al = (addOf(f, D.id) || {}).al || 'x'); if (!g) return; const m = g.L({ x: dx, y: dy }), mine = () => clone(f.openings.filter(o => o.dorm === D.id)), snap = () => ({ D: clone(D), ops: mine(), links: [...project.links] });
+  const set = S => { for (const k of Object.keys(D)) delete D[k]; Object.assign(D, clone(S.D)); const k = JSON.stringify(S.ops); if (k !== JSON.stringify(mine())) { f.openings = [...f.openings.filter(o => o.dorm !== D.id), ...JSON.parse(k)]; project.links = [...S.links]; } };   // Fenster in der Wand gehören mit dazu
+  if (!ptr.first) ptr.first = { ...snap(), D: clone(O) }; let why = ''; const tell = () => { ptr.why = why; };   // Grund erst beim Loslassen nennen
+  if ((D.fx && D.fu) && !ptr.told) { ptr.told = true; toast(`„${dormName(D)}“ ist fest bemaßt. Maß antippen zum Ändern oder Lösen.`, 4000); }
+  for (const k of [null, perp[A0], A0]) { const n = k ? { ...m, [k]: 0 } : m, q = g.G(n); set(ptr.first); if (dormPlace(f, D, { x: O.x + q.x, y: O.y + q.y }, ptr.bad0)) { const A = addOf(f, D.id); if (A && (!A.bad || ptr.bad0)) { syncDorms(); ptr.last = snap(); tell(); return; } if (!k) why = (A && A.bad) || ''; } }
+  set(ptr.last || ptr.first); tell();
+}
+
+function dormClad(g, A) {   // m² Verkleidung: Wangen und Front, ohne Fenster
+  let s = 0; const e = 0.02, zd = (c, v) => Math.min(...A.pl.map(q => hpv(q, A.at(c, v)))); if (A.tc) for (let v = A.flush ? g.t : A.v0; v < A.vc; v += e) s += 2 * e * Math.max(0, zd(A.a0, v) - A.zm(A.a0, v));
+  if (!A.flush) { for (let c = A.a0; c < A.a1; c += e) s += e * Math.max(0, zd(c, A.v0) - A.zm(c, A.v0)); if (A.win) s -= A.win.w * A.win.h; } return s;
+}
+
+/* Balken einer Gaube */
+function dormTimber(g, A, put, log) {
+  const { sw, sh } = DT, D = A.D, fs = [...dormFaces(g, A, g.sh), ...dormFaces(g, A, g.sh, true)], rc = (...a) => rcPoly(A.rect(...a)), one = A.pl.length === 1;
+  A.pl.forEach((q0, n) => {
+    const S = fs.filter(w => w.n === n); if (!S.length) return; const fall = Math.abs(q0.a) > Math.abs(q0.b) ? 'x' : 'y', al = perp[fall], vs = S.flatMap(w => w.P.map(p => p[al])), lo = Math.min(...vs), hi = Math.max(...vs); if (hi - lo < sw) return;
+    for (const c of spread(lo, hi, sw, g.o.re)) { const L = S.map(w => hpAll(w.P, strip(al, c, sw))).filter(polyOk); for (const P of L) put('gaube', P, q0, upBy(q0, sh)); for (const [a, b] of spans(L, fall)) log('Gaubensparren', '8/14', (b - a) * Math.hypot(1, q0.a, q0.b)); }
+  });
+  const v = A.v0 + 0.03, he = A.he; if (!A.flush && D.form !== 'spitz') {
+    for (const e of [A.a0 + 0.02, A.a1 - 0.12]) { put('gaube', rc(e, e + 0.1, v, v + 0.1), A.q, flatPl(he - 0.14)); log('Gaubenstiel', '10/10', he - 0.14 - A.zf); }
+    put('gaube', rc(A.a0 + 0.02, A.a1 - 0.02, v, v + 0.1), flatPl(he - 0.14), flatPl(he - 0.02)); log('Gaubenrähm', '10/12', D.w - 0.04);
+  }
+  if (!one && D.form !== 'spitz') for (const e of [A.a0 + 0.02, A.a1 - 0.12]) { const P = hpClip(rc(e, e + 0.1, A.v0 + 0.13, A.vc), { a: -A.q.a, b: -A.q.b, c: he - 0.14 - A.q.c }); put('gaube', P, flatPl(he - 0.14), flatPl(he - 0.02)); log('Gaubenrähm', '10/12', Math.max(0, A.vc - A.v0 - 0.13)); }
+  if (!one) { const a = D.form === 'walm' ? A.v0 + A.tf + D.w / 2 - A.tc : A.v0 - DT.of; if (A.v1 - a > 0.2) { put('gaube', rc(A.c - 0.05, A.c + 0.05, a, A.v1), flatPl(A.top - 0.2), flatPl(A.top - 0.04)); log('Gaubenfirst', '10/16', A.v1 - a); } }
+}
+
+/* 3D */
+function stand(g, A, P, y0 = -9, y1 = 99) {   // Wangen und Front: zwischen Hauptdach und Gaubendach, senkrecht auf y0 … y1 begrenzt
+  const out = [], neg = (q, z) => ({ a: -q.a, b: -q.b, c: z - q.c }), pos = (q, z) => ({ a: q.a, b: q.b, c: q.c - z });
+  for (const m of mainFaces(g)) for (const d of dormFaces(g, A, g.sh)) {
+    const Q = hpClip(hpAll(hpAll(P, m.H), d.H), pos(d.q, y0 + 1e-4)); if (!polyOk(Q)) continue;
+    for (const [R0, lo] of [[hpClip(Q, pos(m.q, y0)), m.q], [hpClip(Q, neg(m.q, y0)), flatPl(y0)]]) { const R = hpClip(R0, neg(lo, y1 - 1e-4)); if (!polyOk(R)) continue; const a = hpClip(R, neg(d.q, y1)), b = hpClip(R, pos(d.q, y1)); if (polyOk(a)) out.push({ P: a, lo, hi: d.q }); if (polyOk(b)) out.push({ P: b, lo, hi: flatPl(y1) }); }
+  }
+  return out;
+}
+function dorm3D(f, g, A, rg) {
+  if (!A.on) return; const D = A.D, gp = new THREE.Group(); gp.userData.ref = refOf('dorm', D.id, f.id); rg.add(gp); if (D.t === 'win') { roofWinMesh(g, A, gp); return; }
+  const cv = g.o.cover !== 'blech' && g.o.cover !== 'bitumen' && A.m < 0.2 ? 'blech' : g.o.cover, off = g.sh + COVER_T, inner = mat('#fbfaf7'), clad = mat((CLADS[D.clad] || CLADS.putz)[1], D.clad === 'blech' ? { roughness: 0.45, metalness: 0.35 } : {});
+  coverOn(gp, [...dormFaces(g, A, off), ...dormFaces(g, A, off, true)], cv); const add = (L, m) => { if (L.length) gp.add(prismMesh(L, m)); }, rc = (...a) => rcPoly(A.rect(...a)), v0 = A.v0, vs = A.flush ? g.t : v0, tc = A.tc, tf = DT.f, e = 0.015;
+  if (tc) for (const [a, k] of [[A.a0, 1], [A.a1, -1]]) { add(stand(g, A, rc(a, a + k * tc, vs, A.vr)), clad); add(stand(g, A, rc(a + k * tc, a + k * (tc + e), A.flush ? vs : v0 + tf, A.vr)), inner); }
+  if (!A.flush) {
+    const W = A.win, part = (p, q) => W ? [...stand(g, A, rc(A.a0 + (p ? tc : 0), A.c - W.w / 2, ...q)), ...stand(g, A, rc(A.c + W.w / 2, A.a1 - (p ? tc : 0), ...q)), ...stand(g, A, rc(A.c - W.w / 2, A.c + W.w / 2, ...q), -9, W.s), ...stand(g, A, rc(A.c - W.w / 2, A.c + W.w / 2, ...q), W.s + W.h)] : stand(g, A, rc(A.a0 + (p ? tc : 0), A.a1 - (p ? tc : 0), ...q));
+    add(part(0, [v0, v0 + tf]), clad); add(part(1, [v0 + tf, v0 + tf + e]), inner);
+    if (W) {
+      const wg = new THREE.Group(), l = A.at(A.c, v0 + tf / 2), fr = mat('#ffffff'); wg.position.set(l.x, W.s + W.h / 2, l.y); if (A.al === 'y') wg.rotation.y = Math.PI / 2; gp.add(wg); const bx = (w, hh, d, m, x, y, z = 0) => { const b = box(w, hh, d, m); b.position.set(x, y, z); wg.add(b); return b; };
+      bx(W.w - 0.04, W.h - 0.04, 0.02, mat('#9cc8ee', { transparent: true, opacity: 0.35, roughness: 0.05, metalness: 0.1 }), 0, 0).castShadow = false; for (const k of [-1, 1]) { bx(0.065, W.h, 0.07, fr, k * (W.w / 2 - 0.0325), 0); bx(W.w, 0.065, 0.07, fr, 0, k * (W.h / 2 - 0.0325)); } if (W.w > 1) bx(0.09, W.h, 0.07, fr, 0, 0); bx(W.w + 0.04, 0.03, tf + 0.06, fr, 0, -W.h / 2 - 0.012);
+    }
+  }
+  const under = (...q) => { const P = rc(...q), L = []; for (const m of mainFaces(g)) for (const w of dormFaces(g, A, 0)) { const Q = hpAll(hpAll(P, m.H), w.H); if (polyOk(Q)) L.push({ P: Q, hi: m.q, lo: { ...m.q, c: m.q.c - 0.02 } }); } add(L, inner); };   // Unterseite von Wangen und Front verkleiden
+  if (tc) for (const [a, b] of [[A.a0 - 0.002, A.a0 + tc + e], [A.a1 - tc - e, A.a1 + 0.002]]) under(a, b, vs, A.vr); if (!A.flush) under(A.a0 + tc, A.a1 - tc, v0 - 0.002, v0 + tf + e);
+  // Decke in der Gaube
+  const k = g.o.flat ? f.height : 99, H = rcHP(A.rect(A.a0 + tc, A.a1 - tc, A.flush ? 0.05 : v0 + tf, A.vr)), skin = []; for (const q of dormFaces(g, A, 0)) { const P = hpAll(q.P, H); if (!P.length) continue; const a = hpClip(P, { a: -q.q.a, b: -q.q.b, c: k - q.q.c }), b = hpClip(P, { a: q.q.a, b: q.q.b, c: q.q.c - k }); if (polyOk(a)) skin.push({ P: a, hi: q.q, lo: { ...q.q, c: q.q.c - 0.02 } }); if (polyOk(b)) skin.push({ P: b, hi: flatPl(k + 0.02), lo: flatPl(k) }); }
+  add(skin, inner);
+}
+function roofWinMesh(g, A, gp) {   // Dachfenster schräg in der Dachfläche; auf dem Flachdach als Lichtkuppel
+  const D = A.D, vm = (A.v0 + A.v1) / 2, l = A.at(A.c, vm), m = A.q.m, k = A.k, d = { x: A.ax === 'x' ? A.sg : 0, y: A.ax === 'y' ? A.sg : 0 }, S = g.sh + COVER_T, up = A.flat ? 0.18 : 0.03;
+  const e2 = new THREE.Vector3(d.x / k, m / k, d.y / k), e3 = new THREE.Vector3(-d.x * m / k, 1 / k, -d.y * m / k), e1 = new THREE.Vector3().crossVectors(e2, e3), wg = new THREE.Group(); wg.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(e1, e2, e3)); wg.position.set(l.x, A.zq(vm), l.y); gp.add(wg);
+  const bx = (w, hh, t, mt, x, y, z) => { const b = box(w, hh, t, mt); b.position.set(x, y, z); wg.add(b); return b; }, ring = (w, hh, b, z0, z1, mt) => { const z = (z0 + z1) / 2, t = z1 - z0; for (const s of [-1, 1]) { bx(b, hh + 2 * b, t, mt, s * (w + b) / 2, 0, z); bx(w, b, t, mt, 0, s * (hh + b) / 2, z); } };
+  const { w, h: H } = D, dark = mat('#3f444b', { roughness: 0.5, metalness: 0.3 }), white = mat('#fbfaf7'), fr = mat('#f4f2ec');
+  ring(w - 0.04, H - 0.04, 0.02, -0.025, S + up - 0.02, white); ring(w, H, 0.1, S - 0.03, S + 0.025, dark); ring(w - 0.14, H - 0.14, 0.07, S + up - 0.05, S + up, fr); ring(w - 0.06, H - 0.06, 0.045, S + up - 0.02, S + up + 0.022, dark);
+  if (A.flat) ring(w, H, 0.05, S, S + up, fr); const gl = bx(w - 0.12, H - 0.12, 0.02, mat('#9cc8ee', { transparent: true, opacity: 0.38, roughness: 0.05, metalness: 0.1 }), 0, 0, S + up - 0.005); gl.castShadow = false;
+  if (!A.flat) bx(Math.min(0.3, w * 0.4), 0.016, 0.03, mat('#c4cad0', { roughness: 0.25, metalness: 0.75 }), 0, H / 2 - 0.1, S + up - 0.07);
+}
+
+/* Plan */
+const dirWord = (g, al, s) => { const v = g.G({ x: 0, y: 0, [al]: s }); return Math.abs(v.x) > Math.abs(v.y) ? v.x > 0 ? 'rechts' : 'links' : v.y > 0 ? 'unten' : 'oben'; };
+function drawDormShape(g, A, look = {}) {
+  const D = A.D, pt = (c, v) => g.G(A.at(c, v)), R = (...a) => rcPoly(A.rect(...a)).map(g.G), bad = A.bad, line = (p, q) => { const a = w2s(p), b = w2s(q); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }, px = D.w * view.s; if (!A.foot) return; ctx.save();
+  if (!A.at) { pathPoly(rcPoly(A.foot).map(g.G)); ctx.fillStyle = 'rgba(225,45,57,.16)'; ctx.fill(); ctx.setLineDash([5, 4]); ctx.strokeStyle = look.col || DIM_COL.bad; ctx.lineWidth = 1.6; ctx.stroke(); }
+  else if (D.t === 'win') {
+    pathPoly(R(A.a0, A.a1, A.v0, A.v1)); ctx.fillStyle = bad ? 'rgba(225,45,57,.16)' : 'rgba(168,208,240,.55)'; ctx.fill(); ctx.strokeStyle = look.col || (bad ? DIM_COL.bad : '#2b6ea8'); ctx.lineWidth = 1.6; ctx.stroke();
+    const e = Math.min(0.06, D.w / 8); ctx.lineWidth = 0.8; ctx.beginPath(); line(pt(A.a0 + e, A.v0 + e), pt(A.a1 - e, A.v1 - e)); line(pt(A.a1 - e, A.v0 + e), pt(A.a0 + e, A.v1 - e)); ctx.stroke();
+    if (px > 46 && !look.mute) { const m = w2s(pt(A.c, (A.v0 + A.v1) / 2)); canvasLabel(m.x, m.y, dormSize(D).replace(/ cm$/, '').replace(/ /g, ''), { font: '600 9.5px Inter, system-ui', h: 13, bg: 'rgba(255,255,255,.92)', color: '#1f5d92' }); }
+  } else if (A.pl) {
+    const st = look.col || (bad ? DIM_COL.bad : C.wallEdge); pathPoly(R(A.a0 - (A.tc ? DT.os : 0), A.a1 + (A.tc ? DT.os : 0), A.v0 - DT.of, Math.max(A.vc, A.v0 + 0.05))); ctx.setLineDash([3, 4]); ctx.lineWidth = 0.9; ctx.strokeStyle = ROOF_COL.traufe; ctx.stroke(); ctx.setLineDash([]);
+    const W = [], vs = A.flush ? g.t : A.v0, tf = DT.f; if (A.tc) W.push(R(A.a0, A.a0 + A.tc, vs, A.vc), R(A.a1 - A.tc, A.a1, vs, A.vc)); if (!A.flush) { const w = A.win; if (w) W.push(R(A.a0, A.c - w.w / 2, A.v0, A.v0 + tf), R(A.c + w.w / 2, A.a1, A.v0, A.v0 + tf)); else W.push(R(A.a0, A.a1, A.v0, A.v0 + tf)); }
+    ctx.strokeStyle = st; ctx.lineWidth = 2.4; for (const P of W) { pathPoly(P); ctx.stroke(); } ctx.fillStyle = bad ? '#f8d9db' : C.wallFill; for (const P of W) { pathPoly(P); ctx.fill(); }
+    if (!A.flush && A.win) { const a = A.c - A.win.w / 2, b = A.c + A.win.w / 2; pathPoly(R(a, b, A.v0, A.v0 + tf)); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = st; ctx.lineWidth = 1; ctx.beginPath(); for (const v of [A.v0, A.v0 + tf / 2, A.v0 + tf]) line(pt(a, v), pt(b, v)); ctx.stroke(); }
+    if (px > 90 && !look.mute) { const m = w2s(pt(A.c, A.v0 + Math.min(0.75, (A.v1 - A.v0) * 0.55))); canvasLabel(m.x, m.y, dormName(D), { font: '600 10px Inter, system-ui', h: 15, bg: 'rgba(255,255,255,.88)', color: '#7a3a1c' }); }
+  }
+  ctx.restore();
+}
+function drawDorms(f) { if (!roofAdds(f).length || fltOff('dorm')) return; const g = roofGeo(f); if (g) for (const A of g.adds) if (A.foot) drawDormShape(g, A); }
+function dormHit(f, p) { if (!roofAdds(f).length || fltOff('dorm')) return null; const g = roofGeo(f), l = g && g.L(p), tol = 5 / view.s, A = g && [...g.adds].reverse().find(A => A.foot && inRc(A.foot, l, tol)); return A ? { kind: 'dorm', id: A.D.id } : null; }
+function drawDormSel(f, D, color) {   // Umriss und änderbare Maße
+  const g = roofGeo(f), A = addOf(f, D.id); if (!A || !A.foot) return; pathPoly(rcPoly(A.foot).map(g.G)); ctx.save(); ctx.strokeStyle = color; ctx.stroke(); ctx.restore(); if (!A.at || !selection || selection.id !== D.id) return;
+  const win = D.t === 'win', P = (c, v) => g.G(A.at(c, v)), dl = (a, b, want, px, txt, look, key) => { const u = { x: b.x - a.x, y: b.y - a.y }, s = -u.y * want.x + u.x * want.y > 0 ? 1 : -1; dimLine(a, b, s * px, txt, { force: true, ...dimLook(look), act: { type: 'dorm', id: D.id, key } }); }, dir = (c, v) => { const a = P(0, 0), b = P(c, v); return { x: b.x - a.x, y: b.y - a.y }; };
+  const v = win ? A.v1 : A.v0 + DT.f, w = dir(0, 1), st = k => D.fx ? D.fx.k === k ? 'fix' : 'dep' : 'free'; if (A.lo != null && A.a0 - A.lo > 0.005) dl(P(A.lo, v), P(A.a0, v), w, 16, fmt(A.a0 - A.lo), st('l'), 'l'); if (A.hi != null && A.hi - A.a1 > 0.005) dl(P(A.a1, v), P(A.hi, v), w, 16, fmt(A.hi - A.a1), st('r'), 'r'); dl(P(A.a0, v), P(A.a1, v), w, 16, fmt(D.w), 'wide', 'w');
+  if (win && !A.flat) {   // Unterkante: Höhe über Boden als Zahl an der unteren Fensterkante
+    const p = w2s(P(A.a0, A.v0)), q = w2s(P(A.a1, A.v0)), o = dir(0, -1), L = dist(p, q) || 1, l = dimLook(D.fu ? 'fix' : 'free'), t = `UK ${fmt(D.u)}`; let ang = Math.atan2(q.y - p.y, q.x - p.x); if (ang > Math.PI / 2 + 1e-3 || ang < -Math.PI / 2 - 1e-3) ang += Math.PI; const cx = (p.x + q.x) / 2 + o.x * 11, cy = (p.y + q.y) / 2 + o.y * 11;
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang); ctx.font = l.font || '500 11.5px Inter, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const tw = ctx.measureText(t).width; ctx.fillStyle = 'rgba(251,251,248,.88)'; ctx.fillRect(-tw / 2 - 2, -7, tw + 4, 14); ctx.fillStyle = ctx.strokeStyle = l.color; ctx.fillText(t, 0, 0);
+    if (!viewOnly()) { ctx.globalAlpha = 0.45; ctx.lineWidth = 1; ctx.setLineDash([2, 2]); ctx.beginPath(); ctx.moveTo(-tw / 2, 6); ctx.lineTo(tw / 2, 6); ctx.stroke(); dimHits.push({ cx, cy, ang, w: tw + 4, h: 13, act: { type: 'dorm', id: D.id, key: 'u' } }); } ctx.restore();
+  } else if (!win && A.v0 > 0.02) dl(P(A.a0, 0), P(A.a0, A.v0), dir(-1, 0), 14, fmt(A.v0), D.fu ? 'fix' : 'free', 'd');
+}
+function previewDorm(f) {   // Vorschau beim Setzen; gibt den Text neben dem Zeiger zurück
+  if (!f.roof) return ''; const D = newDorm(); D.id = 'neu'; if (!dormPlace(f, D, mouseW, true)) return isTouch() ? '' : 'Auf die Dachfläche klicken'; const g = roofGeo(f), A = dormTry(f, D); if (isTouch()) return ''; drawDormShape(g, A, { col: A.bad ? DIM_COL.bad : C.sel, mute: true }); if (A.bad) return A.bad;
+  const P = (c, v) => g.G(A.at(c, v)), v = A.v0 + (D.t === 'win' ? 0 : DT.f); if (A.lo != null) dimLine(P(A.lo, v), P(A.a0, v), 0, fmt(A.a0 - A.lo), { color: C.sel, ext: false }); if (A.hi != null) dimLine(P(A.a1, v), P(A.hi, v), 0, fmt(A.hi - A.a1), { color: C.sel, ext: false });
+  return D.t === 'win' ? A.flat ? dormSize(D) : `Unterkante <b>${fmt(A.z0)}</b> m · Oberkante ${fmt(A.z1)} m` : `${A.flush ? 'bündig auf der Außenwand' : `Front <b>${fmt(D.d)}</b> m hinter der Außenkante`} · vorn ${fmt(A.he)} m hoch`;
+}
+const DORM_KEYS = { w: ['Breite', 0.3, 12], h: ['Höhe in der Schräge', 0.3, 4], u: ['Unterkante über Boden', 0, 6], d: ['Front hinter der Außenkante', 0, 8], he: ['Höhe vorn innen', 0.5, 5], ww: ['Fensterbreite', 0, 8], wh: ['Fensterhöhe', 0.2, 3], ws: ['Brüstung', 0, 3], p: ['Neigung', 1, 75] };
+function dormVal(f, D, key, v) {   // Maß setzen; l und r legen die Lage fest
+  const A = addOf(f, D.id), t = roofGeo(f).t; if (key === 'l' || key === 'r') return dormSet(f, D, o => { o.fx = { k: key, v: r3(Math.max(0, v)) }; });
+  const [, lo, hi] = DORM_KEYS[key]; v = clamp(v, lo, hi); if (key === 'd' && v > 0.001 && v < t) { v = v < t / 2 ? 0 : t; toast(`Die Front steht entweder bündig auf der Außenwand (0) oder dahinter (ab ${cmText(t)}).`, 4500); }
+  if (key === 'he' && A && A.heMax != null && !A.bad) { const mx = Math.floor(A.heMax * 100 + 0.01) / 100, mn = Math.ceil(A.heMin * 100 - 0.01) / 100; if (v > mx) { v = mx; toast(`Höher als ${fmt(mx)} m geht nicht, sonst ragt die Gaube über den First.`, 4500); } else if (v < mn) { v = mn; toast(`Niedriger als ${fmt(mn)} m geht hier nicht.`, 4000); } }
+  return dormSet(f, D, o => { o[key] = r3(v); if (key === 'u' || key === 'd') o.fu = true; });
+}
+async function editDormDim(f, act) {
+  const D = findEl('dorm', act.id, f), A = D && addOf(f, D.id); if (!A || !A.at) return; const k = act.key, g = roofGeo(f), lr = k === 'l' || k === 'r', cur = k === 'l' ? A.a0 - A.lo : k === 'r' ? A.hi - A.a1 : D[k], fixed = lr ? !!D.fx && D.fx.k === k : /^[ud]$/.test(k) ? !!D.fu : null, cm = k === 'h' || (k === 'w' && D.t === 'win');
+  const nm = lr ? `Abstand ${dirWord(g, A.al, k === 'l' ? -1 : 1)} bis zur Wand` : DORM_KEYS[k][0], r = await lenDialog(`${dormName(D)}: ${nm}`, nm, cm ? cm1(cur).replace(' cm', '') : fmt(cur), null, cm ? 'cm' : k === 'p' ? '°' : 'm', lr && D.fx && !fixed ? 'Der Abstand zur anderen Seite ist schon fest. Mit „Übernehmen“ gilt stattdessen dieser hier.' : fixed == null ? 'Rückgängig mit ↶.' : k === 'd' ? '0 = bündig auf der Außenwand. Mit „Übernehmen“ ist das Maß fest.' : null, fixed == null ? null : { fixed, zero: true }); if (!r) return;
+  if (r.unlock) { if (lr) delete D.fx; else delete D.fu; changed(); toast('Maß gelöst.'); return; } if (dormVal(f, D, k, cm ? r.v / 100 : r.v)) { changed(); toast(`${nm}: ${cm ? cm1(r.v / 100) : fmt(lr ? r.v : D[k]) + (k === 'p' ? '°' : ' m')}${fixed == null ? '' : ' ist jetzt fest'}`); } else changed();
+}
+function dormGain(f, D) {   // so viel Wohnfläche bringt die Gaube
+  const f2 = { ...f, id: f.id + '~', roof: { ...f.roof, add: roofAdds(f).filter(q => q.id !== D.id) } }, S = q => q.rooms.reduce((s, r) => s + (livingArea(q, r) || 0), 0), n = S(f) - S(f2); roofMemo.delete(f2.id); return n;
+}
+function dormNotes(f, D, A) {   // Hinweise, die man beim Planen wissen will
+  const out = [], T = roofTimber(f); if (A.bad) out.push('⚠️ ' + A.bad);
+  if (D.t === 'win' && !A.flat && !A.bad) {
+    const q = T.purl.find(q => q.ax === A.al && q.name !== 'Firstpfette' && q.b > A.a0 && q.a < A.a1 && A.V({ x: q.c, y: q.c }) + q.w / 2 > A.v0 && A.V({ x: q.c, y: q.c }) - q.w / 2 < A.v1); if (q) out.push(`⚠️ Hier läuft die ${q.name} durch. Besser das Fenster ganz darüber oder darunter setzen.`);
+    if (!A.flat && D.u < 0.895) out.push(`Brüstung nur ${fmt(D.u)} m: Unter 0,90 m ist meist eine Absturzsicherung nötig.`);
+  }
+  if (D.t !== 'win' && A.on) { const q = T.purl.find(q => q.name !== 'Firstpfette' && q.ax === A.al && q.lo < 2 && q.b > A.a0 && q.a < A.a1 && A.V({ x: q.c, y: q.c }) > A.v0 && A.V({ x: q.c, y: q.c }) < A.vc); if (q) out.push(`⚠️ Die ${q.name} läuft in ${fmt(q.lo)} m Höhe quer durch die Gaube. Mit dem Zimmerer klären oder unter „Balkenlage“ ändern.`); }
+  if (!A.bad && A.cuts != null && (D.t === 'win' || !A.flat)) out.push(A.cuts ? `${A.cuts} Sparren ${A.cuts > 1 ? 'werden' : 'wird'} durchtrennt. ${D.t === 'win' ? 'Wechsel oben und unten sind' : 'Verstärkte Sparren neben der Gaube und Wechsel sind'} in der Holzliste.` : 'Passt zwischen die Sparren, es muss keiner durchtrennt werden.');
+  return out;
+}
+function dormPanel(p, f, D) {
+  const A = addOf(f, D.id), g = roofGeo(f), win = D.t === 'win', num = (key, o = {}) => numRow(o.l || DORM_KEYS[key][0], () => o.cm ? r3(D[key] * 100) : D[key], v => dormVal(f, D, key, o.cm ? v / 100 : v), { min: 0, ...(o.cm ? { unit: 'cm', step: 1 } : {}), ...o });
+  p.append(textRow('Bezeichnung', () => D.name, v => D.name = v, { placeholder: win ? 'z. B. Dachfenster Bad' : 'z. B. Gaube Straße', focus: 'name' })); const del = h('button', { class: 'danger', onclick: deleteSelection }, 'Löschen');
+  if (!A || !A.at) { p.append(h('div', { class: 'hint warn' }, ((A && A.bad) || 'Das Dach fehlt.') + ' Im Plan auf eine andere Dachseite ziehen, löschen oder die Dachform zurückstellen.'), h('div', { class: 'btns' }, del)); return; }
+  p.append(roofSvg(f, A)); for (const t of dormNotes(f, D, A)) p.append(h('div', { class: 'hint' + (t[0] === '⚠' ? ' warn' : '') }, t));
+  p.append(h('h3', {}, 'Maße')); if (win) {
+    const key = [D.w, D.h].map(v => cm1(v).replace(' cm', '')).join('/'), sel = h('select', {}, [...(DF_SIZES.includes(key) ? [] : [key]), ...DF_SIZES].map(v => h('option', { value: v }, v.replace('/', ' × ') + ' cm'))); sel.value = key; sel.onchange = () => { const [w, hh] = wood(sel.value); dormSet(f, D, o => { o.w = w; o.h = hh; }); changed(); };
+    p.append(row('Größe', sel), num('w', { cm: 1 }), num('h', { cm: 1, l: 'Höhe (Schräge)' })); if (!A.flat) p.append(num('u', { l: 'Unterkante' }), h('div', { class: 'row ro' }, h('label', {}, 'Oberkante'), h('div', {}, `${fmt(A.z1)} m über Boden`)));
+  } else {
+    p.append(selectRow('Form', Object.entries(DORMS), () => D.form, v => dormSet(f, D, o => { const n = newDorm({ t: 'gaube', form: v }); if ((o.form === 'spitz') !== (v === 'spitz')) { o.ww = n.ww; o.wh = n.wh; } o.form = v; o.p = n.p; dormTune(roofGeo(f), o); })), num('w', { l: 'Breite außen' }), num('d', { l: 'Front zurück' }), h('div', { class: 'muted', style: 'font-size:12px;margin:-2px 0 6px' }, 'Ab Außenkante der Außenwand. 0 = die Front steht bündig auf der Wand.'));
+    if (D.form !== 'spitz') p.append(num('he')); if (D.form !== 'flach') p.append(num('p', { unit: '°', step: 1 })); if (A.v0 < 0.02) p.append(checkRow('Traufe davor unterbrechen', () => !!D.cutE, v => { if (v) D.cutE = true; else delete D.cutE; }));
+    p.append(selectRow('Verkleidung', Object.entries(CLADS).map(([k, q]) => [k, q[0]]), () => D.clad, v => D.clad = v));
+    const n = dormGain(f, D), one = A.pl && A.pl.length === 1; p.append(h('div', { class: 'stat' }, [[fmt(A.v1 - A.v0) + ' m', 'Tiefe'], [fmt(one ? A.he + A.m * (A.v1 - A.v0 - A.tf) : A.top) + ' m', one ? 'Höhe hinten' : 'First innen'], n > 0.05 ? ['+' + fmt(n, 1) + ' m²', 'Wohnfläche'] : null].filter(Boolean).map(([v, l]) => h('div', {}, h('b', {}, v), h('span', {}, l)))));
+    p.append(h('h3', {}, 'Fenster')); if (A.flush) { const w = wallUnder2(f, g.G(A.at(A.c, g.t / 2))); p.append(h('div', { class: 'hint' }, 'Die Front ist hier die Außenwand. Fenster und Türen sitzen deshalb ganz normal in der Wand, dort änderst du auch ihre Maße.', w ? h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => openWallSide(f, w, wallSideName(f, w, 'n').includes('außen') ? 'm' : 'n') }, '🔲 Wand von vorne')) : null)); }
+    else { p.append(num('ww', { l: 'Breite' }), num('wh', { l: 'Höhe' }), num('ws')); if (D.ww > 0.2 && !A.win) p.append(h('div', { class: 'hint warn' }, 'Vorn ist zu wenig Platz für dieses Fenster. Front höher machen oder weiter nach außen setzen.')); else if (A.win && (A.win.h < D.wh - 0.01 || A.win.s > D.ws + 0.01)) p.append(h('div', { class: 'hint' }, `Platz ist für ${fmt(A.win.w)} × ${fmt(A.win.h)} m, Unterkante ${fmt(A.win.s)} m. So wird es gezeichnet.`)); }
+  }
+  const W = k => dirWord(g, A.al, k === 'l' ? -1 : 1), gap = k => k === 'l' ? A.a0 - A.lo : A.hi - A.a1, has = k => (k === 'l' ? A.lo : A.hi) != null, fixd = !!D.fx && (A.flat || !!D.fu); p.append(h('h3', {}, 'Lage')); for (const k of ['l', 'r']) if (has(k)) p.append(numRow(`Abstand ${W(k)}`, () => r3(gap(k)), v => dormVal(f, D, k, v), { min: 0 }));
+  p.append(h('div', { class: 'hint' }, fixd ? '🔒 Lage ist fest. Ziehen geht erst nach dem Lösen.' : '🔵 Noch frei: ziehen oder Maße eingeben.', h('div', { class: 'btns' }, fixd ? h('button', { onclick: () => { delete D.fx; delete D.fu; changed(); } }, '🔓 Lösen') : h('button', { class: 'primary', onclick: () => { if (!D.fx) D.fx = has('l') ? { k: 'l', v: r3(gap('l')) } : { k: 'r', v: r3(gap('r')) }; D.fu = true; changed(); } }, '🔒 So festlegen'))));
+  const ta = h('textarea', { placeholder: 'Freitext …' }); ta.value = D.notes || ''; ta.addEventListener('input', () => { D.notes = ta.value; }); ta.addEventListener('change', commit); const dup = h('button', { onclick: () => dupDorm(f, D) }); dup.innerHTML = svg('copy') + 'Duplizieren';
+  p.append(h('h3', {}, 'Notizen'), ta, h('div', { class: 'btns', 'data-nofold': 1 }, dup, del), h('div', { class: 'btns', 'data-nofold': 1 }, h('button', { onclick: () => showRoofPanel(f) }, '🏠 Zum Dach')));
+}
+function dormView(p, f, D, { ro, roE, stat, note, B }) {   // Karte am Handy: ansehen und Maße ändern
+  const A = addOf(f, D.id), win = D.t === 'win', ed = key => () => editDormDim(f, { id: D.id, key }), m = v => fmt(v) + ' m'; if (!A || !A.at) { p.append(h('div', { class: 'hint warn' }, (A && A.bad) || 'Das Dach fehlt.')); return; }
+  p.append(win ? stat([[cm1(D.w), 'Breite', ed('w')], [cm1(D.h), 'Höhe', ed('h')], A.flat ? null : [m(D.u), 'Unterkante', ed('u')]].filter(Boolean)) : stat([[m(D.w), 'Breite', ed('w')], D.form === 'spitz' ? null : [m(D.he), 'Höhe vorn', ed('he')], [m(A.v1 - A.v0), 'Tiefe']].filter(Boolean)), note(), roofSvg(f, A)); for (const t of dormNotes(f, D, A)) p.append(h('div', { class: 'hint' + (t[0] === '⚠' ? ' warn' : '') }, t));
+  const g = roofGeo(f); if (win && !A.flat) p.append(ro('Oberkante', m(A.z1) + ' über Boden')); if (!win) p.append(ro('Form', DORMS[D.form]), D.form === 'flach' ? '' : roE('Neigung', fmt(D.p, D.p % 1 ? 1 : 0) + '°', ed('p')), roE('Front', A.flush ? 'bündig auf der Außenwand' : m(D.d) + ' hinter der Außenkante', ed('d')), ...(A.win ? [roE('Fensterbreite', m(D.ww), ed('ww')), roE('Fensterhöhe', m(D.wh), ed('wh')), roE('Brüstung', m(D.ws), ed('ws'))] : []), ro('Verkleidung', (CLADS[D.clad] || CLADS.putz)[0]));
+  for (const k of ['l', 'r']) if ((k === 'l' ? A.lo : A.hi) != null) p.append(roE('Abstand ' + dirWord(g, A.al, k === 'l' ? -1 : 1), m(k === 'l' ? A.a0 - A.lo : A.hi - A.a1), ed(k))); if (B.length) p.append(h('div', { class: 'btns', 'data-nofold': 1 }, B)); if (D.notes) p.append(h('h3', {}, 'Notizen'), h('div', {}, D.notes));
+}
+function startDorm(t) { dormSel.t = t; if (viewMode === '3d') setViewMode(isMobile() ? '2d' : 'split'); setTool('dorm'); closeSheetOnMobile(); }
+function dormList(p, f) {   // Abschnitt im Dach
+  const L = roofAdds(f), g = roofGeo(f); if (!g || (viewOnly() && !L.length)) return; const steep = g.parts.some(r => r.pl.some(q => q.m > 0.3)); p.append(h('h3', { 'data-sub': L.length ? String(L.length) : 'noch keine' }, 'Dachfenster und Gauben'));
+  if (L.length) p.append(h('div', { class: 'list' }, L.map(D => { const A = addOf(f, D.id); return h('div', { class: 'it', onclick: () => { selectRef(refOf('dorm', D.id, f.id)); openSheet(); } }, h('span', {}, D.t === 'win' ? '🪟' : '🏠'), h('span', { class: 'grow' }, dormName(D)), h('span', { class: 'sub' }, A && A.bad ? '⚠️ passt nicht' : dormSize(D))); })));
+  if (!viewOnly()) p.append(h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => startDorm('win') }, '+ Dachfenster'), steep ? h('button', { class: 'primary', onclick: () => startDorm('gaube') }, '+ Gaube') : null), h('div', { class: 'muted', style: 'font-size:12px;margin:4px 0 0' }, 'Dann im Plan auf die Dachfläche klicken. Mit „Dachfenster“ links in der Werkzeugleiste geht es auch.'));
+}
+// Schnittzeichnung: Gaube oder Dachfenster einzeichnen
+function svgAdd(f, g, A, out, path, tx, X, Y) {
+  const D = A.D, c = A.c, L = P => path(P.map(([v, z]) => [A.co(v), z])), S = g.sh + COVER_T, dim = (v, z, s, t, m = 0.5) => { const x = X(A.co(v)) + s; out.push(`<path class="di" d="M${x} ${Y(0)}V${Y(z)}M${x - 3} ${Y(0)}h6M${x - 3} ${Y(z)}h6"/>`); tx(x + 4 * Math.sign(s || 1), Y(z * m) + 4, t, `style="text-anchor:${s < 0 ? 'end' : 'start'}"`); };
+  if (D.t === 'win') { const sn = A.q.m / A.k, cs = 1 / A.k, E = (v, o) => [v - o * sn, A.zq(v) + o * cs]; out.push(`<path class="gp" d="${L([E(A.v0, -0.01), E(A.v1, -0.01), E(A.v1, S), E(A.v0, S)])}Z"/><path class="gl" d="${L([E(A.v0, S + 0.02), E(A.v1, S + 0.02)])}"/>`); if (!A.flat) { dim(A.v0, A.z0, 0, fmt(A.z0), 0.25); dim(A.v1, A.z1, 0, fmt(A.z1), 0.7); } return; }
+  if (!A.pl) return; const zd = v => Math.min(...A.pl.map(q => hpv(q, A.at(c, v)))), n = 40, vs = Array.from({ length: n + 1 }, (_, i) => A.v0 + (A.v1 - A.v0) * i / n), k = Math.hypot(1, A.m), one = A.pl.length === 1, hh = one || D.form === 'walm' ? DT.sh * k : DT.sh, fro = [A.v0 - DT.of, ...vs], zt = v => zd(v) + hh;
+  out.push(`<path class="in" d="${L([...vs.map(v => [v, zd(v)]), ...[...vs].reverse().map(v => [v, A.zm(c, v)])])}Z"/><path class="ds" d="${L(vs.map(v => [v, A.zm(c, v)]))}"/><path class="ds" d="${L(vs.map(v => [v, A.zm(c, v) + g.sh * A.k]))}"/>`);
+  if (D.cutE && A.v0 < 0.02) out.push(`<path class="in" d="${L([[-g.o.over - 0.1, A.zq(-g.o.over) - 0.1], [-0.01, A.zq(0) - 0.1], [-0.01, A.zq(0) + S * A.k + 0.1], [-g.o.over - 0.1, A.zq(-g.o.over) + S * A.k + 0.1]])}Z"/>`);
+  out.push(`<path class="wd" d="${L([...fro.map(v => [v, zd(v)]), ...[...fro].reverse().map(v => [v, zt(v)])])}Z"/><path class="cv" d="${L(fro.map(v => [v, zt(v) + COVER_T * 0.6]))}"/>`);
+  const tw = A.tf, o = A.flush && f.openings.find(o => o.dorm === D.id), W = A.win || (o && { s: o.sill, h: o.height }); out.push(`<path class="wa" d="${L([[A.v0, A.flush ? 0 : A.zm(c, A.v0)], [A.v0, zd(A.v0)], [A.v0 + tw, zd(A.v0 + tw)], [A.v0 + tw, A.flush ? 0 : A.zm(c, A.v0 + tw)]])}Z"/>`);
+  if (W) out.push(`<path class="gw" d="${L([[A.v0, W.s], [A.v0, W.s + W.h], [A.v0 + tw, W.s + W.h], [A.v0 + tw, W.s]])}Z"/>`); dim(A.v0 + tw, Math.min(A.he, zd(A.v0 + tw)), 7 * A.sg, fmt(Math.min(A.he, zd(A.v0 + tw))));
 }
 
 /* ---------- Dach in der Seitenleiste ---------- */
@@ -5483,7 +5869,7 @@ function roofSection(p, f) {
   if (!g) { p.append(h('div', { class: 'hint warn' }, 'Das Dach braucht geschlossene Außenwände auf diesem oder dem Stockwerk darunter.')); if (viewOnly()) return; } else p.append(roofSvg(f));
   const set = fn => { fn(); changed(); }, wf = f.rooms.length && !fl ? f.rooms.reduce((s, r) => s + livingArea(f, r), 0) : 0, ga = f.rooms.reduce((s, r) => s + roomArea(f, r), 0);
   const facts = () => { if (g) p.append(h('div', { class: 'stat' }, [[fmt(top) + ' m', fl ? 'Raumhöhe' : pu ? 'höchste Stelle' : 'Firsthöhe innen'], [fmt(T.area, 0) + ' m²', 'Dachfläche'], wf ? [fmt(wf, 1) + ' m²', 'Wohnfläche'] : null].filter(Boolean).map(([v, l]) => h('div', {}, h('b', {}, v), h('span', {}, l))))); if (wf) p.append(h('div', { class: 'muted', style: 'font-size:12px;margin:-4px 0 8px' }, `Von ${fmt(ga, 1)} m² Grundfläche. Unter 1 m Höhe zählt nichts, zwischen 1 und 2 m die Hälfte.`)); };
-  if (viewOnly()) { facts(); p.append(ro('Dachform', ROOFS[o.type].n), fl ? '' : ro('Neigung', fmt(o.pitch, o.pitch % 1 ? 1 : 0) + '°' + (o.type === 'mansard' ? `, oben ${fmt(o.pitch2, 0)}°` : '')), fl ? '' : ro('Kniestock', fmt(o.knee) + ' m'), ro('Aufbau', fl ? 'Balken ' + o.sp : `${ROOF_CONS[o.cons]}, Sparren ${o.sp} alle ${cmText(o.re)}`), f.joist ? ro('Deckenbalken', `${f.joist.sz} alle ${cmText(f.joist.e)}`) : '', see, h('div', { class: 'btns' }, h('button', { onclick: () => matDlg('floor') }, '📋 Holzliste'))); return; }
+  if (viewOnly()) { facts(); p.append(ro('Dachform', ROOFS[o.type].n), fl ? '' : ro('Neigung', fmt(o.pitch, o.pitch % 1 ? 1 : 0) + '°' + (o.type === 'mansard' ? `, oben ${fmt(o.pitch2, 0)}°` : '')), fl ? '' : ro('Kniestock', fmt(o.knee) + ' m'), ro('Aufbau', fl ? 'Balken ' + o.sp : `${ROOF_CONS[o.cons]}, Sparren ${o.sp} alle ${cmText(o.re)}`), f.joist ? ro('Deckenbalken', `${f.joist.sz} alle ${cmText(f.joist.e)}`) : '', see, h('div', { class: 'btns' }, h('button', { onclick: () => matDlg('floor') }, '📋 Holzliste'))); dormList(p, f); return; }
   p.append(roofCards(o.type, t => set(() => roofType(o, t))));
   if (g && !g.exact) p.append(h('div', { class: 'hint warn' }, 'Die Außenwände sind nicht rechtwinklig. Das Dach liegt deshalb als ein Rechteck darüber.'));
   if (!fl && o.type !== 'zelt') p.append(h('div', { class: 'btns' }, h('button', { onclick: () => set(() => { o.rot = ((o.rot || 0) + 1) % 4; }) }, pu ? '↻ Andere Seite hoch' : '↻ First drehen')));
@@ -5494,7 +5880,7 @@ function roofSection(p, f) {
     p.append(checkRow('Flache Decke einziehen', () => !!o.flat, v => o.flat = v)); if (o.flat || o.cons === 'kehl') p.append(numRow(o.flat ? 'Höhe flache Decke' : 'Höhe Kehlbalken', () => f.height, v => f.height = v, { min: 1.5 }));
   } else p.append(numRow('Raumhöhe', () => f.height, v => f.height = v, { min: 1.5 }));
   p.append(cmRow(fl ? 'Überstand' : 'Überstand Traufe', o, 'over', { max: 200 })); if (!fl && o.type !== 'walm' && o.type !== 'zelt') p.append(cmRow('Überstand Giebel', o, 'overG', { max: 200 }));
-  p.append(selectRow('Eindeckung', ROOF_COVERS.map(q => [q[0], q[1]]), () => o.cover, v => o.cover = v)); facts();
+  p.append(selectRow('Eindeckung', ROOF_COVERS.map(q => [q[0], q[1]]), () => o.cover, v => o.cover = v)); facts(); dormList(p, f);
   p.append(h('h3', { 'data-sub': fl ? 'Dachbalken' : ROOF_CONS[o.cons] }, 'Balkenlage'));
   if (!fl) p.append(selectRow('Dachstuhl', Object.entries(ROOF_CONS).filter(([k]) => !pu || k !== 'kehl'), () => o.cons, v => o.cons = v));
   p.append(woodRow(fl ? 'Dachbalken' : 'Sparren', o, 'sp'), cmRow('Abstand (Achse)', o, 're', { min: 20, max: 200 }));
@@ -5504,10 +5890,10 @@ function roofSection(p, f) {
   if (T) p.append(h('div', { class: 'list' }, T.rows.filter(e => e.L.length).map(e => h('div', { class: 'it', style: 'cursor:default' }, h('span', { class: 'grow' }, `${e.L.length} × ${e.n} ${e.sz}`), h('span', { class: 'sub' }, fmt(e.L.reduce((a, b) => a + b, 0), 1) + ' m')))));
   p.append(h('div', { class: 'muted', style: 'font-size:12px;margin:8px 0 4px' }, 'Maße zum Planen. Welche Balken wirklich nötig sind, rechnet der Zimmerer oder Statiker.'), h('div', { class: 'btns' }, h('button', { onclick: () => matDlg('floor') }, '📋 Holzliste')));
   p.append(h('h3', {}, 'Dach ansehen'), see, h('div', { style: 'height:6px' }), ...[['showRafters', 'Sparren und Pfetten im Plan', false], ['showJoists', 'Deckenbalken im Plan', true], ['roofHeights', '1-m- und 2-m-Linie', true], ['roofLines', 'First und Dachkanten', true]].filter(q => (q[0] !== 'showJoists' || f.joist) && (q[0] !== 'roofHeights' || !fl)).map(([k, l, d]) => { const c = h('input', { type: 'checkbox', checked: !!(vopt(k) ?? d) }); c.onchange = () => { flt.opt[k] = c.checked; flt.pre = ''; fltChanged(); }; return row(l, h('div', {}, c)); }));
-  p.append(h('div', { class: 'btns' }, h('button', { class: 'ghost danger', onclick: () => { delete f.roof; changed(); toast('Dach entfernt. Wände und Räume bleiben. Rückgängig mit ↶.', 4000); } }, 'Dach entfernen')));
+  p.append(h('div', { class: 'btns' }, h('button', { class: 'ghost danger', onclick: () => { for (const D of [...roofAdds(f)]) dropDorm(f, D.id); delete f.roof; changed(); toast('Dach entfernt. Wände und Räume bleiben. Rückgängig mit ↶.', 4000); } }, 'Dach entfernen')));
 }
 function showRoofPanel(f) {
-  if (elev.on) closeElev(); if (tool !== 'select') setTool('select'); if (f.id !== currentFloorId) { currentFloorId = f.id; renderTabs(); dirty3d = true; } selection = null; folds['ov:Dach'] = folds['ov:Balkenlage'] = true; saveFolds(); showPanel(true); renderPanel(); openSheet(); requestDraw();
+  if (elev.on) closeElev(); if (tool !== 'select') setTool('select'); if (f.id !== currentFloorId) { currentFloorId = f.id; renderTabs(); dirty3d = true; } selection = null; folds['ov:Dach'] = folds['ov:Dachfenster und Gauben'] = folds['ov:Balkenlage'] = true; saveFolds(); showPanel(true); renderPanel(); openSheet(); requestDraw();
   const t = $('#panelBody h3[data-key="ov:Dach"]'); if (t) t.scrollIntoView({ block: 'start' });
 }
 function setRoof3d(v) { ui.roof3d = v; $('#roof3d').value = v; dirty3d = true; }
@@ -5781,6 +6167,7 @@ function buyPacks(need, sizes) {   // wenig übrig, dann wenige Gebinde
 function matRoof(add, f) {   // Hölzer mit Stückzahl und Längen, auf 10 cm aufgerundet
   const T = roofTimber(f), J = joistTimber(f), cuts = L => { const m = new Map(); for (const l of L) { const k = Math.ceil(l * 10 - 0.02) / 10; m.set(k, (m.get(k) || 0) + 1); } const E = [...m].sort((a, b) => b[0] - a[0]); return E.length > 5 ? `${L.length} Stück, ${fmt(E[E.length - 1][0], 1)} bis ${fmt(E[0][0], 1)} m` : E.map(([l, n]) => `${n} × ${fmt(l, 1)} m`).join(' + '); };
   for (const [S, R] of [['Dachstuhl', T ? T.rows : []], ['Deckenbalken', J ? J.rows : []]]) for (const e of R) if (e.L.length) { const m = e.L.reduce((a, b) => a + b, 0), [w, hh] = wood(e.sz); add(S, S + f.id + e.n + e.sz, `${e.n} ${e.sz} cm`, m, 'm', { buy: cuts(e.L), info: `${fmt(m * w * hh, 2)} m³ Holz` }); }
+  if (T) for (const A of roofGeo(f).adds) if (A.on) { const D = A.D, win = D.t === 'win'; add('Dachfenster und Gauben', 'df' + (win ? D.w + 'x' + D.h + A.flat : D.form + D.w), win ? `${A.flat ? 'Lichtkuppel' : 'Dachfenster'} ${dormSize(D)}` : `${D.cutE && D.form === 'sattel' ? 'Zwerchhaus' : DORMS[D.form]}, ${dormSize(D)}`, 1, 'Stück'); const m2 = win ? 0 : dormClad(roofGeo(f), A); if (m2 > 0.1) add('Dachfenster und Gauben', 'gv' + D.clad, `Gaube verkleiden, ${(CLADS[D.clad] || CLADS.putz)[0]}`, m2, 'm²', { info: 'Wangen und Front ohne Fenster' }); }
   if (T) add('Dachdeckung', 'cov' + f.id, (ROOF_COVERS.find(q => q[0] === f.roof.cover) || ROOF_COVERS[0])[1], T.area, 'm²', { info: 'Dachfläche mit Überständen' });
 }
 function matCalc(list, o = {}) {
@@ -6494,7 +6881,8 @@ function build3D() {
         piece(os, oe, o.sill + o.height, H);
         x = Math.max(x, oe);
         const og = new THREE.Group(); og.userData.ref = refOf('opening', o.id, f.id); wg.add(og);
-        if (!openOff2(o) && (o.sill + o.height <= H + 1e-6 || !cut)) {
+        const oz = o.dorm && f.roof ? roofAt(roofGeo(f), roofGeo(f).L({ x: A.x + u.x * o.offset, y: A.y + u.y * o.offset })) : null;   // Gaubenfenster ohne Gaube schwebt sonst über der Wand
+        if (!openOff2(o) && (o.sill + o.height <= H + 1e-6 || !cut) && (oz == null || oz > o.sill + o.height / 2)) {
           if (o.type === 'door') {
             const lh = Math.min(o.height, H) - 0.01;
             const fr = mat('#f4f2ec'), fw = 0.06, top = lh + 0.01, hs = o.flip ? 1 : -1, sd = o.side ? -1 : 1, metal = mat('#c4cad0', { roughness: 0.25, metalness: 0.75 });
@@ -7914,7 +8302,7 @@ function fltPreset(id) {
   }
   fltChanged();
 }
-function fltHidden(f = F()) { return f.items.filter(it => fltOff('t:' + it.type)).length + f.pipes.filter(p => fltOff('m:' + p.m)).length + f.openings.filter(o => fltOff('o:' + o.type)).length; }
+function fltHidden(f = F()) { return f.items.filter(it => fltOff('t:' + it.type)).length + f.pipes.filter(p => fltOff('m:' + p.m)).length + f.openings.filter(o => fltOff('o:' + o.type)).length + (fltOff('dorm') ? roofAdds(f).length : 0); }
 const fltActive = () => Object.keys(flt.off).length > 0;
 function renderFilter(p, f) {
   const n = fltHidden(f), all = project.floors, count = (L, fn) => L.filter(fn).length;
@@ -7935,7 +8323,7 @@ function renderFilter(p, f) {
   p.append(grp('Bauteile', [...[['door', 'Türflügel'], ['window', 'Fenster']].map(([t, l]) => hasO(t) ? keys(l, ['o:' + t], count(f.openings, o => o.type === t)) : null),
     ...Object.entries(FLT_BAU).map(([t, l]) => has(t) ? keys(l, ['t:' + t], num(t)) : null),
     all.some(q => q.rooms.some(r => fbLay(r, 'fbh'))) ? opt('Heizrohre im Boden', 'showFbh') : null, all.some(q => q.rooms.some(r => r.dk)) ? opt('Deckenprofile', 'showDk') : null,
-    all.some(q => q.roof) ? opt('Sparren und Pfetten im Plan', 'showRafters', false) : null, all.some(q => q.joist) ? opt('Deckenbalken', 'showJoists', true) : null,
+    all.some(q => roofAdds(q).length) ? keys('Dachfenster und Gauben', ['dorm'], roofAdds(f).length) : null, all.some(q => q.roof) ? opt('Sparren und Pfetten im Plan', 'showRafters', false) : null, all.some(q => q.joist) ? opt('Deckenbalken', 'showJoists', true) : null,
     all.some(q => q.walls.some(w => w.views && Object.values(w.views).some(Boolean))) ? keys('Wandfotos in 3D', ['wphoto']) : null]));
   p.append(grp('Maße und Text', [opt('Raummaße', 'dimRoom'), opt('Außenmaße', 'dimOuter'), opt('Wandstärken', 'dimThick'), all.some(q => q.dims.length) ? keys('Eigene Maße', ['dims'], f.dims.length) : null,
     keys('Raumnamen', ['names']), BAU ? keys('Offene Aufgaben', ['tasks']) : null, project.links.length ? keys('Verknüpfungen', ['links'], project.links.length) : null]));
@@ -8077,6 +8465,7 @@ function renderView(p, f, kind, el) {
   const go = (k, e) => () => { selection = { kind: k, id: e.id }; renderPanel(); requestDraw(); dirty3d = true; }, list = L => h('div', { class: 'list' }, L), it1 = (ic, t, s, fn) => h('div', { class: 'it', onclick: fn }, h('span', {}, ic), h('span', { class: 'grow' }, t), h('span', { class: 'sub' }, s));
   const B = []; if (elev.on) B.push(h('button', { class: 'primary', onclick: () => { closeElev(); closeSheetOnMobile(); } }, '✕ Wandansicht schließen')); if (viewMode !== '3d' && !elev.on && !/link|dim|node/.test(kind)) B.push(h('button', { onclick: () => { closeSheetOnMobile(); setViewMode('3d'); } }, '🧊 In 3D zeigen'));
   const openList = ops => list(ops.map(o => it1(elIcon('opening', o), elName(f, 'opening', o), `${fmt(o.width)} × ${fmt(o.height)} m`, go('opening', o))));
+  if (kind === 'dorm') { dormView(p, f, el, { ro, roE, stat, note, B }); return; }
   if (kind === 'wall') {
     const q = wallSec(f, el), run = wallRun(f, el), X = wallFrame(f, el), at = o => { const c = openingFrame(f, o).c; return (c.x - X.A.x) * X.u.x + (c.y - X.A.y) * X.u.y; }, back = q ? secOther(f, el, q) : [];
     p.append(stat([[fmt(q ? q.L : run.len) + ' m', 'Länge'], [cmText(el.thickness), 'Stärke'], [fmt(wallHeight(f, el)) + ' m', 'Höhe']])); if (q) p.append(ro('Raum', h('a', { href: '#', onclick: e => { e.preventDefault(); go('room', q.r)(); } }, q.r.name || 'Raum')));

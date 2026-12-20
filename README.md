@@ -89,6 +89,9 @@ Weitere Tasten am PC:
 - Formen: Sattel-, Walm-, Krüppelwalm-, Mansard-, Zelt-, Pult- und Flachdach. Neigung, Kniestock (innen gemessen), Überstände und Eindeckung stehen rechts im Abschnitt *Dach*, mit Schnittzeichnung.
 - Balkenlage: Pfetten-, Kehlbalken- oder Sparrendach, Querschnitte und Abstände, dazu die Holzbalkendecke darunter. Die Holzliste steht in der Materialliste.
 - In 3D oben umschalten: *Dach zu*, *nur Balken*, *ohne Dach*. Im Plan lassen sich First, 1-m-/2-m-Linie und Sparren einblenden.
+- *Dachfenster* (Taste D, nur mit Dach zu sehen): Dachfenster oder Gaube wählen, auf die Dachfläche klicken, Maße antippen. Auf dem Flachdach wird es eine Lichtkuppel.
+- Gauben: Schlepp-, Satteldach-, Walm-, Flachdach-, Spitzgaube und Zwerchhaus. *Front zurück* 0 = bündig auf der Außenwand, dann ist das Fenster vorn ein normales Wandfenster.
+- Passt ein Teil nach einer Änderung am Dach nicht mehr, bleibt es im Plan rot stehen und fehlt in 3D, bis es verschoben oder das Dach zurückgestellt ist.
 - Wohnfläche unter der Schräge: unter 1 m zählt nichts, zwischen 1 und 2 m die Hälfte.
 - Die Balken sind zum Planen. Was statisch nötig ist, rechnet der Zimmerer oder Statiker.
 
@@ -237,7 +240,11 @@ Dazu Setzstufen (`riser`) und Geländer (`rail`; `railAuto` wählt die freie Sei
 Raster; `ringRects` zerlegt L- und T-Häuser in Rechtecke, das höhere Dach gewinnt, so entstehen Grate und Kehlen von selbst.
 `roofGeo` liefert die Flächen, `roofTimber`/`joistTimber` die Hölzer samt Liste, `roof3D`/`joist3D` die Körper, `roofWallTop` die Oberkante
 der Wände, `headRoom` die Kopfhöhe im Rundgang, `livingArea` die Wohnfläche. Nicht rechtwinklige Häuser bekommen ein Rechteckdach mit Hinweis.
-Gauben und Dachfenster gibt es noch nicht.
+
+`f.roof.add` = Dachfenster `{ id, t: 'win', w, h, u, x, y }` und Gauben `{ id, t: 'gaube', form, w, d, he, p, ww, wh, ws, clad, cutE, x, y }`, dazu `fx`/`fu` (feste Maße),
+`sd` (Himmelsrichtung der Dachseite) und `fl`/`sc` (bündig, letzte Lage). `addGeo` rechnet die Lage auf der Fläche, `addCheck`/`addNear` prüfen, ob es passt (`bad`).
+`roofFaces` schneidet die Dachflächen aus und hängt die Gaubenflächen an, `roofAt` kennt beide, deshalb stimmen Wände, Kopfhöhe und Wohnfläche von selbst.
+Bei bündigen Gauben legt `syncDorms` ein Wandfenster mit `o.dorm` an und führt es mit. `dormTimber` wechselt Sparren aus und ergänzt die Gaubenhölzer.
 
 ## Treppen
 
