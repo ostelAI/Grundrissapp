@@ -76,6 +76,8 @@ Weitere Tasten am PC:
 
 **Rechte Leiste:** Überschrift anklicken klappt einen Abschnitt auf oder zu, der Pfeil am Rand blendet die ganze Leiste aus.
 
+**Treppenloch:** Im Stockwerk über der Treppe auf das Loch klicken (oder Treppe anklicken → *Kanten im Plan ziehen*). Kanten ziehen oder Maß anklicken. *Erste Stufen zudecken* lässt 2 m Kopfhöhe frei. Das *Treppenauge* der U-Form stellst du bei der Treppe ein.
+
 **Stockwerke:** Das gewählte Stockwerk oben in der Leiste anklicken (▾) oder ein anderes mit der rechten Maustaste. Im Menü stehen *Umbenennen*, *Duplizieren*, *Raumhöhe und Höhenlage* und *Löschen*. Ein neues kommt über das + daneben.
 - *Duplizieren* legt die Kopie direkt darüber oder ganz nach oben, im Keller direkt darunter. Die anderen Stockwerke rücken passend, das Erdgeschoss bleibt auf 0,00. Fotos und Verknüpfungen werden nicht kopiert.
 - *Löschen* schließt die Lücke. Liegt ein Anbau auf halber Höhe daneben, bleibt alles stehen. ↶ macht beides rückgängig.
@@ -227,7 +229,12 @@ Objekt `type: 'treppe'` mit `stair` (`straight` | `quarter` | `half`), `turn` (`
 Fortschritt; 2D (`drawStair`), 3D (`itemMesh`), Treffer und Rundgang (`stairProgress`) nutzen alle dieselbe Geometrie.
 Wendelstufen laufen auf die Innenecke zu (nicht verzogen). Platz im Raum über `placeItem` (Ecke, Wand, Frei).
 **Treppenloch**: `stairsInto(f)` findet Treppen des Stockwerks darunter, die auf Höhe von `f` enden (`it.hole = false` schaltet
-ab). `roomShapes` schneidet deren Grundfläche (`stairHole`) aus Bodenplatte und Zimmerdecke; im Plan oben blass gezeichnet.
+ab). Form `it.holeForm` (`rect` = Vorgabe samt Treppenauge, `stair` = L-Form; Spindel rund), Kanten `it.holeOff` (`l r t b xi yi o`
+in m, plus = größer, in Treppenkoordinaten). `holeBox` rechnet die Kanten aus, `stairHole` liefert konvexe Stücke für `roomShapes`
+(Bodenplatte und Zimmerdecke), `holeOutline`/`holeEdges`/`holeDims` den Plan. Auswahl-Art `hole` gibt es nur im Stockwerk mit dem Loch.
+`holeHead` = kleinste Kopfhöhe unter dem Boden über der Treppe, `coverSteps` = „Erste Stufen zudecken“ (`HEAD` = 2 m).
+**Treppenhaus**: `overHole(it)` = darunter kommt eine Treppe an, dann ist auch die Bauart `massiv` unten offen. Der Rundgang nimmt mit
+`walkSurfaces`/`standOn` die höchste Fläche, die von der jetzigen Fußhöhe (`walk.foot`) erreichbar ist.
 Die Raumfläche in m² bleibt unverändert (Loch wird nicht abgezogen).
 
 **Automatische Maße verschieben**: `dimLine(..., { mv: { store, key, sg } })`; der Abstand (m) liegt in `room.dimOff` bzw.

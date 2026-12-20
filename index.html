@@ -552,8 +552,13 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.34';
+const APP_VERSION = '1.2.35';
 const CHANGELOG = [
+  { v: '1.2.35', items: ['Treppenloch ohne Zacken: Bei Treppen mit Ecke ist die Öffnung jetzt ein sauberes Rechteck samt Treppenauge. Wer es wie vorher will, stellt die Form auf „Folgt der Treppe“',
+    'Boden herausziehen: im oberen Stockwerk auf das Treppenloch klicken und die Kanten ziehen, oder ein Maß anklicken und den Wert eingeben. Das Loch rückt mit der Treppe mit',
+    '„Erste Stufen zudecken“ zieht den Boden so weit über den Antritt, dass 2 m Kopfhöhe bleiben. Bleibt zu wenig, warnt die App',
+    'Treppenauge einstellbar: lichte Breite zwischen den Läufen bei U-Form und halbgewendelt',
+    'Treppenhaus: Steht über einer Treppe die nächste, ist sie unten offen und der Weg nach unten frei. Im Rundgang kommst du jetzt Stockwerk für Stockwerk hoch und runter, ohne an die Decke zu stoßen'] },
   { v: '1.2.34', items: ['Geschosse verwalten, direkt oben an der Leiste: das gewählte Geschoss anklicken (▾) oder ein anderes mit der rechten Maustaste. Im Menü: Umbenennen, Duplizieren, Raumhöhe und Höhenlage, Löschen',
     'Duplizieren fragt nach dem Namen und wohin die Kopie soll: direkt darüber oder ganz oben. Was darüber liegt, rückt passend nach oben. Im Keller kommt die Kopie darunter, das Erdgeschoss bleibt auf 0,00',
     'Löschen zeigt vorher, was alles wegfällt, und schließt die Lücke. ↶ holt das Geschoss zurück',
@@ -936,7 +941,7 @@ const F = () => project.floors.find(f => f.id === currentFloorId) || sortedFloor
 const floorById = id => project.floors.find(f => f.id === id);
 const N = (f, id) => f.nodes.find(n => n.id === id);
 const COLL = { node: 'nodes', wall: 'walls', opening: 'openings', room: 'rooms', item: 'items', dim: 'dims', pipe: 'pipes' };
-const findEl = (kind, id, f = F()) => kind === 'link' ? project.links.find(l => l.id === id) : (f[COLL[kind]] || []).find(e => e.id === id);
+const findEl = (kind, id, f = F()) => kind === 'hole' ? stairsInto(f).find(e => e.id === id) : kind === 'link' ? project.links.find(l => l.id === id) : (f[COLL[kind]] || []).find(e => e.id === id);
 currentFloorId = sortedFloors()[0].id;
 
 /* ---------- Undo / Speichern ---------- */
@@ -1524,17 +1529,162 @@ function stairsInto(f) {
   const below = sortedFloors().filter(x => x.elevation < f.elevation - 0.01).pop();
   return below ? below.items.filter(it => it.type === 'treppe' && it.hole !== false && Math.abs(below.elevation + it.z + it.h - f.elevation) < 0.4) : [];
 }
-// Lochfläche als konvexe Rechtecke im Plan (halbgewendelt: samt Treppenauge, viertelgewendelt: L-Form)
+/* Form und Kanten des Treppenlochs.
+   it.holeForm: 'rect' (Vorgabe, samt Treppenauge) | 'stair' (L-Form, folgt der Treppe); Spindeltreppe: rund, außer 'rect'.
+   it.holeOff = { l, r, t, b, xi, yi, o }: Verschiebung je Kante in m, plus = Loch größer. Gerechnet wird in Treppenkoordinaten vor Drehung und
+   Spiegelung (Antritt unten links, also an Kante b); xi/yi = innere Kanten der L-Form, o = Rand des runden Lochs. */
+const HOLE_N = { l: [-1, 0], r: [1, 0], t: [0, -1], b: [0, 1], xi: [1, 0], yi: [0, 1] }, HEAD = 2.0;   // HEAD = nötige Kopfhöhe über den Stufen
+const isLStair = it => /^(quarter|lland)$/.test(stairType(it)), isUStair = it => /^(half|uland)$/.test(stairType(it));
+const holeKind = it => stairType(it) === 'spiral' ? (it.holeForm === 'rect' ? 'rect' : 'round') : isLStair(it) && it.holeForm === 'stair' ? 'L' : 'rect';
+function holeBase(it) {   // Kanten ohne Verschiebung
+  const hw = it.w / 2, hd = it.d / 2, sw = isLStair(it) ? stairPath(it).sw : 0;
+  return { l: -hw, r: hw, t: -hd, b: hd, xi: -hw + sw, yi: -hd + sw, o: Math.min(hw, hd) };
+}
+function holeBox(it) {
+  const B = holeBase(it), o = it.holeOff || {}, k = holeKind(it), q = { k }, min = 0.2;
+  for (const e in B) q[e] = B[e] + (e === 'l' || e === 't' ? -1 : 1) * (o[e] || 0);
+  q.o = Math.max(0.2, q.o); q.r = Math.max(q.r, q.l + min); q.b = Math.max(q.b, q.t + min);
+  if (k === 'L') { q.xi = Math.max(q.xi, q.l + min); q.yi = Math.max(q.yi, q.t + min); q.r = Math.max(q.r, q.xi); q.b = Math.max(q.b, q.yi); }
+  return q;
+}
+const holeMir = it => stairType(it) !== 'straight' && it.turn === 'l' ? -1 : 1;
+function holeWorld(it) { const a = it.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), m = holeMir(it); return (x, y) => ({ x: it.x + x * m * c - y * s, y: it.y + x * m * s + y * c }); }
+function holeLocal(it, p) { const a = -it.rot * Math.PI / 180, dx = p.x - it.x, dy = p.y - it.y; return { x: (dx * Math.cos(a) - dy * Math.sin(a)) * holeMir(it), y: dx * Math.sin(a) + dy * Math.cos(a) }; }
+const roundHole = (q, n = 16) => Array.from({ length: n }, (_, i) => { const a = (i + 0.5) * 2 * Math.PI / n, R = q.o / Math.cos(Math.PI / n); return [R * Math.cos(a), R * Math.sin(a)]; });
+// Lochfläche als konvexe Stücke im Plan
 function stairHole(it) {
-  const hw = it.w / 2, hd = it.d / 2, rects = [];
-  if (stairType(it) === 'spiral') { const R = Math.min(hw, hd) / Math.cos(Math.PI / 16); return [Array.from({ length: 16 }, (_, i) => { const a = (i + 0.5) * Math.PI / 8; return { x: it.x + R * Math.cos(a), y: it.y + R * Math.sin(a) }; })]; }
-  if (stairType(it) === 'quarter' || stairType(it) === 'lland') {
-    const sw = stairPath(it).sw, m = it.turn === 'l' ? -1 : 1;
-    rects.push([-hw, -hd, -hw + sw, hd], [-hw + sw, -hd, hw, -hd + sw]);
-    if (m < 0) for (const r of rects) [r[0], r[2]] = [-r[2], -r[0]];
-  } else rects.push([-hw, -hd, hw, hd]);
-  const a = it.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
-  return rects.map(([x0, y0, x1, y1]) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => ({ x: it.x + x * c - y * s, y: it.y + x * s + y * c })));
+  const q = holeBox(it), W = holeWorld(it), rc = (x0, y0, x1, y1) => x1 - x0 < 1e-3 || y1 - y0 < 1e-3 ? null : [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  return (q.k === 'round' ? [roundHole(q)] : q.k === 'L' ? [rc(q.l, q.t, q.xi, q.b), rc(q.xi, q.t, q.r, q.yi)] : [rc(q.l, q.t, q.r, q.b)]).filter(Boolean).map(P => P.map(([x, y]) => W(x, y)));
+}
+// Umriss als ein Vieleck
+function holeOutline(it) {
+  const q = holeBox(it), W = holeWorld(it), P = q.k === 'round' ? roundHole(q, 32) : q.k === 'L' ? [[q.l, q.t], [q.r, q.t], [q.r, q.yi], [q.xi, q.yi], [q.xi, q.b], [q.l, q.b]] : [[q.l, q.t], [q.r, q.t], [q.r, q.b], [q.l, q.b]];
+  return P.map(([x, y]) => W(x, y)).filter((p, i, A) => dist(p, A[(i + 1) % A.length]) > 1e-4);
+}
+const holeHas = (it, p, e = 1e-3) => { if (it.hole === false) return false; const q = holeBox(it), { x, y } = holeLocal(it, p);
+  return q.k === 'round' ? Math.hypot(x, y) <= q.o + e : x >= q.l - e && y >= q.t - e && x <= q.r + e && y <= q.b + e && (q.k !== 'L' || x <= q.xi + e || y <= q.yi + e); };
+// Kanten zum Ziehen: { ks: betroffene Kanten, a, b, n: Richtung nach außen }. Liegen zwei auf einer Linie, ist es eine Kante.
+function holeEdges(it) {
+  const q = holeBox(it), W = holeWorld(it), O = W(0, 0), out = [], add = (ks, x0, y0, x1, y1) => { const a = W(x0, y0), b = W(x1, y1), v = W(...HOLE_N[ks[0]]); if (dist(a, b) > 0.02) out.push({ ks, a, b, n: { x: v.x - O.x, y: v.y - O.y } }); };
+  if (q.k === 'round') { for (const k of ['l', 'r', 't', 'b']) { const [x, y] = HOLE_N[k], v = W(x, y), c = W(x * q.o, y * q.o); out.push({ ks: ['o'], a: c, b: c, n: { x: v.x - O.x, y: v.y - O.y } }); } return out; }
+  add(['l'], q.l, q.t, q.l, q.b); add(['t'], q.l, q.t, q.r, q.t);
+  const L = q.k === 'L', jy = L && q.b - q.yi < 0.005, jx = L && q.r - q.xi < 0.005;
+  if (!L || jx || jy) { add(jx ? ['r', 'xi'] : ['r'], q.r, q.t, q.r, q.b); add(jy ? ['b', 'yi'] : ['b'], q.l, q.b, q.r, q.b); return out; }
+  add(['r'], q.r, q.t, q.r, q.yi); add(['yi'], q.xi, q.yi, q.r, q.yi); add(['xi'], q.xi, q.yi, q.xi, q.b); add(['b'], q.l, q.b, q.xi, q.b);
+  return out;
+}
+// Kanten um d nach außen schieben (minus = Boden weiter herausziehen)
+function moveHole(it, ks, d, round = v => v) {
+  const B = holeBase(it), o = {}, eff = q => { for (const k in B) o[k] = (k === 'l' || k === 't' ? -1 : 1) * (q[k] - B[k]); };
+  eff(holeBox(it)); for (const k of ks) o[k] = clamp(round(o[k] + d), -20, 10);
+  it.holeOff = o; eff(holeBox(it)); const keep = holeKind(it) === 'round' ? ['o'] : holeKind(it) === 'L' ? ['l', 'r', 't', 'b', 'xi', 'yi'] : ['l', 'r', 't', 'b'];
+  const res = {}; for (const k of keep) if (Math.abs(o[k]) > 0.0005) res[k] = r3(o[k]);
+  if (Object.keys(res).length) it.holeOff = res; else delete it.holeOff;
+}
+const holeFloors = it => { const f = project.floors.find(x => x.items.includes(it)); return { f, up: f && sortedFloors().find(x => x.elevation > f.elevation + 0.01) }; };
+const holeAtWall = (f, e) => !roomAt(f, { x: (e.a.x + e.b.x) / 2 + e.n.x * 0.06, y: (e.a.y + e.b.y) / 2 + e.n.y * 0.06 });
+const holeSide = e => (Math.abs(e.n.x) > Math.abs(e.n.y) ? (e.n.x > 0 ? 'rechte' : 'linke') : e.n.y > 0 ? 'untere' : 'obere') + ' Kante';
+// Boden, der über der Treppe stehen bleibt: kleinste Kopfhöhe { h, step } oder null
+function holeHead(it) {
+  const { f, up } = holeFloors(it); if (!up || !stairsInto(up).includes(it)) return null;
+  const st = stairPath(it), n = stairSteps(it), W = holeWorld({ ...it, turn: 'r' }), under = up.elevation - Math.max(up.slab, 0.02) - f.elevation - it.z; let best = null;
+  for (let i = 0; i < n; i++) for (const t of [0.1, 0.5, 0.9]) for (const k of [0.1, 0.5, 0.9]) {
+    const [a, b] = st.cut(st.stops[i] + (st.stops[i + 1] - st.stops[i]) * t), p = W(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k);
+    if (holeHas(it, p) || !roomAt(up, p)) continue; const hh = Math.min(under, ceilZ(f, roomAt(f, p)) - it.z) - it.h / n * (i + 1); if (!best || hh < best.h - 1e-6) best = { h: hh, step: i + 1 };
+  }
+  return best;
+}
+// Boden über die ersten Stufen ziehen, so weit darunter noch 2 m Kopfhöhe bleiben
+function coverSteps(it) {
+  const { f, up } = holeFloors(it), st = stairPath(it), n = stairSteps(it), under = Math.min(up.elevation - Math.max(up.slab, 0.02) - f.elevation, f.height) - it.z;
+  let i = 0; while (i < n && under - it.h / n * (i + 1) >= HEAD - 1e-6) i++;
+  if (!i) { toast(`Schon über der ersten Stufe wären es unter ${fmt(HEAD)} m Kopfhöhe. Das Loch bleibt, wie es ist.`, 4500); return; }
+  const B = holeBase(it), run = isLStair(it) ? it.d - st.sw : it.d - 0.2, s = Math.min(st.stops[i], run), q = holeBox(it);
+  moveHole(it, ['b'], B.b - s - q.b); changed(); const k = st.stops.filter(v => v > 1e-6 && v <= s + 1e-6).length;
+  toast(k ? `Boden liegt jetzt über ${k === 1 ? 'der ersten Stufe' : `den ersten ${k} Stufen`}. Darunter bleiben mindestens ${fmt(HEAD)} m Kopfhöhe.` : 'Der Boden reicht jetzt ein Stück über die erste Stufe.', 4500);
+}
+/* Maße am Loch: { key, label, a, b, L, ks: mögliche Kanten [zum Vergrößern nach außen] } */
+function holeDims(f, it) {
+  const q = holeBox(it), W = holeWorld(it), E = holeEdges(it), free = k => { const e = E.find(e => e.ks.includes(k)); return !!e && !holeAtWall(f, e); }, out = [], B = holeBase(it);
+  const add = (key, label, x0, y0, x1, y1, off, ks) => { const a = W(x0, y0), b = W(x1, y1), L = dist(a, b); if (L > 0.02) out.push({ key, label, a, b, L, off, ks }); };
+  if (q.k === 'round') { add('dia', 'Durchmesser', -q.o, 0, q.o, 0, 0, ['o']); return out; }
+  const order = (x, y) => free(x) || !free(y) ? [x, y] : [y, x], L = isLStair(it), low = L || free('b') || !free('t'), rgt = L || free('r') || !free('l'), far = L ? 34 : 16;
+  const yo = low ? q.b : q.t, xo = rgt ? q.r : q.l;
+  add('w', 'Öffnung: lichte Breite', q.l, yo, q.r, yo, low ? far : -far, order('r', 'l')); add('d', 'Öffnung: lichte Tiefe', xo, q.t, xo, q.b, rgt ? -far : far, order('b', 't'));
+  if (q.k === 'L') { const step = q.r - q.xi > 0.005 && q.b - q.yi > 0.005; if (step) add('aw', 'Öffnung über dem Antritt', q.l, yo, q.xi, yo, 16, ['xi']); if (step) add('ad', 'Öffnung über dem Austritt', xo, q.t, xo, q.yi, -16, ['yi']); }
+  else if (L) { add('ew', 'Treppenauge: lichte Breite', B.xi, yo, q.r, yo, 16, ['r']); add('ed', 'Treppenauge: lichte Tiefe', xo, B.yi, xo, q.b, -16, ['b']); }
+  return out;
+}
+// Treppenhaus: Unter dieser Treppe kommt eine andere an. Dann ist auch die massive Bauart unten offen, sonst wäre der Weg nach unten zugemauert.
+function overHole(it) {
+  const { f } = holeFloors(it), H = f ? stairsInto(f) : []; if (!H.length) return false;
+  const st = stairPath(it), W = holeWorld({ ...it, turn: 'r' }); let n = 0;
+  for (let i = 1; i < 20; i++) { const c = st.mid(st.L * i / 20), p = W(c.x, c.y); if (H.some(o => holeHas(o, p))) n++; }
+  return n > 1;
+}
+const eyeOf = it => { const sw = stairPath(it).sw; return { sw, w: Math.max(0, r3(it.w - 2 * sw)) }; };   // U-Form: Abstand zwischen den beiden Läufen
+function setEye(it, v) { const { sw } = eyeOf(it); it.sw = r3(sw); it.w = r3(2 * sw + Math.max(0, v)); }
+const stairById = id => { for (const f of project.floors) { const it = f.items.find(x => x.id === id); if (it) return it; } };
+async function editHoleDim(f, act) {
+  const it = stairById(act.id); if (!it) return;
+  if (act.type === 'eye') {
+    const r = await lenDialog('Treppenauge', 'Lichte Breite zwischen den Läufen', fmt(eyeOf(it).w), null, 'm', 'Die Laufbreite bleibt gleich, die Treppe wird breiter oder schmaler. Rückgängig mit ↶.', null, true); if (!r) return;
+    setEye(it, r.v); changed(); toast(`Treppenauge jetzt ${fmt(r.v)} m`); return;
+  }
+  const D = holeDims(f, it).find(d => d.key === act.key); if (!D) return;
+  const E = holeEdges(it), ch = D.ks.map(k => { const e = E.find(e => e.ks.includes(k)); return { k, ks: e ? e.ks : [k], label: e ? holeSide(e) + (holeAtWall(f, e) ? ' (an der Wand)' : '') : 'Kante', edge: true }; });
+  const r = await lenDialog('Treppenloch', D.label, fmt(D.L), ch, 'm', 'Das Loch rückt immer mit der Treppe mit. Rückgängig mit ↶.', null, true); if (!r) return;
+  moveHole(it, r.choice.ks, (r.v - D.L) / (D.key === 'dia' ? 2 : 1)); changed(); const now = holeDims(f, it).find(d => d.key === act.key);
+  toast(now && Math.abs(now.L - r.v) > 0.002 ? `Weiter geht es hier nicht: ${fmt(now.L)} m` : `${D.label} jetzt ${fmt(r.v)} m`);
+}
+// Kante ziehen: fängt an Wandflächen, an der Treppe, an Stufenkanten und am Raster
+function dragHole(f, it, ks, p, orig) {
+  if (orig) it.holeOff = clone(orig); else delete it.holeOff;
+  const e = holeEdges(it).find(e => e.ks[0] === ks[0] && (ks[0] !== 'o' || (p.n && Math.abs(e.n.x - p.n.x) + Math.abs(e.n.y - p.n.y) < 1e-6))); if (!e) return;
+  const at = q => (q.x - it.x) * e.n.x + (q.y - it.y) * e.n.y, c0 = at(e.a), want = c0 + (p.x - p.x0) * e.n.x + (p.y - p.y0) * e.n.y, tol = 10 / view.s; let hit = null;
+  if (project.settings.snapObj !== false) {
+    const offer = c => { if (Math.abs(c - want) < tol && (hit == null || Math.abs(c - want) < Math.abs(hit - want))) hit = c; }, line = (a, b) => { const L = dist(a, b); if (L > 0.05 && Math.abs((b.x - a.x) * e.n.x + (b.y - a.y) * e.n.y) < 0.01 * L) offer(at(a)); };
+    for (const r of f.rooms) r.points.forEach((a, i) => line(a, r.points[(i + 1) % r.points.length]));
+    for (const o of f.items) if (isChim(o)) itemCorners(o).forEach((a, i, Q) => line(a, Q[(i + 1) % 4]));
+    const B = holeBase(it), st = stairPath(it);
+    if (ks[0] !== 'o') { for (const k in B) if (HOLE_N[k] && Math.abs(HOLE_N[k][0]) === Math.abs(HOLE_N[ks[0]][0])) offer((HOLE_N[ks[0]][0] + HOLE_N[ks[0]][1]) * B[k]);
+      if (ks[0] === 'b' && holeKind(it) !== 'round') for (const t of st.stops) if (t <= it.d - (isLStair(it) || isUStair(it) ? st.sw : 0) + 1e-6) offer(B.b - t); }
+  }
+  moveHole(it, ks, (hit ?? want) - c0, hit != null ? undefined : gridRound);
+}
+function drawHole(f, it, selected) {
+  const P = holeOutline(it); pathPoly(P); ctx.stroke(); if (!selected || viewOnly()) return;
+  for (const e of holeEdges(it)) {   // Griffe: kleiner Balken auf der Kantenmitte
+    const a = w2s({ x: (e.a.x + e.b.x) / 2, y: (e.a.y + e.b.y) / 2 }); ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(Math.atan2(e.n.y, e.n.x));
+    ctx.fillStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(-4.5, -11, 9, 22, 4.5); ctx.fill(); ctx.stroke(); ctx.restore();
+  }
+  for (const d of holeDims(f, it)) dimLine(d.a, d.b, d.off, fmt(d.L), { force: true, ...dimLook('free'), act: { type: 'hole', id: it.id, key: d.key } });
+  drawEyeDim(it);
+}
+function drawEyeDim(it) {   // Treppenauge der U-Form
+  if (!isUStair(it)) return; const { sw, w } = eyeOf(it), W = holeWorld(it), y = it.d * 0.18;
+  if (w > 0.005) dimLine(W(-it.w / 2 + sw, y), W(it.w / 2 - sw, y), 0, fmt(w), { force: true, ...dimLook('free'), act: { type: 'eye', id: it.id } });
+}
+function holePanel(p, it, here) {   // here = auf dem Stockwerk mit dem Loch ausgewählt
+  const { f, up } = holeFloors(it), on = up && stairsInto(up).includes(it);
+  if (!here) p.append(h('h3', {}, 'Treppenloch'), checkRow('Loch in der Decke', () => it.hole !== false, v => it.hole = v));
+  if (it.hole === false) { if (!here) p.append(foldEnd()); return; }
+  if (up && !on) p.append(h('div', { class: 'hint' }, `Die Treppe endet nicht auf der Höhe von „${up.name}“, deshalb kein Treppenloch.`,
+    h('div', { class: 'btns' }, h('button', { onclick: () => { it.h = r3(up.elevation - f.elevation - it.z); changed(); } }, 'Höhe anpassen'))));
+  if (on) {
+    const q = holeBox(it), k = holeKind(it), setForm = v => { it.holeForm = v; delete it.holeOff; };
+    if (isLStair(it)) p.append(selectRow('Form', [['rect', 'Rechteckig, mit Treppenauge'], ['stair', 'Folgt der Treppe (L-Form)']], () => k === 'L' ? 'stair' : 'rect', setForm));
+    if (stairType(it) === 'spiral') p.append(selectRow('Form', [['round', 'Rund'], ['rect', 'Eckig']], () => k, setForm));
+    const D = holeDims(up, it), num = (key, label) => { const d = D.find(x => x.key === key); if (d) p.append(numRow(label, () => d.L, v => { const e = holeEdges(it).find(e => e.ks.includes(d.ks[0])); moveHole(it, e ? e.ks : [d.ks[0]], (v - d.L) / (key === 'dia' ? 2 : 1)); }, { min: 0.2 })); };
+    num('w', 'Lichte Breite'); num('d', 'Lichte Tiefe'); num('dia', 'Durchmesser'); num('ew', 'Auge Breite'); num('ed', 'Auge Tiefe');
+    const hd = holeHead(it);
+    if (hd) p.append(h('div', { class: 'hint' }, hd.h < HEAD - 0.005 ? `⚠️ Nur ${fmt(hd.h)} m Kopfhöhe über Stufe ${hd.step}: Dort liegt noch Boden über der Treppe. Üblich sind mindestens ${fmt(HEAD)} m.` : `✓ Kopfhöhe unter dem Boden: ${fmt(hd.h)} m (über Stufe ${hd.step}).`));
+    p.append(h('div', { class: 'btns' },
+      here ? null : h('button', { class: 'primary', title: `Wechselt nach „${up.name}“, dort lassen sich die Kanten des Lochs ziehen`, onclick: () => { selectRef({ kind: 'hole', id: it.id, floorId: up.id }); closeSheetOnMobile(); toast('Kante ziehen oder Maß antippen.', 4000); } }, '↔ Kanten im Plan ziehen'),
+      stairType(it) === 'straight' || isLStair(it) ? h('button', { title: `Zieht den Boden so weit über den Antritt, dass noch ${fmt(HEAD)} m Kopfhöhe bleiben`, onclick: () => coverSteps(it) }, 'Erste Stufen zudecken') : null,
+      it.holeOff ? h('button', { title: 'Kanten wieder an die Treppe legen', onclick: () => { delete it.holeOff; changed(); } }, 'Zurücksetzen') : null));
+  }
+  if (!here) p.append(foldEnd());
 }
 // Konvexes Vieleck minus konvexes Loch → konvexe Reststücke
 function cutConvex(poly, hole) {
@@ -2018,7 +2168,7 @@ function removeLinksTo(kind, id) { project.links = project.links.filter(l => !((
 function refOf(kind, id, floorId = currentFloorId) { return { floorId, kind, id }; }
 function resolveRef(ref) { const f = floorById(ref.floorId); if (!f) return null; const el = findEl(ref.kind, ref.id, f); return el ? { f, el } : null; }
 function elCenter(f, kind, el) {
-  if (kind === 'node' || kind === 'item') return { x: el.x, y: el.y };
+  if (kind === 'node' || kind === 'item' || kind === 'hole') return { x: el.x, y: el.y };
   if (kind === 'wall') { const A = N(f, el.a), B = N(f, el.b); return { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 }; }
   if (kind === 'opening') { const fr = openingFrame(f, el); return fr ? fr.c : { x: 0, y: 0 }; }
   if (kind === 'room') return centroid(el.points);
@@ -2026,13 +2176,14 @@ function elCenter(f, kind, el) {
   if (kind === 'pipe') return pipeMid(el);
   return { x: 0, y: 0 };
 }
-const KIND_LABEL = { node: 'Eckpunkt', wall: 'Wand', opening: 'Öffnung', room: 'Raum', item: 'Objekt', link: 'Verknüpfung', dim: 'Bemaßung', pipe: 'Leitung' };
+const KIND_LABEL = { node: 'Eckpunkt', wall: 'Wand', opening: 'Öffnung', room: 'Raum', item: 'Objekt', link: 'Verknüpfung', dim: 'Bemaßung', pipe: 'Leitung', hole: 'Loch im Boden' };
 function elName(f, kind, el) {
   if (kind === 'wall') { const q = viewOnly() && wallSec(f, el); return el.name || `Wand ${fmt(q ? q.L : wallRun(f, el).len)} m`; }
   if (kind === 'opening') return el.name || ({ door: 'Tür', window: 'Fenster', passage: 'Durchgang' }[el.type]);
   if (kind === 'room') return el.name || 'Raum';
   if (kind === 'item') return el.name || 'Objekt';
   if (kind === 'node') return 'Eckpunkt';
+  if (kind === 'hole') return 'Treppenloch';
   if (kind === 'link') return el.label || 'Verknüpfung';
   if (kind === 'pipe') return el.name || medName(el.m, el.s);
   if (kind === 'dim') return el.label || `Maß ${fmt(dimGeom(el).L)} m`;
@@ -2041,7 +2192,7 @@ function elName(f, kind, el) {
 function elIcon(kind, el) {
   if (kind === 'item') return (LIBMAP[el.type] || LIBMAP.box).ic;
   if (kind === 'opening') return el.type === 'window' ? '🪟' : '🚪';
-  return { wall: '🧱', room: '⬚', node: '•', link: '🔗', dim: '📏', pipe: '〰️' }[kind] || '';
+  return { wall: '🧱', room: '⬚', node: '•', link: '🔗', dim: '📏', pipe: '〰️', hole: '🕳️' }[kind] || '';
 }
 function refName(ref) { const r = resolveRef(ref); return r ? elName(r.f, ref.kind, r.el) : '(gelöscht)'; }
 function linksOf(kind, id) { return project.links.filter(l => (l.a.kind === kind && l.a.id === id) || (l.b.kind === kind && l.b.id === id)); }
@@ -2140,10 +2291,10 @@ function draw() {
     if (!fltOff('rcolor')) { pathPoly(r.points); ctx.fillStyle = roomFill(r); ctx.fill(); }
   }
   drawAusbau(f);
-  // Treppenloch: Treppe von unten, blass und nicht anklickbar
+  // Treppenloch: Treppe von unten, blass; was unter dem Boden liegt, ist verdeckt
   for (const it of stairsInto(f)) {
-    for (const q of stairHole(it)) { pathPoly(q); ctx.fillStyle = C.paper; ctx.fill(); }
-    if (itemOff(it)) continue; const q = w2s(it); ctx.save(); ctx.globalAlpha = 0.45; ctx.translate(q.x, q.y); ctx.rotate(it.rot * Math.PI / 180); drawStair(it); ctx.restore();
+    const P = holeOutline(it); pathPoly(P); ctx.fillStyle = C.paper; ctx.fill(); ctx.strokeStyle = C.dim; ctx.lineWidth = 1.2; ctx.stroke();
+    if (itemOff(it)) continue; const q = w2s(it); ctx.save(); pathPoly(P); ctx.clip(); ctx.globalAlpha = 0.45; ctx.translate(q.x, q.y); ctx.rotate(it.rot * Math.PI / 180); drawStair(it); ctx.restore();
   }
   // Wände: erst Kontur, dann Füllung → Ecken verschmelzen
   const quads = f.walls.map(w => [w, wallQuad(f, w, deg)]);
@@ -2377,7 +2528,12 @@ function drawWallThickness(f, w) {
   ctx.fillStyle = C.wallEdge; ctx.fillText(txt, 0, 0.5); ctx.restore();
   dimHits.push({ cx: q.x, cy: q.y, ang, w: ctx.measureText(txt).width + 8, h: Math.max(px, 12), act: { type: 'thick', wallId: w.id } });
 }
+function holeGrip(x, y) {   // Griffe am ausgewählten Treppenloch gehen vor, auch wenn weit herausgezoomt ein Maß darüber liegt
+  const it = selection && selection.kind === 'hole' && tool === 'select' && !viewOnly() && findEl('hole', selection.id);
+  return !!it && holeEdges(it).some(e => { const q = w2s({ x: (e.a.x + e.b.x) / 2, y: (e.a.y + e.b.y) / 2 }); return Math.hypot(q.x - x, q.y - y) < (lastPtrType === 'touch' ? 16 : 9); });
+}
 function dimHitAt(x, y) {   // liegen mehrere Zahlen dicht beieinander, zählt die nächste
+  if (holeGrip(x, y)) return null;
   let best = null, bd = 1e9;
   for (let i = dimHits.length - 1; i >= 0; i--) {
     const d = dimHits[i], c = Math.cos(-d.ang), s = Math.sin(-d.ang), dx = x - d.cx, dy = y - d.cy;
@@ -2389,7 +2545,7 @@ function dimHitAt(x, y) {   // liegen mehrere Zahlen dicht beieinander, zählt d
 }
 // Maßlinie selbst (nicht nur die Zahl): zum Verschieben, nur wo nichts anderes liegt
 function dimLineHitAt(x, y) {
-  const hh = hitTest(F(), s2w(x, y)); if (hh && hh.kind !== 'room') return null;
+  if (holeGrip(x, y)) return null; const hh = hitTest(F(), s2w(x, y)); if (hh && hh.kind !== 'room' && hh.kind !== 'hole') return null;
   const tol = lastPtrType === 'touch' ? 10 : 5;
   return dimHits.find(d => d.mv && projOnSeg({ x, y }, d.mv.P, d.mv.Q).d < tol) || null;
 }
@@ -2833,10 +2989,10 @@ async function tapDim(hit) {
   }
   dimEditing = mv && !mv.keep ? mv : null; try { await editDim(act); } finally { dimEditing = null; }
 }
-async function lenDialog(title, label, value, choices, unit = 'm', note, lock) {   // lock: { fixed } = Maß kann fest sein
+async function lenDialog(title, label, value, choices, unit = 'm', note, lock, zero) {   // lock: { fixed } = Maß kann fest sein
   const inp = h('input', { value: String(value).replace('.', ','), inputmode: 'decimal', style: 'width:100%;font-size:18px' });
   let pick = choices && choices.length ? 0 : -1;
-  const chs = choices && choices.length > 1 ? h('div', { class: 'field' }, h('label', {}, choices.some(c => c.k === 'house') ? 'Was soll sich bewegen?' : 'Welche Wand rückt?'),
+  const chs = choices && choices.length > 1 ? h('div', { class: 'field' }, h('label', {}, choices.some(c => c.k === 'house') ? 'Was soll sich bewegen?' : choices.some(c => c.edge) ? 'Welche Kante rückt?' : 'Welche Wand rückt?'),
     ...choices.map((c, i) => { const rb = h('input', { type: 'radio', name: 'dimside', checked: i === 0 }); rb.onchange = () => pick = i;
       return h('label', { style: 'display:flex;gap:8px;align-items:center;font-size:14px;color:var(--text);padding:4px 0' }, rb, c.label); })) : null;
   const ok = await modal({ title, body: h('div', {}, h('div', { class: 'field' }, h('label', {}, label + ` (${unit})`), inp), chs,
@@ -2846,12 +3002,13 @@ async function lenDialog(title, label, value, choices, unit = 'm', note, lock) {
   if (ok === 'delall') { hideDim(dimEditing, dimEditing.all); return null; }
   if (ok === 'del') { if (lock && lock.drop) lock.drop(); hideDim(dimEditing, dimEditing.key); return null; }
   if (!ok) return null;
-  const v = parseLen(inp.value); if (v == null || v < 0 || (v === 0 && !(lock && lock.zero))) { toast('Bitte eine Zahl eingeben.'); return null; }
+  const v = parseLen(inp.value); if (v == null || v < 0 || (v === 0 && !zero && !(lock && lock.zero))) { toast('Bitte eine Zahl eingeben.'); return null; }
   return { v, choice: choices && choices[pick] };
 }
 async function editDim(act) {
   const f = F();
   if (act.type === 'chim') { await editChimDim(f, act); return; }
+  if (act.type === 'hole' || act.type === 'eye') { await editHoleDim(f, act); return; }
   if (act.type === 'opgap') { await openGapDlg(f, act.r, { o: act.id, k: act.k }, act.id); return; }
   if (act.type === 'opw') { const o = opById(f, act.id); if (o) await openWidthDlg(f, o); return; }
   if (act.type === 'shape') {
@@ -3058,6 +3215,12 @@ function drawHighlight(f, ref, color, lw) {
     const q = w2s(el); ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(el.rot * Math.PI / 180);
     const w = Math.max(el.w * view.s, 14) + 6, d = Math.max(el.d * view.s, 14) + 6; ctx.strokeRect(-w / 2, -d / 2, w, d); ctx.restore();
     if (ref === selection && !viewOnly() && bigEnough(el)) for (const p of itemCorners(el)) { const c = w2s(p); ctx.beginPath(); ctx.arc(c.x, c.y, 5, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke(); }
+    if (ref === selection && !viewOnly() && el.type === 'treppe') {
+      const { up } = holeFloors(el); drawEyeDim(el);
+      if (up && el.holeOff && stairsInto(up).includes(el)) { ctx.save(); pathPoly(holeOutline(el)); ctx.setLineDash([7, 5]); ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore(); }   // Loch darüber gestrichelt, wenn es von der Treppe abweicht
+    }
+  } else if (ref.kind === 'hole') {
+    drawHole(f, el, ref === selection);
   } else if (ref.kind === 'opening') {
     const fr = openingFrame(f, el); if (!fr) return; const t = fr.w.thickness / 2 + 0.04, hw = el.width / 2;
     pathPoly([[-hw, t], [hw, t], [hw, -t], [-hw, -t]].map(([a, c]) => ({ x: fr.c.x + fr.u.x * a + fr.n.x * c, y: fr.c.y + fr.u.y * a + fr.n.y * c }))); ctx.stroke();
@@ -3309,6 +3472,11 @@ function hitTest(f, p, opt = {}) {
     const d = findEl('dim', selection.id, f);
     if (d) for (const k of ['a', 'b']) if (dist(d[k], p) < tol * 1.3) return { kind: 'dimEnd', id: d.id, end: k };
   }
+  if (selection && selection.kind === 'hole' && !opt.noVertex && !viewOnly()) {   // Kanten des ausgewählten Treppenlochs
+    const it = findEl('hole', selection.id, f); let best = null, bd = tol * 1.2;
+    if (it) for (const e of holeEdges(it)) { const m = { x: (e.a.x + e.b.x) / 2, y: (e.a.y + e.b.y) / 2 }, d = Math.min(projOnSeg(p, e.a, e.b).d, dist(m, p) - 6 / view.s); if (d < bd) { bd = d; best = { kind: 'holeEdge', id: it.id, ks: e.ks, n: e.n }; } }
+    if (best) return best;
+  }
   if (selection && selection.kind === 'item' && !opt.noVertex) {   // Eckpunkte der ausgewählten Treppe / des Schornsteins
     const it = findEl('item', selection.id, f);
     if (it && bigEnough(it)) { const C4 = itemCorners(it), i = C4.findIndex(c => dist(c, p) < Math.min(tol * 1.2, Math.max(tol * 0.6, Math.min(it.w, it.d) * 0.45))); if (i >= 0) return { kind: 'itemCorner', id: it.id, index: i }; }
@@ -3344,6 +3512,7 @@ function hitTest(f, p, opt = {}) {
     if (projOnSeg(ps, a, b).d < pxTol() || dist(ps, mid) < 22) return { kind: 'dim', id: d.id };
   }
   const w = wallUnder(f, p); if (w) return { kind: 'wall', id: w.id };
+  if (!opt.noNodes && !viewOnly()) { const ho = stairsInto(f).find(it => holeHas(it, p)); if (ho) return { kind: 'hole', id: ho.id }; }
   if (!fltOff('links')) for (const l of project.links) {
     const L = linkScreen(l, f); if (!L || !(L.onA && L.onB)) continue;
     for (let i = 0; i <= 20; i++) if (dist(bez(L.pa, L.c, L.pb, i / 20), ps) < pxTol()) return { kind: 'link', id: l.id };
@@ -3414,8 +3583,8 @@ cv.addEventListener('pointermove', e => {
     hover = null; cv.style.cursor = 'move';
   } else if (e.pointerType !== 'touch' && (tool === 'select' || tool === 'link')) {
     const hh = hitTest(F(), mouseW, { noNodes: tool === 'link' });
-    hover = hh && hh.kind !== 'roomVertex' && hh.kind !== 'dimEnd' && hh.kind !== 'itemCorner' && hh.kind !== 'pipePt' ? hh : null;
-    cv.style.cursor = hh ? (hh.kind === 'room' || hh.kind === 'link' || (hh.kind === 'pipe' && !sameRef(selection, 'pipe', hh.id)) || (wallsFixed() && (hh.kind === 'wall' || hh.kind === 'node')) ? 'pointer' : 'move') : 'default';
+    hover = hh && hh.kind !== 'roomVertex' && hh.kind !== 'dimEnd' && hh.kind !== 'itemCorner' && hh.kind !== 'pipePt' && hh.kind !== 'holeEdge' ? hh : null;
+    cv.style.cursor = hh && hh.kind === 'holeEdge' ? (Math.abs(hh.n.x) > Math.abs(hh.n.y) ? 'ew-resize' : 'ns-resize') : hh ? (hh.kind === 'room' || hh.kind === 'hole' || hh.kind === 'link' || (hh.kind === 'pipe' && !sameRef(selection, 'pipe', hh.id)) || (wallsFixed() && (hh.kind === 'wall' || hh.kind === 'node')) ? 'pointer' : 'move') : 'default';
     if (tool === 'link') cv.style.cursor = hh ? 'pointer' : 'crosshair';
   } else { hover = null; cv.style.cursor = tool === 'select' ? 'default' : 'crosshair'; }
   requestDraw();
@@ -3469,7 +3638,7 @@ function toolDown(p, e) {
   if (tool === 'opref') { pickRefDown(f, p); return; }
   if (tool === 'select') {
     const hh = hitTest(f, p);
-    if (!hh || hh.kind === 'room' || hh.kind === 'link') {
+    if (!hh || hh.kind === 'room' || hh.kind === 'link' || hh.kind === 'hole') {
       ptr.mode = 'clickpan'; ptr.hit = hh;
       if (hh && hh.kind === 'link') { selection = { kind: 'link', id: hh.id }; renderPanel(); }
       return;
@@ -3477,8 +3646,8 @@ function toolDown(p, e) {
     // Wände und Ecken sind fest: Ziehen verschiebt die Ansicht, geändert wird nur über die Maße (abschaltbar unter 🧲)
     if (wallsFixed() && (hh.kind === 'wall' || hh.kind === 'node')) { ptr.mode = 'clickpan'; ptr.hit = hh; return; }
     if (hh.kind === 'pipe' && !sameRef(selection, 'pipe', hh.id)) { ptr.mode = 'clickpan'; ptr.hit = hh; return; }   // erst antippen, dann ziehen
-    selection = { kind: hh.kind === 'roomVertex' ? 'room' : hh.kind === 'dimEnd' ? 'dim' : hh.kind === 'itemCorner' ? 'item' : hh.kind === 'pipePt' ? 'pipe' : hh.kind, id: hh.id };
-    ptr.mode = 'drag'; ptr.hit = hh; if (hh.kind === 'pipe' || hh.kind === 'pipePt') ptr.orig = clone(findEl('pipe', hh.id, f));
+    selection = { kind: hh.kind === 'roomVertex' ? 'room' : hh.kind === 'dimEnd' ? 'dim' : hh.kind === 'itemCorner' ? 'item' : hh.kind === 'pipePt' ? 'pipe' : hh.kind === 'holeEdge' ? 'hole' : hh.kind, id: hh.id };
+    ptr.mode = 'drag'; ptr.hit = hh; if (hh.kind === 'holeEdge') ptr.orig = clone(findEl('hole', hh.id, f).holeOff || null); if (hh.kind === 'pipe' || hh.kind === 'pipePt') ptr.orig = clone(findEl('pipe', hh.id, f));
     if (hh.kind === 'node') ptr.orig = { ...N(f, hh.id) };
     if (hh.kind === 'roomVertex') { const r = findEl('room', hh.id, f); ptr.orig = { pts: r.points.map(q => ({ ...q })) }; }
     if (hh.kind === 'wall') { const w = findEl('wall', hh.id, f); ptr.orig = { a: { ...N(f, w.a) }, b: { ...N(f, w.b) } }; }
@@ -3644,6 +3813,8 @@ function applyDrag(p) {
       if (hx && hy && !ptr.told) { ptr.told = true; toast(`„${it.name}“ ist fest bemaßt. Abstand antippen zum Ändern oder Lösen.`, 4000); }
     }
     syncPipes(false);
+  } else if (hh.kind === 'holeEdge') {
+    const it = findEl('hole', hh.id, f); if (it) dragHole(f, it, hh.ks, { x: p.x, y: p.y, x0: ptr.start.x, y0: ptr.start.y, n: hh.n }, ptr.orig);
   } else if (hh.kind === 'pipe' || hh.kind === 'pipePt') {
     const q = findEl('pipe', hh.id, f), O = ptr.orig; q.pts = clone(O.pts); q.e1 = O.e1; q.e2 = O.e2;
     if (hh.kind === 'pipe') movePipeSeg(q, hh.seg, { x: p.x - ptr.start.x, y: p.y - ptr.start.y });
@@ -3710,6 +3881,7 @@ function deleteSelection() {
   else if (kind === 'item' && isChim(findEl('item', id, f))) { const c = findEl('item', id, f); removeChimney(c.cid); toast(`„${c.name}“ in allen Stockwerken gelöscht. Rückgängig mit ↶.`); }
   else if (kind === 'node') { for (const w of f.walls.filter(w => w.a === id || w.b === id)) removeWall(f, w.id); }
   else if (kind === 'link') project.links = project.links.filter(l => l.id !== id);
+  else if (kind === 'hole') { const it = findEl('hole', id, f); if (it) { it.hole = false; toast('Treppenloch geschlossen. Wieder öffnen: Treppe anklicken → „Treppenloch“, oder ↶.', 4500); } }
   else { f[COLL[kind]] = f[COLL[kind]].filter(e => e.id !== id); removeLinksTo(kind, id); }
   cleanupNodes(f); selection = null; changed();
 }
@@ -4431,6 +4603,12 @@ function fillPanel(p) {
   p.append(h('h2', {}, h('span', { style: 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, title), xb));
   p.append(h('div', { class: 'muted', style: 'margin:-6px 0 12px;font-size:12px' }, KIND_LABEL[kind] + (kind !== 'link' ? ' · ' + f.name : '')));
   if (viewOnly()) { renderView(p, f, kind, el); return; }
+  if (kind === 'hole') {
+    holePanel(p, el, true);
+    p.append(h('div', { class: 'btns' }, h('button', { onclick: () => selectRef({ kind: 'item', id: el.id, floorId: holeFloors(el).f.id }) }, '🪜 Zur Treppe')),
+      h('div', { class: 'hint' }, 'Kante ziehen = Boden herausziehen oder wegnehmen. Maß antippen = genauen Wert eingeben. Das Loch rückt mit der Treppe mit.'));
+    return;
+  }
   if (kind === 'wall') {
     const run = wallRun(f, el);
     p.append(textRow('Bezeichnung', () => el.name, v => run.walls.forEach(w => w.name = v), { placeholder: 'z. B. Außenwand Süd', focus: 'name' }));
@@ -4510,25 +4688,24 @@ function fillPanel(p) {
       p.append(selectRow('Form', STAIRS, () => stairType(el), v => { el.stair = v; [el.w, el.d] = STAIR_SIZE[v]; if (v !== 'straight') { el.sw = el.sw || 0.95; el.turn = el.turn || 'r'; }
         if (!buildsFor(v).some(([b]) => b === stairBuildOf(el))) el.build = buildsFor(v)[0][0]; if (el.railAuto) autoRail(f, el); }));
       p.append(selectRow('Bauart', buildsFor(stairType(el)), () => stairBuildOf(el), v => { if (el.color === BUILD_COL[stairBuildOf(el)]) el.color = BUILD_COL[v]; el.build = v; delete el.riser; }));
+      if (stairBuildOf(el) === 'massiv' && overHole(el)) p.append(h('div', { class: 'hint' }, 'Darunter kommt die Treppe von unten an. Deshalb ist diese hier unten offen, damit man hindurchkommt.'));
       if (/stahl|holz|holm/.test(stairBuildOf(el)) && stairType(el) !== 'spiral') p.append(checkRow('Setzstufen (geschlossen)', () => hasRiser(el), v => el.riser = v));
       p.append(selectRow('Geländer', [['none', 'keins'], ['l', 'links'], ['r', 'rechts'], ['both', 'beidseitig']], () => el.rail || 'none', v => { el.rail = v; el.railAuto = false; }));
       if (stairBuildOf(el) === 'krag' && !(el.rot % 90) && !chimGaps(f, el).some(g => g.gap < 0.03)) p.append(h('div', { class: 'hint' }, '⚠️ Diese Treppe wird nur von der Wand gehalten, steht aber an keiner Wand. Wähle oben „Ecke“ oder „Wand“.'));
       if (stairType(el) !== 'straight') {
         p.append(selectRow('Drehrichtung', [['r', 'rechts herum'], ['l', 'links herum']], () => el.turn || 'r', v => { el.turn = v; if (el.railAuto) autoRail(f, el); }));
         if (stairType(el) !== 'spiral') p.append(numRow('Laufbreite', () => st.sw, v => el.sw = v, { min: 0.4 }));
+        if (isUStair(el)) p.append(numRow('Treppenauge', () => eyeOf(el).w, v => setEye(el, v), { min: 0 }));
       }
       p.append(numRow('Stufen', () => el.steps, v => el.steps = v == null ? null : Math.round(v), { step: 1, min: 2, max: 60, unit: '', allowEmpty: true, placeholder: n + ' (automatisch)' }));
       p.append(h('div', { class: 'stat' },
         h('div', {}, h('b', {}, String(n)), h('span', {}, 'Steigungen')),
         h('div', {}, h('b', {}, fmt(rise * 100, 1) + ' cm'), h('span', {}, 'Stufenhöhe')),
         h('div', {}, h('b', {}, fmt(going * 100, 1) + ' cm'), h('span', {}, 'Auftritt'))));
-      p.append(checkRow('Treppenloch in der Decke', () => el.hole !== false, v => el.hole = v));
-      if (el.hole !== false) {
-        const up = sortedFloors().find(x => x.elevation > f.elevation + 0.01);
-        if (up && !stairsInto(up).includes(el)) p.append(h('div', { class: 'hint' }, `Die Treppe endet nicht auf der Höhe von „${up.name}“, deshalb kein Treppenloch.`,
-          h('div', { class: 'btns' }, h('button', { onclick: () => { el.h = r3(up.elevation - f.elevation - el.z); changed(); } }, 'Höhe anpassen'))));
-      }
       if (rise > 0.2 || going < 0.21) p.append(h('div', { class: 'hint' }, 'Die Treppe ist sehr steil. Angenehm sind etwa 17–19 cm Stufenhöhe und 26–29 cm Auftritt: Tiefe oder Breite vergrößern.'));
+      holePanel(p, el);
+      const ho = stairsInto(f).find(o => itemCorners(el).some(c => holeHas(o, c)) || holeHas(o, el));
+      if (ho) p.append(h('div', { class: 'btns' }, h('button', { title: 'Das Loch im Boden, durch das die Treppe von unten ankommt', onclick: () => { selection = { kind: 'hole', id: ho.id }; renderPanel(); requestDraw(); closeSheetOnMobile(); } }, '🕳️ Loch im Boden hier')));
     }
     if (isChim(el)) {
       if (el.type === 'schacht') shaftPanel(p, f, el); else {
@@ -5968,8 +6145,9 @@ function startWalk() {
   const sel = selection && findEl(selection.kind, selection.id, f);
   // Start beim gewählten Raum/Objekt – aber nur, wenn das innerhalb eines Raums liegt
   let start = sel && (selection.kind === 'room' || selection.kind === 'item') ? elCenter(f, selection.kind, sel) : null;
+  if (start && sel.type === 'treppe') { const c = stairPath(sel).mid(0); start = holeWorld({ ...sel, turn: 'r' })(c.x, c.y + (stairType(sel) === 'spiral' ? 0 : 0.6)); }   // vor der ersten Stufe
   if (!start || !f.rooms.some(r => pointInPoly(start, r.points))) start = bestSpot(f);
-  walk.x = start.x; walk.y = start.y; walk.yaw = 0; walk.pitch = 0; walk.eyeY = f.elevation + EYE;
+  walk.x = start.x; walk.y = start.y; walk.yaw = 0; walk.pitch = 0; walk.foot = f.elevation; walk.eyeY = walk.foot + EYE;
   T3.cam.fov = 70; T3.cam.near = 0.05; T3.cam.updateProjectionMatrix(); T3.cam.rotation.order = 'YXZ';
   $('#walkBtn').classList.add('active'); $('#walkBtn .lbl').textContent = 'Beenden';
   $('#walkCard').innerHTML = walkCardHTML(); $('#wrap3d').classList.add('walking'); $('#joy').classList.toggle('touch', isTouch());
@@ -5997,7 +6175,7 @@ function bestSpot(f) {
 }
 function walkTeleport(p, floorId = currentFloorId) {
   if (floorId !== currentFloorId) { currentFloorId = floorId; renderTabs(); renderPanel(); }
-  walk.x = p.x; walk.y = p.y; walk.eyeY = F().elevation + EYE; dirty3d = true; requestDraw();
+  walk.x = p.x; walk.y = p.y; walk.foot = F().elevation; walk.eyeY = walk.foot + EYE; dirty3d = true; requestDraw();
 }
 // Fortschritt (0 = unten, 1 = oben) auf einer Treppe, sonst null
 function stairProgress(it, x, y) {
@@ -6034,6 +6212,26 @@ function collide(f, p) {
   }
   return p;
 }
+/* Worauf steht man an der Stelle p? Böden und Treppen aller Stockwerke, jeweils mit echter Höhe. Im Treppenhaus liegen mehrere Treppen
+   übereinander: Es zählt die höchste Fläche, die man von der jetzigen Fußhöhe aus erreicht, nicht irgendeine Treppe an dieser Stelle. */
+const STEP_UP = 0.7, STEP_DOWN = 0.8;
+function walkSurfaces(p) {
+  const out = [], cur = F();
+  for (const f of project.floors) {
+    for (const it of f.items) if (it.type === 'treppe') { const pr = stairProgress(it, p.x, p.y); if (pr != null) out.push({ y: f.elevation + it.z + pr * it.h, f, it }); }
+    if (f !== cur && !roomAt(f, p)) continue;
+    const open = stairsInto(f).some(it => { if (!holeHas(it, p, -0.03)) return false; if (stairProgress(it, p.x, p.y) != null) return true;
+      const st = stairPath(it), e = st.mid(st.L); return dist(p, holeWorld({ ...it, turn: 'r' })(e.x, e.y)) > st.sw * 0.75; });   // kleine Lücke am Austritt überbrücken
+    if (!open) out.push({ y: f.elevation, f });
+  }
+  return out;
+}
+const standOn = (S, foot) => S.filter(q => q.y <= foot + STEP_UP).sort((a, b) => b.y - a.y || (a.it ? 1 : -1))[0] || null;
+// Passt man hier hin? Nicht ins Treppenauge fallen, nicht durch Stufen laufen, nicht den Kopf an der Treppe darüber stoßen
+function walkFree(p, foot) {
+  const S = walkSurfaces(p), g = standOn(S, foot); if (!g || g.y < foot - STEP_DOWN) return false;
+  return !S.some(q => q.it && q.y > foot + STEP_UP && (q.y < foot + 1.9 || (stairBuildOf(q.it) === 'massiv' && q.f.elevation + q.it.z < foot + 1.6 && !overHole(q.it))));
+}
 function updateWalk(dt) {
   let f = F();
   const k = walk.keys, fwd = (k.has('w') || k.has('arrowup') ? 1 : 0) - (k.has('s') || k.has('arrowdown') ? 1 : 0);
@@ -6045,23 +6243,19 @@ function updateWalk(dt) {
     const sp = (useJoy ? 1.5 + Math.max(0, jm - 0.8) * 8 : (k.has('shift') ? 3.2 : 1.5)) * dt * (useJoy ? Math.min(1, jm) : 1), len = Math.hypot(fwd, side);
     const fx = -Math.sin(walk.yaw), fy = -Math.cos(walk.yaw), rx = Math.cos(walk.yaw), ry = -Math.sin(walk.yaw);
     const p = { x: walk.x + (fx * fwd + rx * side) / len * sp, y: walk.y + (fy * fwd + ry * side) / len * sp };
-    collide(f, p); walk.x = p.x; walk.y = p.y; requestDraw();
+    collide(f, p);
+    const o = { x: walk.x, y: walk.y }, ft = walk.foot, q = !walkFree(o, ft) ? p : [p, { x: p.x, y: o.y }, { x: o.x, y: p.y }].find(c => walkFree(c, ft)) || o;   // an Kanten entlanggleiten
+    walk.x = q.x; walk.y = q.y; requestDraw();
   }
-  // Treppen: eigene Treppen führen hoch, Treppen des Geschosses darunter führen runter
-  let base = f.elevation;
-  const fl = sortedFloors(), idx = fl.findIndex(x => x.id === f.id), above = fl[idx + 1], below = fl[idx - 1];
-  for (const it of f.items) {
-    if (it.type !== 'treppe') continue;
-    const pr = stairProgress(it, walk.x, walk.y); if (pr == null) continue;
-    base = f.elevation + it.z + pr * it.h;
-    if (pr > 0.85 && above && Math.abs(above.elevation - (f.elevation + it.z + it.h)) < 0.4) { walkTeleport({ x: walk.x, y: walk.y }, above.id); walk.eyeY = base + EYE; f = above; }
+  // Fußhöhe und Stockwerk: auf der Treppe wechselt das Stockwerk, sobald man über bzw. unter die Decke schaut
+  const g = standOn(walkSurfaces(walk), walk.foot); if (g) walk.foot = g.y;
+  let to = g ? g.f : f;
+  if (g && g.it) {
+    const top = g.f.elevation + g.it.z + g.it.h, up = project.floors.find(x => x !== g.f && Math.abs(x.elevation - top) < 0.4), rest = top - g.y, h1 = g.it.h;
+    if (up) to = rest < Math.min(1.2, h1 * 0.45) ? up : rest > Math.min(1.7, h1 * 0.6) ? g.f : f === up ? up : g.f;
   }
-  if (below && f.id !== (above && above.id)) for (const it of below.items) {
-    if (it.type !== 'treppe' || Math.abs(below.elevation + it.z + it.h - f.elevation) > 0.4) continue;
-    const pr = stairProgress(it, walk.x, walk.y); if (pr == null) continue;
-    base = below.elevation + it.z + pr * it.h;
-    if (pr < 0.15) { walkTeleport({ x: walk.x, y: walk.y }, below.id); walk.eyeY = base + EYE; }
-  }
+  if (to !== f) { currentFloorId = to.id; renderTabs(); renderPanel(); dirty3d = true; requestDraw(); f = to; }
+  const base = walk.foot;
   walk.eyeY += (base + EYE - walk.eyeY) * Math.min(1, dt * 12);
   T3.cam.position.set(walk.x, walk.eyeY, walk.y);
   T3.cam.rotation.set(walk.pitch, walk.yaw, 0, 'YXZ');
@@ -6141,7 +6335,7 @@ function chimneyMesh(f, it, cut) {
   g.position.set(it.x, 0, it.y); g.rotation.y = -it.rot * Math.PI / 180; return g;
 }
 function stairMesh(g, it, m) {
-  const st = stairPath(it), n = stairSteps(it), hh = it.h, rise = hh / n, bd = stairBuildOf(it), steel = mat('#3b4048', { roughness: 0.5, metalness: 0.4 }), side = { side: THREE.DoubleSide };
+  const st = stairPath(it), n = stairSteps(it), hh = it.h, rise = hh / n, bd0 = stairBuildOf(it), bd = bd0 === 'massiv' && overHole(it) ? 'beton' : bd0, steel = mat('#3b4048', { roughness: 0.5, metalness: 0.4 }), side = { side: THREE.DoubleSide };
   const slab = (pts, y0, y1, mm) => { const b = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(q => new THREE.Vector2(q.x, -q.y))), { depth: y1 - y0, bevelEnabled: false }), mm); b.rotation.x = -Math.PI / 2; b.position.y = y0; b.castShadow = b.receiveShadow = true; g.add(b); };
   // Balken zwischen zwei Grundrisspunkten mit eigener Unter-/Oberkante je Ende (Wangen, Holm, Handlauf)
   const beam = (list, th, mm) => {
