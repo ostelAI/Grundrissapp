@@ -255,6 +255,43 @@ footer#statusbar span{min-width:0;white-space:nowrap;overflow:hidden;text-overfl
 .empty{padding:36px 20px;text-align:center;color:var(--muted);border:1.5px dashed var(--line);border-radius:16px}
 .home-foot{margin-top:34px;color:var(--muted);font-size:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 
+/* ---------- Stockwerke und Dach ---------- */
+.addfl{display:grid;gap:8px}
+.addfl button{display:grid;grid-template-columns:34px 1fr;align-items:center;text-align:left;white-space:normal;padding:11px 12px;border-radius:13px;background:var(--surface-2);border:1px solid var(--line);gap:0 10px}
+.addfl button:hover{border-color:var(--accent);background:var(--accent-weak)}
+.addfl i{font-style:normal;font-size:22px;grid-row:span 2}
+.addfl b{font-size:14px}
+.addfl span{font-size:12.5px;color:var(--muted);line-height:1.35}
+.roofs{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px;margin:0 0 10px}
+.roofs button{flex-direction:column;gap:3px;padding:7px 4px;font-size:11px;white-space:normal;text-align:center;line-height:1.2;background:var(--surface-2);border:1px solid var(--line);color:var(--muted);justify-content:flex-start;min-width:0}
+.roofs svg{width:40px;height:32px}
+.roofs button.on{border-color:var(--accent);background:var(--accent-weak);color:var(--accent-ink);font-weight:600}
+.rsec{border:1px solid var(--line);border-radius:12px;background:#fbfbf8;margin:0 0 10px;padding:2px}
+.rsec svg{display:block;width:100%;height:auto;font:10px Inter,system-ui,sans-serif}
+.rsec text{fill:#4a5162;text-anchor:middle}
+.rsec .tb{font-weight:700;fill:#1d2330}
+.rsec .t2{fill:#1f7a9e;font-size:9px}
+.rsec .sl{fill:#d9d6cd;stroke:#8b8779;stroke-width:.7}
+.rsec .wa{fill:#e7e3da;stroke:#1f232b;stroke-width:1}
+.rsec .wd{fill:#dfb481;stroke:#8a5a24;stroke-width:.7}
+.rsec .dk{fill:#b98148}
+.rsec .cv{fill:none;stroke:#a24a30;stroke-width:2.4;stroke-linejoin:round}
+.rsec .st{stroke:#b98148;stroke-width:3;stroke-dasharray:none;fill:none}
+.rsec .ce{stroke:#8d95a5;stroke-width:1.6;fill:none}
+.rsec .h2{stroke:#1f7a9e;stroke-width:.9;stroke-dasharray:4 3;fill:none}
+.rsec .di{stroke:#6b7280;stroke-width:.8;fill:none}
+.rsec .man{stroke:#a9b0bd;stroke-width:1.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.roofdlg{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0 20px}
+.roofdlg .roofs{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:700px){.roofdlg{grid-template-columns:minmax(0,1fr)}.roofs,.roofdlg .roofs{grid-template-columns:repeat(4,minmax(0,1fr))}.roofs button{font-size:10px;padding:6px 2px}}
+.radios{display:grid;gap:6px}
+.modal .radios label{display:flex;gap:9px;align-items:flex-start;padding:9px 11px;border:1px solid var(--line);border-radius:11px;background:var(--surface-2);cursor:pointer;color:var(--ink);font-size:13.5px}
+.radios label:has(input:checked){border-color:var(--accent);background:var(--accent-weak)}
+.radios input{margin:2px 0 0;flex:none}
+.radios b{display:block;font-weight:600}
+.radios span{font-size:12px;color:var(--muted);line-height:1.35;display:block}
+.modal .ck{display:flex;gap:9px;align-items:center;font-size:13.5px;margin:4px 0 12px;cursor:pointer}
+
 /* ---------- Dialoge & Toast ---------- */
 .modal-bg{position:fixed;inset:0;background:rgba(10,14,22,.45);backdrop-filter:blur(3px);z-index:80;display:grid;place-items:center;padding:16px;animation:fade .15s}
 .modal{background:var(--surface);border-radius:20px;box-shadow:var(--shadow-lg);width:min(440px,100%);max-height:88vh;overflow:auto;padding:22px;animation:pop .18s ease-out}
@@ -263,7 +300,9 @@ footer#statusbar span{min-width:0;white-space:nowrap;overflow:hidden;text-overfl
 .modal .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}
 .modal .field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
 .modal .field label{font-size:12.5px;color:var(--muted)}
-.modal .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modal .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.modal .grid2 input,.modal .grid2 select{width:100%}
+.modal .grid2 input[type=checkbox]{width:auto}
 .modal img.full{width:100%;border-radius:12px;display:block}
 .quad-ed{position:relative;width:100%;touch-action:none;user-select:none;-webkit-user-select:none}
 .quad-ed canvas{display:block;width:100%;border-radius:12px;background:#111;touch-action:none}
@@ -471,6 +510,11 @@ body.view.nopanel main{grid-template-columns:1fr}
               <option value="only">nur aktuelles</option>
             </select>
           </label>
+          <label id="roofSel" style="display:none"><select id="roof3d" title="Dach">
+              <option value="full">Dach zu</option>
+              <option value="wood">nur Balken</option>
+              <option value="off">ohne Dach</option>
+            </select></label>
           <label><input type="checkbox" id="cut3d"> Schnitt</label>
           <button id="filt3d" class="icon-btn fbtn" data-icon="eye"></button>
           <button id="reset3d" class="icon-btn" title="Ansicht zurücksetzen" data-icon="fit"></button>
@@ -552,8 +596,13 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.35';
+const APP_VERSION = '1.2.36';
 const CHANGELOG = [
+  { v: '1.2.36', items: ['Dachgeschoss mit richtigem Dach: oben auf + und „Dachgeschoss mit Dach“. Zur Wahl stehen Satteldach, Walmdach, Krüppelwalmdach, Mansarddach, Zeltdach, Pultdach und Flachdach, dazu Neigung, Kniestock, Überstand und Eindeckung. Eine Schnittzeichnung zeigt sofort, wie hoch es wird',
+    'Balkenlage: Pfettendach, Kehlbalkendach oder Sparrendach mit Querschnitt und Abstand der Sparren, dazu auf Wunsch eine Holzbalkendecke darunter. Die Holzliste steht in der Materialliste',
+    'In 3D umschaltbar: Dach zu, nur Balken, ohne Dach. Wände, Wandansicht und Rundgang richten sich nach der Schräge, der Schornstein geht durchs Dach',
+    'Im Plan: First, Dachkanten, 1-m- und 2-m-Linie, auf Wunsch die Sparren. Räume unter der Schräge zeigen die Wohnfläche',
+    'Keller einfügen fragt jetzt nach Höhe, Wänden und Wandstärke, die Außenwände sitzen genau unter dem Erdgeschoss. Die Kellertreppe kommt auf Wunsch gleich mit. Im Keller liegt das Erdgeschoss blass darunter und die Ecken fangen'] },
   { v: '1.2.35', items: ['Treppenloch ohne Zacken: Bei Treppen mit Ecke ist die Öffnung jetzt ein sauberes Rechteck samt Treppenauge. Wer es wie vorher will, stellt die Form auf „Folgt der Treppe“',
     'Boden herausziehen: im oberen Stockwerk auf das Treppenloch klicken und die Kanten ziehen, oder ein Maß anklicken und den Wert eingeben. Das Loch rückt mit der Treppe mit',
     '„Erste Stufen zudecken“ zieht den Boden so weit über den Antritt, dass 2 m Kopfhöhe bleiben. Bleibt zu wenig, warnt die App',
@@ -689,7 +738,7 @@ function modal({ title, body, actions = [], wide = false, focus = true }) {
     document.addEventListener('keydown', onKey, true);
     bg.addEventListener('pointerdown', e => { if (e.target === bg) close(null); });
     if (title) box.append(h('h3', {}, title));
-    if (body) box.append(body);
+    if (body) box.append(typeof body === 'function' ? body(close) : body);
     box.append(h('div', { class: 'acts' }, actions.map(a => h('button', { class: a.primary ? 'primary' : a.danger ? 'danger' : '', onclick: () => close(a.value ?? true) }, a.label))));
     bg.append(box); document.body.append(bg);
     if (focus) setTimeout(() => { const f = box.querySelector('input,select,textarea'); if (f) { f.focus(); if (f.select) f.select(); } }, 30);
@@ -852,6 +901,7 @@ function normalize(p) {
   if (p.settings.fromOrigin === undefined) p.settings.fromOrigin = true;
   p.links = p.links || [];
   if (!p.floors || !p.floors.length) p.floors = [newFloor('Erdgeschoss')];
+  for (const f of p.floors) { if (f.roof) { if (ROOFS[f.roof.type]) f.roof = { ...newRoof(f.roof.type), ...f.roof }; else delete f.roof; } if (f.joist) f.joist = { ...newJoist(), ...f.joist }; }
   for (const f of p.floors) for (const k of ['nodes', 'walls', 'openings', 'rooms', 'items', 'dims', 'pipes', 'fix']) f[k] = f[k] || [];
   // 1.2.23: vorhandene Häuser gelten außen als definiert (Außenwände rücken nicht mehr durch Innenmaße)
   for (const f of p.floors) if (!f.def) f.def = { h: f.walls.length > 2, v: f.walls.length > 2, all: f.walls.length > 2 };
@@ -933,7 +983,7 @@ function drawShapeDims(r, sh, live) {
 }
 let viewMode = isMobile() ? '2d' : 'split';
 const view = { s: 50, ox: 200, oy: 120 };
-const ui = { floors3d: 'upto', cut: false };
+const ui = { floors3d: 'upto', cut: false, roof3d: 'full' };
 let dirty3d = true;
 
 const sortedFloors = () => [...project.floors].sort((a, b) => a.elevation - b.elevation);
@@ -1074,7 +1124,7 @@ function wallEnd(f, w, id, deg) {
 }
 function wallBetween(f, a, b) { return f.walls.find(w => (w.a === a && w.b === b) || (w.a === b && w.b === a)); }
 function wallLen(f, w) { return dist(N(f, w.a), N(f, w.b)); }
-function wallHeight(f, w) { return w.height || f.height; }
+function wallHeight(f, w) { return (f.roof && roofWallTop(f, w)) ?? (w.height || f.height); }
 function wallFrame(f, w) {
   const A = N(f, w.a), B = N(f, w.b), L = dist(A, B) || 1e-9;
   const u = { x: (B.x - A.x) / L, y: (B.y - A.y) / L };
@@ -2267,6 +2317,8 @@ function requestDraw() { if (!drawQueued) { drawQueued = true; requestAnimationF
 function pathPoly(pts) { ctx.beginPath(); pts.forEach((p, i) => { const q = w2s(p); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }); ctx.closePath(); }
 function sameRef(a, kind, id) { return a && a.kind === kind && a.id === id; }
 
+const ghostFloor = f => { const S = sortedFloors(); return (f.elevation < -0.01 ? S.find(x => x.elevation > f.elevation + 0.01) : S.filter(x => x.elevation < f.elevation).pop()) || null; };
+const ghostNodes = f => { const g = tool === 'wall' && vopt('showGhost') && ghostFloor(f); return g ? g.nodes : []; };   // daran fängt die Wand beim Nachzeichnen
 let dimHits = [];   // antippbare Maßzahlen (Bildschirm-Koordinaten), wird bei jedem Zeichnen neu gefüllt
 function draw() {
   if (elev.on) { drawElev(); return; }
@@ -2277,9 +2329,9 @@ function draw() {
   if (!fltOff('bg') || /^bg/.test(tool)) drawUnderlay(f);
   const deg = degreeMap(f);
 
-  // darunterliegendes Stockwerk als Schatten
+  // Nachbarstockwerk als Schatten: das darunter, im Keller das darüber
   if (vopt('showGhost')) {
-    const below = sortedFloors().filter(x => x.elevation < f.elevation).pop();
+    const below = ghostFloor(f);
     if (below) {
       const dg = degreeMap(below); ctx.fillStyle = C.ghost;
       for (const w of below.walls) { pathPoly(wallQuad(below, w, dg)); ctx.fill(); }
@@ -2290,6 +2342,7 @@ function draw() {
     if (r.points.length < 3) continue;
     if (!fltOff('rcolor')) { pathPoly(r.points); ctx.fillStyle = roomFill(r); ctx.fill(); }
   }
+  drawRoofUnder(f);
   drawAusbau(f);
   // Treppenloch: Treppe von unten, blass; was unter dem Boden liegt, ist verdeckt
   for (const it of stairsInto(f)) {
@@ -2308,6 +2361,7 @@ function draw() {
   for (const n of f.nodes) if (n.cut) { const w = f.walls.find(w => w.a === n.id || w.b === n.id); if (!w) continue; const { n: m } = wallFrame(f, w), t = w.thickness / 2; const [p, q] = [t, -t].map(k => w2s({ x: n.x + m.x * k, y: n.y + m.y * k })); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.strokeStyle = C.wallEdge; ctx.lineWidth = 2; ctx.stroke(); }   // Trennstelle
   // Öffnungen
   for (const o of f.openings) drawOpening(f, o);
+  drawRoofOver(f);
   // Maße
   if (view.s > 30) for (const w of f.walls) if (vopt('dimThick') || sameRef(selection, 'wall', w.id)) drawWallThickness(f, w);
   if (f.origin) drawOrigin(f.origin);
@@ -3148,7 +3202,7 @@ function drawRoomLabel(r) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   if (!fltOff('names')) {
     ctx.font = '600 13px system-ui'; ctx.fillStyle = C.text; ctx.fillText(r.name, c.x, c.y - 8);
-    ctx.font = '12px system-ui'; ctx.fillStyle = '#4a5162'; ctx.fillText(fmt(A) + ' m²', c.x, c.y + 8);
+    ctx.font = '12px system-ui'; ctx.fillStyle = '#4a5162'; const wf = livingArea(F(), r); ctx.fillText(fmt(A) + ' m²' + (wf != null && Math.abs(wf - A) > 0.05 ? ` · WF ${fmt(wf)}` : ''), c.x, c.y + 8);
   }
   const b = !fltOff('tasks') && bauFor(r);   // Bauablaufplan: offene Aufgaben im Raum
   if (b && b.total) {
@@ -3407,6 +3461,8 @@ function snapWorld(f, p, opt = {}) {
       if (pr.d < bd && pr.t > 0.001 && pr.t < 0.999) { bd = pr.d; best = { x: pr.q.x, y: pr.q.y, wallId: w.id }; }
     }
     if (best) return best;
+    for (const n of ghostNodes(f)) { const d = dist(n, p); if (d < bd) { bd = d; best = { x: n.x, y: n.y }; } }
+    if (best) return best;
   }
   const out = { x: gridRound(p.x), y: gridRound(p.y) };
   if (opt.geo !== false) {  // Ausrichtung an vorhandenen Ecken
@@ -3436,6 +3492,7 @@ function wallSnap(f) {
   }
   // Knoten haben Vorrang
   for (const n of f.nodes) if (dist(n, p) < tol) return { x: n.x, y: n.y, nodeId: n.id };
+  const gn = ghostNodes(f); for (const n of gn) if (dist(n, p) < tol) return { x: n.x, y: n.y };
   let L = (p.x - s0.x) * d.x + (p.y - s0.y) * d.y;
   const locked = Math.abs(ang - Math.atan2(dir0.y, dir0.x)) > 1e-9 || ortho || Math.abs(Math.sin(ang * 2)) < 1e-6;
   if (!locked) L = Math.hypot(dir0.x, dir0.y);
@@ -3451,8 +3508,8 @@ function wallSnap(f) {
   }
   // Ausrichtung an anderen Ecken entlang der Achse
   let guide = null;
-  if (Math.abs(d.y) < 1e-6) { for (const n of f.nodes) if (Math.abs(n.x - q.x) < tol * 0.7) { q.x = n.x; guide = n; } }
-  else if (Math.abs(d.x) < 1e-6) { for (const n of f.nodes) if (Math.abs(n.y - q.y) < tol * 0.7) { q.y = n.y; guide = n; } }
+  if (Math.abs(d.y) < 1e-6) { for (const n of [...gn, ...f.nodes]) if (Math.abs(n.x - q.x) < tol * 0.7) { q.x = n.x; guide = n; } }
+  else if (Math.abs(d.x) < 1e-6) { for (const n of [...gn, ...f.nodes]) if (Math.abs(n.y - q.y) < tol * 0.7) { q.y = n.y; guide = n; } }
   if (!guide) { const Lr = gridRound(L); q = { x: s0.x + d.x * Lr, y: s0.y + d.y * Lr }; if (!locked) q = { x: gridRound(p.x), y: gridRound(p.y) }; }
   return { ...q, guide };
 }
@@ -4615,7 +4672,7 @@ function fillPanel(p) {
     p.append(numRow('Länge', () => run.len, v => setWallLength(f, el, v), { min: 0.05 }));
     p.append(row('Stärke', h('button', { style: 'width:100%', onclick: () => thickDialog(el) }, cmText(el.thickness) + ' ✏️')));
     p.append(h('div', { class: 'hint' }, dimInfo(f).free.has(el.id) ? '🔵 Diese Wand ist noch frei. Ein Maß im Plan antippen und eingeben, dann ist sie fest.' : '🔒 Diese Wand ist durch feste Maße bestimmt.'));
-    p.append(numRow('Höhe', () => el.height, v => run.walls.forEach(w => w.height = v), { allowEmpty: true, placeholder: `Stockwerk (${fmt(f.height)})`, min: 0.1 }));
+    p.append(numRow('Höhe', () => el.height, v => run.walls.forEach(w => w.height = v), { allowEmpty: true, placeholder: f.roof ? (roofCap(f, { ...el, height: null }) > 90 ? 'bis ans Dach' : `Decke (${fmt(f.height)})`) : `Stockwerk (${fmt(f.height)})`, min: 0.1 }));
     p.append(h('div', { class: 'btns' },
       h('button', { onclick: () => { setTool('door'); closeSheetOnMobile(); } }, '+ Tür'),
       h('button', { onclick: () => { setTool('window'); closeSheetOnMobile(); } }, '+ Fenster'),
@@ -4637,13 +4694,14 @@ function fillPanel(p) {
     p.append(numRow('Breite', () => el.width, v => { setOpenWidth(f, el, r3(v)); }, { min: 0.2 }));
     p.append(numRow('Höhe', () => el.height, v => el.height = v, { min: 0.2 }));
     p.append(numRow('Brüstung', () => el.sill, v => el.sill = v, { min: 0 }));
+    const rh = roofOpenMax(f, el); if (rh != null && el.sill + el.height > rh + 0.01) p.append(h('div', { class: 'hint warn' }, `Ragt in die Dachschräge: An dieser Stelle ist die Wand nur ${fmt(rh)} m hoch, die Oberkante liegt bei ${fmt(el.sill + el.height)} m.`));
     if (el.type === 'door') {
       p.append(checkRow('Anschlag wechseln', () => el.flip, v => el.flip = v));
       p.append(checkRow('Andere Seite öffnen', () => el.side, v => el.side = v));
     }
     openPosPanel(p, f, el);
   } else if (kind === 'room') {
-    const A = roomArea(f, el), cutA = chimCutArea(f, el.points);
+    const A = roomArea(f, el), cutA = chimCutArea(f, el.points), wfl = f.roof && f.roof.type !== 'flach' ? livingArea(f, el) : null;
     p.append(textRow('Name', () => el.name, v => { el.name = v; setSheetTitle('⬚ ' + v); }, { list: 'roomNames', focus: 'name' }));
     if (BAU) p.append(bauRoomBox(el));
     p.append(colorRow('Farbe', () => el.color, v => el.color = v));
@@ -4651,7 +4709,8 @@ function fillPanel(p) {
     p.append(h('div', { class: 'stat' },
       h('div', {}, h('b', {}, fmt(A) + ' m²'), h('span', {}, 'Fläche')),
       h('div', {}, h('b', {}, fmt(polyPerimeter(el.points), 1) + ' m'), h('span', {}, 'Umfang')),
-      h('div', {}, h('b', {}, fmt(A * f.height, 1) + ' m³'), h('span', {}, 'Volumen'))));
+      wfl != null ? h('div', {}, h('b', {}, fmt(wfl) + ' m²'), h('span', {}, 'Wohnfläche')) : h('div', {}, h('b', {}, fmt(A * f.height, 1) + ' m³'), h('span', {}, 'Volumen'))));
+    if (wfl != null) p.append(h('div', { class: 'muted', style: 'font-size:12px;margin:-4px 0 10px' }, 'Wohnfläche unter der Schräge: unter 1 m Höhe nichts, 1 bis 2 m zur Hälfte, darüber ganz.'));
     if (cutA > 0.005) p.append(h('div', { class: 'muted', style: 'font-size:12px;margin:-4px 0 10px' }, `Schornstein (${fmt(cutA)} m²) ist abgezogen.`));
     p.append(h('h3', {}, 'Ausbau'), h('div', { class: 'list' }, [['boden', '🧱', 'Fußbodenaufbau', el.fb ? cm1(fbSum(el)) : 'planen'], ['decke', '⬜', 'Decke abhängen', el.dk ? `${cm1(el.dk.drop)} → ${fmt(ceilZ(f, el))} m` : 'planen']].map(([k, ic, n, t]) => h('div', { class: 'it', onclick: () => openBuild(el, k) }, h('span', {}, ic), h('span', { class: 'grow' }, n), h('span', { class: 'sub' }, t)))),
       el.fb || el.dk ? h('div', { class: 'btns' }, h('button', { onclick: () => matDlg('room') }, '📋 Material für diesen Raum')) : '');
@@ -4712,7 +4771,7 @@ function fillPanel(p) {
       const preset = () => { const P = CHIM_SIZE[el.fshape]; [el.w, el.d] = P[el.flues]; el.fs = P.fs; };
       p.append(selectRow('Bauart', CHIMS, () => el.flues, v => { el.flues = v; preset(); }), selectRow('Zug', CHIM_FORM, () => el.fshape, v => { el.fshape = v; preset(); }));
       p.append(numRow('Breite', () => el.w * 100, v => el.w = v / 100, { min: 10, step: 0.5, unit: 'cm' }), numRow('Tiefe', () => el.d * 100, v => el.d = v / 100, { min: 10, step: 0.5, unit: 'cm' }));
-      p.append(numRow(el.fshape === 'square' ? 'Zug (Seite)' : 'Zug Ø', () => el.fs * 100, v => el.fs = v / 100, { min: 4, step: 0.5, unit: 'cm' }), numRow('Über oberster Decke', () => el.over, v => el.over = v, { min: 0, step: 0.1 }));
+      p.append(numRow(el.fshape === 'square' ? 'Zug (Seite)' : 'Zug Ø', () => el.fs * 100, v => el.fs = v / 100, { min: 4, step: 0.5, unit: 'cm' }), numRow(project.floors.some(q => q.roof) ? 'Über Dach' : 'Über oberster Decke', () => el.over, v => el.over = v, { min: 0, step: 0.1 }));
       }
       const on = sortedFloors().reverse();
       if (on.length > 1) { p.append(h('h3', {}, 'Steht in')); for (const fl of on) p.append(checkRow(fl.name, () => !!chimOn(fl, el.cid), v => {
@@ -4875,6 +4934,7 @@ function renderOverview(p, f) {
     p.append(cl, h('div', { class: 'total' }, h('span', {}, 'Summe'), h('span', {}, fmt(sum) + ' €')));
   }
 
+  roofSection(p, f);
   if (viewOnly()) {
     const ro = (l, v) => h('div', { class: 'row ro' }, h('label', {}, l), h('div', {}, v)), mt = f.pipes.length || f.rooms.some(r => r.fb || r.dk) || f.items.some(it => it.type === 'schacht');
     p.append(h('h3', {}, 'Stockwerk'), ro('Höhenlage', fmt(f.elevation) + ' m'), ro('Raumhöhe', fmt(f.height) + ' m'), ro('Deckenstärke', cmText(f.slab)), okffb(f) > 0 ? ro('Rohbauhöhe', fmt(f.height + okffb(f)) + ' m') : '',
@@ -4888,6 +4948,7 @@ function renderOverview(p, f) {
   p.append(numRow('Raumhöhe', () => f.height, v => f.height = v, { min: 1 }));
   if (okffb(f) > 0) p.append(numRow('Rohbauhöhe', () => f.height + okffb(f), v => f.height = r3(Math.max(1, v - okffb(f))), { min: 1.2 }));
   p.append(numRow('Deckenstärke', () => f.slab, v => f.slab = v, { min: 0 }));
+  if (!f.roof) joistRows(p, f);
   if (okffb(f) > 0) p.append(h('div', { class: 'muted', style: 'font-size:12px;margin:2px 0 6px' }, `Raumhöhe zählt ab Fertigfußboden, Rohbauhöhe ab Rohboden (${cm1(okffb(f))} tiefer). Die Deckenstärke ist mit Fußbodenaufbau.`));
   if (f.pipes.length || f.rooms.some(r => r.fb || r.dk) || f.items.some(it => it.type === 'schacht')) p.append(h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => matDlg('floor') }, '📋 Materialliste')));
   const dupB = h('button', { onclick: () => dupFloorDlg(f) }); dupB.innerHTML = svg('copy') + 'Duplizieren';
@@ -4929,11 +4990,7 @@ function renderTabs() {
     if (act) { const c = h('span', { class: 'fcar edit-only' }); c.innerHTML = svg('chevdown'); b.append(c); b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false'); }
     el.append(b);
   }
-  const add = h('button', { class: 'edit-only', title: 'Stockwerk hinzufügen', onclick: async () => {
-    const v = await modal({ title: 'Stockwerk hinzufügen', body: h('p', { class: 'muted', style: 'margin:0' }, 'Das darunterliegende Stockwerk wird grau angezeigt, damit du Wände leicht nachzeichnen kannst.'),
-      actions: [{ label: 'Abbrechen', value: null }, { label: 'Keller (unten)', value: 'down' }, { label: 'Aktuelles kopieren …', value: 'dup' }, { label: 'Neu oben', value: 'up', primary: true }] });
-    if (v === 'dup') dupFloorDlg(F()); else if (v) addFloor(v);
-  } });
+  const add = h('button', { class: 'edit-only', title: 'Stockwerk, Dachgeschoss oder Keller hinzufügen', onclick: addFloorDlg });
   add.innerHTML = svg('plus'); el.append(add);
   const a = $('#floorTabs .active'); if (a) { const r = a.getBoundingClientRect(), q = el.getBoundingClientRect(); if (r.right > q.right || r.left < q.left) el.scrollLeft += r.left - q.left - 8; }   // bei vielen Stockwerken das gewählte ins Bild holen
 }
@@ -4945,7 +5002,8 @@ function toggleFloorMenu(f, open = !floorPop) {
   const tab = $('#floorTabs .active'), it = (ic, t, fn, o = {}) => { const b = h('button', { role: 'menuitem', ...o, onclick: () => { closeFloorMenu(); fn(); } }); b.innerHTML = svg(ic) + t; return b; };
   floorPop = h('div', { id: 'floorMenu', class: 'dropdown open', role: 'menu' }, h('div', { class: 'mh' }, f.name),
     it('edit', 'Umbenennen', async () => { const v = await promptDlg('Stockwerk umbenennen', 'Name', f.name); if (v && v !== f.name) { f.name = v; renderTabs(); changed(); } }),
-    it('copy', 'Duplizieren', () => dupFloorDlg(f)), it('measure', 'Raumhöhe und Höhenlage', () => showFloorPanel()), h('hr'),
+    it('copy', 'Duplizieren', () => dupFloorDlg(f)), it('measure', 'Raumhöhe und Höhenlage', () => showFloorPanel()),
+    f.roof ? it('home', 'Dach und Balkenlage', () => showRoofPanel(f)) : !floorsAbove(f).length && roofBase(f) ? it('home', 'Dach aufsetzen', () => roofDlg(f)) : '', h('hr'),
     it('trash', 'Löschen', () => delFloorDlg(f), project.floors.length > 1 ? { class: 'danger' } : { class: 'danger', disabled: '', title: 'Das letzte Stockwerk muss bleiben' }));
   document.body.append(floorPop); const r = tab.getBoundingClientRect(), w = floorPop.offsetWidth;
   floorPop.style.left = clamp(r.left, 8, Math.max(8, innerWidth - w - 8)) + 'px'; floorPop.style.top = r.bottom + 6 + 'px'; tab.setAttribute('aria-expanded', 'true');
@@ -4969,17 +5027,24 @@ function floorSpot(f) {
 async function dupFloorDlg(f) {
   const base = f.name.replace(/ \(Kopie( \d+)?\)$/, ''), has = n => project.floors.some(o => o.name === n); let name = base + ' (Kopie)'; for (let i = 2; has(name); i++) name = `${base} (Kopie ${i})`;
   const S = floorSpot(f), two = S.low || S.move.length > 0, inp = h('input', { value: name, style: 'width:100%' });
+  if (f.roof && f.roof.type !== 'flach') {   // unter dem Dach einschieben, das Dach bleibt oben
+    const v = await modal({ title: `„${f.name}“ duplizieren`, body: h('div', {}, field('Name der Kopie', inp), h('p', { class: 'muted', style: 'margin:10px 0 0' }, `Die Kopie kommt ohne Dach direkt darunter, „${f.name}“ rückt mit dem Dach um ${fmt(f.height + f.slab)} m nach oben.`)), actions: [{ label: 'Abbrechen', value: null }, { label: 'Duplizieren', value: 'under', primary: true }] });
+    if (v) dupFloor(f, v, inp.value.trim() || name); return;
+  }
   const v = await modal({ title: `„${f.name}“ duplizieren`, body: h('div', {}, h('div', { class: 'field' }, h('label', {}, 'Name der Kopie'), inp),
     S.move.length ? h('p', { class: 'muted', style: 'margin:10px 0 0' }, `Direkt ${S.low ? 'darunter' : 'darüber'}: ${floorNames(S.move)} um ${fmt(S.by)} m nach ${S.low ? 'unten' : 'oben'}.`) : null,
     h('p', { class: 'muted', style: 'margin:10px 0 0' }, 'Wände, Räume, Objekte und Leitungen werden kopiert, Fotos und Verknüpfungen nicht.')),
-    actions: [{ label: 'Abbrechen', value: null }, ...(two ? [{ label: 'Ganz oben', value: 'top' }, { label: S.low ? 'Direkt darunter' : 'Direkt darüber', value: 'near', primary: true }] : [{ label: 'Duplizieren', value: 'top', primary: true }])] });
+    actions: [{ label: 'Abbrechen', value: null }, ...(two ? [{ label: upSpot().under ? 'Oben unter dem Dach' : 'Ganz oben', value: 'top' }, { label: S.low ? 'Direkt darunter' : 'Direkt darüber', value: 'near', primary: true }] : [{ label: 'Duplizieren', value: 'top', primary: true }])] });
   if (v) dupFloor(f, v, inp.value.trim() || name);
 }
 function dupFloor(f, where, name) {
-  leaveFloorViews(); const top = sortedFloors().pop(), S = floorSpot(f), nf = clone(f); nf.id = uid(); nf.name = name; remapFloorIds(nf);
-  if (where === 'near') { for (const o of S.move) o.elevation = r3(o.elevation + (S.low ? -S.by : S.by)); nf.elevation = r3(f.elevation + (S.low ? -S.by : S.by)); } else nf.elevation = r3(top.elevation + top.height + top.slab);
+  leaveFloorViews(); const top = sortedFloors().pop(), S = floorSpot(f), U = upSpot(), nf = clone(f); nf.id = uid(); nf.name = name; remapFloorIds(nf);
+  if (f.roof && where !== 'under') delete f.roof;   // das Dach liegt immer auf dem obersten
+  if (where === 'under') { delete nf.roof; for (const o of [f, ...floorsAbove(f)]) o.elevation = r3(o.elevation + nf.height + nf.slab); }
+  else if (where === 'top' && U.under) { nf.elevation = U.under.elevation; for (const o of project.floors.filter(o => o.elevation >= U.under.elevation - 0.01)) o.elevation = r3(o.elevation + nf.height + nf.slab); }
+  else if (where === 'near') { for (const o of S.move) o.elevation = r3(o.elevation + (S.low ? -S.by : S.by)); nf.elevation = r3(f.elevation + (S.low ? -S.by : S.by)); } else nf.elevation = r3(top.elevation + top.height + top.slab);
   project.floors.push(nf); floorBack = f.id; currentFloorId = nf.id; selection = null; renderTabs(); changed(); zoomFit();
-  toast(`„${nf.name}“ liegt jetzt ${where === 'top' ? 'ganz oben' : `direkt ${S.low ? 'unter' : 'über'} „${f.name}“`}. Rückgängig mit ↶.`, 3600);
+  toast(`„${nf.name}“ liegt jetzt ${where === 'under' ? `direkt unter „${f.name}“` : where === 'top' ? (U.under ? 'oben unter dem Dach' : 'ganz oben') : `direkt ${S.low ? 'unter' : 'über'} „${f.name}“`}. Rückgängig mit ↶.`, 3600);
 }
 function leaveFloorViews() { if (walk.active) stopWalk(); if (elev.on) closeElev(); draft = null; }
 async function delFloorDlg(f) {
@@ -4987,7 +5052,7 @@ async function delFloorDlg(f) {
   // Lücke schließen: was darüber liegt, rückt nach. Im Keller rückt nach, was darunter liegt. Liegt noch etwas auf gleicher Höhe, bleibt alles stehen.
   const low = f.elevation < -0.01, up = floorsAbove(f), side = project.floors.length - 1 - up.length - floorsBelow(f).length, move = side || !up[0] ? [] : low ? floorsBelow(f) : up, by = up[0] ? r3(up[0].elevation - f.elevation) : 0;
   const n = [[new Set(f.walls.map(w => wallRun(f, w).walls.map(x => x.id).sort()[0])).size, 'Wand', 'Wände'], [f.rooms.length, 'Raum', 'Räume'], [f.items.length, 'Objekt', 'Objekte']].filter(q => q[0]).map(q => `${q[0]} ${q[0] > 1 ? q[2] : q[1]}`);
-  if (!await confirmDlg(`„${f.name}“ löschen?`, (n.length ? `Gelöscht wird alles darin: ${n.join(', ')}. ` : 'Das Stockwerk ist leer. ') + (move.length ? `${floorNames(move)} um ${fmt(by)} m nach ${low ? 'oben' : 'unten'}. ` : '') + 'Mit ↶ holst du es zurück.', 'Löschen', true)) return;
+  if (!await confirmDlg(`„${f.name}“ löschen?`, (n.length || f.roof ? `Gelöscht wird alles darin: ${[...n, ...(f.roof ? ['das Dach'] : [])].join(', ')}. ` : 'Das Stockwerk ist leer. ') + (move.length ? `${floorNames(move)} um ${fmt(by)} m nach ${low ? 'oben' : 'unten'}. ` : '') + 'Mit ↶ holst du es zurück.', 'Löschen', true)) return;
   leaveFloorViews(); const dn = floorsBelow(f).pop(), next = (dn && dn.elevation > -0.01 ? dn : up[0] || dn) || sortedFloors().find(o => o !== f);   // lieber oben als im Keller landen
   for (const k of ['wall', 'node', 'opening', 'room', 'item', 'dim', 'pipe']) for (const e of f[COLL[k]]) removeLinksTo(k, e.id);
   for (const o of move) o.elevation = r3(o.elevation + (low ? by : -by));
@@ -5005,15 +5070,530 @@ function remapFloorIds(nf) {
   for (const r of [...nf.rooms, ...nf.walls, ...nf.openings, ...nf.dims]) { if (r.photos) r.photos = []; delete r.views; delete r.quads; }   // auch Wandfotos in 3D
   for (const p of nf.pipes) { p.photos = []; for (const k of ['e1', 'e2']) if (p[k]) p[k] = map.has(p[k].id) ? { ...p[k], id: map.get(p[k].id) } : null; }
 }
-function addFloor(mode) {
-  leaveFloorViews(); floorBack = F().id; const fl = sortedFloors(), top = fl[fl.length - 1], bottom = fl[0];
-  let nf;
-  if (mode === 'down') nf = newFloor(fl.some(f => /keller/i.test(f.name)) ? 'Untergeschoss' : 'Keller', 0, 2.4);
-  else { const og = fl.filter(f => f.elevation > 0.1).length; nf = newFloor(og ? `${og + 1}. Obergeschoss` : 'Obergeschoss', 0, top.height); }
-  nf.elevation = mode === 'down' ? r3(bottom.elevation - nf.height - nf.slab) : r3(top.elevation + top.height + top.slab);
-  for (const it of (mode === 'down' ? bottom : top).items) if (isChim(it)) nf.items.push(chimCopy(it, nf));   // Schornstein geht durch
-  project.floors.push(nf); currentFloorId = nf.id; selection = null; renderTabs(); changed(); zoomFit();
-  toast(`„${nf.name}“ angelegt.`);
+/* =====================================================================
+   Dach und Balkenlage
+   ---------------------------------------------------------------------
+   f.roof = { type, rot, pitch, pitch2, knick, hip, knee, flat, over, overG, cover,
+              cons: 'pfette' | 'kehl' | 'sparren', sp '8/20' (Sparren), re (Abstand), pf '14/24' (Pfette),
+              mid: 'auto' | 0 | 1 | 2 (Mittelpfetten je Seite), post (Abstand der Stiele, 0 = keine), kb '8/18' (Kehlbalken), zg '5/18' (Zangen, immer zwei je Sparren) }
+   f.joist = { dir: 'q' kurze | 'l' lange Richtung, sz '12/22', e (Abstand), open }   Holzbalkendecke unter diesem Stockwerk
+   Höhe 0 = Fertigfußboden des Stockwerks. Jede Dachfläche ist eine Ebene z = a·x + b·y + c (Unterkante Sparren) im Hausraster,
+   das Dach über einem Rechteck ist das Minimum seiner Ebenen. Verwinkelte Häuser werden in Rechtecke zerlegt, dort gilt das
+   höhere Dach: so entstehen Grate und Kehlen von selbst. Knick = innen gemessen, an der Innenseite der Außenwand (Kniestock).
+   Querschnitte und Abstände sind Planungswerte, die Statik macht der Zimmerer oder Tragwerksplaner.
+   ===================================================================== */
+const ROOFS = {
+  sattel: { n: 'Satteldach', d: { pitch: 40, knee: 1 }, ic: 'M4 26 24 8 44 26M9 22v12h30V22' },
+  walm: { n: 'Walmdach', d: { pitch: 35, knee: 1 }, ic: 'M4 26 15 10h18l11 16zM9 26v8h30v-8' },
+  krueppel: { n: 'Krüppelwalmdach', d: { pitch: 42, knee: 1 }, ic: 'M4 26 17 13l3-4h8l3 4 13 13M17 13h14M9 22v12h30V22' },
+  mansard: { n: 'Mansarddach', d: { pitch: 70, pitch2: 30, knick: 2.3, knee: 0, over: 0.1 }, ic: 'M6 28 12 14 24 7l12 7 6 14M12 14h24M9 28v6h30v-6' },
+  zelt: { n: 'Zeltdach', d: { pitch: 30, knee: 1 }, ic: 'M4 26 24 7l20 19zM24 7l-4 19M9 26v8h30v-8' },
+  pult: { n: 'Pultdach', d: { pitch: 12, knee: 2.2, flat: false }, ic: 'M4 22 44 9M9 20v14h30V11' },
+  flach: { n: 'Flachdach', d: { pitch: 0, over: 0.2, overG: 0.2 }, ic: 'M4 14h40v5H4zM9 19v15h30V19' },
+};
+const ROOF_COVERS = [['rot', 'Ziegel rot', '#a24a30'], ['braun', 'Ziegel braun', '#6d4737'], ['anthrazit', 'Ziegel anthrazit', '#464b52'], ['blech', 'Blech, Stehfalz', '#8d959c'], ['bitumen', 'Bitumen / Folie', '#6a6c6e'], ['gruen', 'Gründach', '#76954f']];
+const ROOF_CONS = { pfette: 'Pfettendach', kehl: 'Kehlbalkendach', sparren: 'Sparrendach' };
+const WOOD = {
+  sp: ['8/16', '8/18', '8/20', '8/22', '8/24', '10/20', '10/22', '10/24'], pf: ['12/20', '14/20', '14/24', '16/24', '16/28', '20/28'],
+  kb: ['6/16', '8/16', '8/18', '8/20', '10/20'], zg: ['4/16', '5/16', '5/18', '6/18', '6/20'], sz: ['10/20', '12/20', '12/22', '12/24', '14/22', '14/24', '16/24'],
+};
+const COVER_T = 0.08, rad = d => d * Math.PI / 180, wood = s => String(s).split('/').map(v => parseFloat(v.replace(',', '.')) / 100);
+const newRoof = type => ({ type, rot: 0, pitch: 40, pitch2: 30, knick: 2.3, hip: 1.5, knee: 1, flat: true, over: 0.5, overG: 0.3, cover: type === 'flach' ? 'bitumen' : 'rot',
+  cons: 'pfette', sp: '8/20', re: 0.75, pf: '14/24', mid: 'auto', post: 4, kb: '8/18', zg: '5/18', ...ROOFS[type].d });
+const newJoist = () => ({ dir: 'q', sz: '12/22', e: 0.7, open: false });
+function roofType(o, type) {   // Form wechseln: was zur neuen Form nicht passt, bekommt deren Vorgaben
+  const n = newRoof(type), was = newRoof(o.type);
+  for (const k of ['pitch', 'pitch2', 'knick', 'knee', 'flat', 'over', 'overG', 'cover']) if (k === 'pitch' || o[k] === was[k] || o[k] == null) o[k] = n[k];
+  o.type = type; if (type === 'pult' && o.cons === 'kehl') o.cons = 'pfette';
+}
+
+/* ---------- Rechnen mit Halbebenen (a·x + b·y + c ≥ 0) ---------- */
+const hpv = (q, p) => q.a * p.x + q.b * p.y + q.c;
+function hpClip(P, q) {
+  const out = []; for (let i = 0; i < P.length; i++) {
+    const A = P[i], B = P[(i + 1) % P.length]; let a = hpv(q, A), b = hpv(q, B); if (Math.abs(a) < 1e-9) a = 0; if (Math.abs(b) < 1e-9) b = 0;
+    if (a >= 0) out.push(A); if ((a > 0 && b < 0) || (a < 0 && b > 0)) { const t = a / (a - b); out.push({ x: A.x + (B.x - A.x) * t, y: A.y + (B.y - A.y) * t }); }
+  }
+  return out.length > 2 ? out : [];
+}
+const hpAll = (P, H) => H.reduce((q, w) => q.length ? hpClip(q, w) : q, P);
+const polyOk = P => P.length > 2 && Math.abs(polyArea(P)) > 1e-5;
+function hpCut(P, H) {   // P ohne das konvexe Gebiet H, in konvexen Stücken
+  if (!polyOk(hpAll(P, H))) return [P]; const out = [];
+  for (const q of H) { const o = hpClip(P, { a: -q.a, b: -q.b, c: -q.c }); if (polyOk(o)) out.push(o); P = hpClip(P, q); if (!polyOk(P)) break; }
+  return out;
+}
+function polyHP(P, grow = 0) { const s = Math.sign(polyArea(P)); return P.map((a, i) => { const b = P[(i + 1) % P.length], L = dist(a, b) || 1, dx = (b.x - a.x) / L * s, dy = (b.y - a.y) / L * s; return { a: -dy, b: dx, c: dy * a.x - dx * a.y + grow }; }); }
+const rcPoly = r => [{ x: r.x0, y: r.y0 }, { x: r.x1, y: r.y0 }, { x: r.x1, y: r.y1 }, { x: r.x0, y: r.y1 }];
+const rcHP = r => [{ a: 1, b: 0, c: -r.x0 }, { a: -1, b: 0, c: r.x1 }, { a: 0, b: 1, c: -r.y0 }, { a: 0, b: -1, c: r.y1 }];
+
+/* ---------- Außenumriss eines Stockwerks ---------- */
+const ringMemo = new Map();
+function houseRing(f) {   // { walls, t, at(d) } – at(d) = Umriss, um d von der Außenfläche nach innen gerückt; null, wenn die Außenwände nicht geschlossen sind
+  const key = f.nodes.map(n => n.id + n.x + ',' + n.y).join(';') + '|' + f.walls.map(w => w.a + w.b + w.thickness).join(';'), m = ringMemo.get(f.id); if (m && m.key === key) return m.r;
+  const r = f.walls.length < 3 ? null : buildRing(f); ringMemo.set(f.id, { key, r }); return r;
+}
+function buildRing(f) {
+  let best = null;
+  for (const c of findFaces(f)) { const ids = cleanCycle(c); if (ids.length < 3) continue; const pts = ids.map(id => N(f, id)); if (pts.some(p => !p)) continue; const A = polyArea(pts); if (!best || Math.abs(A) > Math.abs(best.A) + 1e-6) best = { ids, pts, A }; }
+  if (!best || Math.abs(best.A) < 3) return null;
+  const s = Math.sign(best.A), walls = new Set(), E = [], same = (p, q) => Math.abs(p.u.x * q.u.y - p.u.y * q.u.x) < 0.004 && p.u.x * q.u.x + p.u.y * q.u.y > 0;
+  best.ids.forEach((id, i) => {
+    const j = (i + 1) % best.ids.length, w = wallBetween(f, id, best.ids[j]), a = best.pts[i], b = best.pts[j], L = dist(a, b); if (L < 1e-6) return; if (w) walls.add(w.id);
+    const e = { a, b, L, u: { x: (b.x - a.x) / L, y: (b.y - a.y) / L }, t: w ? w.thickness / 2 : 0 }, l = E[E.length - 1]; if (l && same(l, e)) { l.b = b; l.L += L; l.t = Math.max(l.t, e.t); } else E.push(e);
+  });
+  if (E.length > 3 && same(E[E.length - 1], E[0])) { const l = E.pop(); E[0].a = l.a; E[0].L += l.L; E[0].t = Math.max(E[0].t, l.t); }
+  if (E.length < 3) return null;
+  const at = d => E.map((e, i) => { const p = E[(i - 1 + E.length) % E.length], O = q => { const k = q.t - d; return { x: q.a.x + q.u.y * s * k, y: q.a.y - q.u.x * s * k }; }, A = O(p), B = O(e), den = p.u.x * e.u.y - p.u.y * e.u.x; if (Math.abs(den) < 1e-6) return B; const k = ((B.x - A.x) * e.u.y - (B.y - A.y) * e.u.x) / den; return { x: A.x + p.u.x * k, y: A.y + p.u.y * k }; });
+  return { walls, t: 2 * E.reduce((m, e) => e.L > m.L ? e : m).t, at };
+}
+const roofBase = f => houseRing(f) ? f : [...floorsBelow(f)].reverse().find(houseRing) || null;
+function ringFrame(R) {   // Hausraster: dreht ein schräg gezeichnetes Haus gerade
+  const P = R.at(0); let L = 0, ang = 0; P.forEach((a, i) => { const b = P[(i + 1) % P.length], d = dist(a, b); if (d > L) { L = d; ang = Math.atan2(b.y - a.y, b.x - a.x); } });
+  ang -= Math.round(ang / (Math.PI / 2)) * Math.PI / 2; if (Math.abs(ang) < 0.002) ang = 0; const c = Math.cos(ang), s = Math.sin(ang);
+  return { ang, L: p => ({ x: p.x * c + p.y * s, y: p.y * c - p.x * s }), G: p => ({ x: p.x * c - p.y * s, y: p.x * s + p.y * c }) };
+}
+function ringRects(P) {   // Vieleck im Hausraster → größte Rechtecke, das breiteste zuerst
+  const xs = P.map(p => p.x), ys = P.map(p => p.y), all = { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+  if (P.some((a, i) => { const b = P[(i + 1) % P.length]; return Math.min(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) > 0.06; })) return { all, R: [all], exact: false };
+  const cl = (V, lo, hi) => { const G = []; for (const v of [...V].sort((a, b) => a - b)) { const g = G[G.length - 1]; if (g && v - g[g.length - 1] < 0.4) g.push(v); else G.push([v]); } const out = G.map(g => g.reduce((a, b) => a + b, 0) / g.length); out[0] = lo; out[out.length - 1] = hi; return out; };
+  const X = cl(xs, all.x0, all.x1), Y = cl(ys, all.y0, all.y1), nx = X.length - 1, ny = Y.length - 1, on = (i, j) => pointInPoly({ x: (X[i] + X[i + 1]) / 2, y: (Y[j] + Y[j + 1]) / 2 }, P); if (nx < 1 || ny < 1) return { all, R: [all], exact: false };
+  const IN = Array.from({ length: nx }, (_, i) => Array.from({ length: ny }, (_, j) => on(i, j))), C = [];
+  for (let a = 0; a < nx; a++) for (let b = a; b < nx; b++) for (let c = 0; c < ny; c++) for (let d = c; d < ny; d++) { let ok = true; for (let i = a; i <= b && ok; i++) for (let j = c; j <= d; j++) if (!IN[i][j]) { ok = false; break; } if (ok) C.push({ a, b, c, d, x0: X[a], x1: X[b + 1], y0: Y[c], y1: Y[d + 1] }); }
+  const big = C.filter(r => !C.some(q => q !== r && q.a <= r.a && q.b >= r.b && q.c <= r.c && q.d >= r.d)), W = r => Math.min(r.x1 - r.x0, r.y1 - r.y0), A = r => (r.x1 - r.x0) * (r.y1 - r.y0);
+  big.sort((p, q) => Math.abs(W(q) - W(p)) > 0.01 ? W(q) - W(p) : A(q) - A(p)); const out = [], cov = new Set();
+  for (const r of big) { let neu = false; for (let i = r.a; i <= r.b; i++) for (let j = r.c; j <= r.d; j++) if (!cov.has(i + ',' + j)) { neu = true; cov.add(i + ',' + j); } if (neu) out.push({ x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1 }); }
+  return { all, R: out.length ? out : [all], exact: true };
+}
+
+/* ---------- Dachflächen ---------- */
+const roofMemo = new Map();
+function roofGeo(f) {
+  const o = f && f.roof; if (!o) return null; const b = roofBase(f); if (!b) return null; const R = houseRing(b), ch = f.items.filter(isChim).map(it => itemCorners(it));
+  const key = JSON.stringify([o, f.height, ch]), m = roofMemo.get(f.id); if (m && m.key === key && m.R === R) return m.g; const g = buildRoof(f, o, R, ch); roofMemo.set(f.id, { key, R, g }); return g;
+}
+function buildRoof(f, o, R, ch) {
+  const fr = ringFrame(R), P = R.at(0).map(fr.L), { all, R: rects, exact } = ringRects(P), t = R.t, m = Math.tan(rad(clamp(o.pitch, 0, 80))), m2 = Math.tan(rad(clamp(o.pitch2 ?? 30, 1, 80))), [sw, sh] = wood(o.sp);
+  const g = { f, o, t, exact, all, L: fr.L, G: fr.G, ang: fr.ang, sw, sh, ring: P, inner: R.at(t).map(fr.L), holes: ch.map(Q => polyHP(Q.map(fr.L), 0.04)), parts: [] };
+  const pl = (r, side, k, z) => ({ side, m: k, ...(side === 'x0' ? { a: k, b: 0, c: z - (r.x0 + t) * k } : side === 'x1' ? { a: -k, b: 0, c: z + (r.x1 - t) * k } : side === 'y0' ? { a: 0, b: k, c: z - (r.y0 + t) * k } : { a: 0, b: -k, c: z + (r.y1 - t) * k }) });
+  const ext = (r, ov) => ({ x0: r.x0 - ov.x0, x1: r.x1 + ov.x1, y0: r.y0 - ov.y0, y1: r.y1 + ov.y1 });
+  if (o.type === 'flach' || o.type === 'pult') {
+    const side = ['y1', 'x1', 'y0', 'x0'][(o.rot || 0) % 4], fl = o.type === 'flach', ov = { x0: 0, x1: 0, y0: 0, y1: 0 }; for (const k in ov) ov[k] = fl || k[0] === side[0] ? o.over : o.overG;
+    const q = fl ? { side: all.x1 - all.x0 >= all.y1 - all.y0 ? 'y1' : 'x1', m: 0, a: 0, b: 0, c: f.height } : pl(all, side, m, o.knee);
+    for (const r of rects) {   // nur an echten Außenseiten überstehen lassen
+      const end = {}; for (const k in ov) end[k] = 'eave'; g.parts.push({ ...r, dir: q.side[0] === 'y' ? 'x' : 'y', end, ext: ext(r, ov), span: all, pl: [q], shared: true });
+    }
+    return g;
+  }
+  rects.forEach((r0, i) => {
+    const r = { ...r0 }, end = { x0: 'out', x1: 'out', y0: 'out', y1: 'out' }, W = r.x1 - r.x0, D = r.y1 - r.y0, e = 0.05; let dir = (W >= D) !== !!(o.rot % 2) ? 'x' : 'y';
+    if (o.type === 'zelt' && !i) dir = W >= D ? 'x' : 'y';
+    if (i) {   // Anbau: First zeigt vom Haupthaus weg, sein inneres Ende läuft ins Hauptdach
+      const ov = q => Math.max(0, Math.min(q.x1, r.x1) - Math.max(q.x0, r.x0)) * Math.max(0, Math.min(q.y1, r.y1) - Math.max(q.y0, r.y0)), hst = g.parts.reduce((a, b) => ov(b) > ov(a) + 0.01 ? b : a), out = { x0: r.x0 < hst.x0 - e, x1: r.x1 > hst.x1 + e, y0: r.y0 < hst.y0 - e, y1: r.y1 > hst.y1 + e };
+      const px = out.x0 || out.x1, py = out.y0 || out.y1; if (px !== py) dir = px ? 'x' : 'y'; const c = dir === 'x' ? (hst.x0 + hst.x1) / 2 : (hst.y0 + hst.y1) / 2, a = dir + '0', b = dir + '1';
+      if (!out[a] && out[b]) { r[a] = Math.max(r[a], Math.min(c, r[b] - 0.5)); end[a] = 'inner'; } else if (!out[b] && out[a]) { r[b] = Math.min(r[b], Math.max(c, r[a] + 0.5)); end[b] = 'inner'; }
+    }
+    const bar = []; if (i) { const q = g.parts.reduce((a, b) => b.x0 <= r0.x1 && b.x1 >= r0.x0 && b.y0 <= r0.y1 && b.y1 >= r0.y0 && (b.x1 - b.x0) * (b.y1 - b.y0) > (a.x1 - a.x0) * (a.y1 - a.y0) ? b : a), [l, hh] = [q[dir + '0'], q[dir + '1']]; bar.push(...(dir === 'y' ? [{ x0: r.x0 - 9, x1: r.x0, y0: l, y1: hh }, { x0: r.x1, x1: r.x1 + 9, y0: l, y1: hh }] : [{ x0: l, x1: hh, y0: r.y0 - 9, y1: r.y0 }, { x0: l, x1: hh, y0: r.y1, y1: r.y1 + 9 }])); }   // kein Traufüberstand vor dem Giebel des Haupthauses
+    const cr = dir === 'x' ? ['y0', 'y1'] : ['x0', 'x1'], en = dir === 'x' ? ['x0', 'x1'] : ['y0', 'y1'], half = (dir === 'x' ? r.y1 - r.y0 : r.x1 - r.x0) / 2 - t, L = [];
+    if (o.type === 'mansard') {
+      const hk = Math.max(o.knee + 0.2, Math.min(o.knick, o.knee + half * 0.8 * m)), dk = (hk - o.knee) / m;
+      for (const s of cr) L.push(pl(r, s, m, o.knee), { ...pl(r, s, m2, hk - dk * m2), up: true }); r.ridge = hk + (half - dk) * m2; r.knick = { d: dk, z: hk };
+    } else { for (const s of cr) L.push(pl(r, s, m, o.knee)); r.ridge = o.knee + half * m; }
+    for (const s of en) if (end[s] !== 'inner') {
+      if (o.type === 'walm' || (o.type === 'zelt' && i)) { L.push({ ...pl(r, s, m, o.knee), hip: true }); end[s] = 'eave'; }
+      else if (o.type === 'zelt') { const lh = (dir === 'x' ? r.x1 - r.x0 : r.y1 - r.y0) / 2 - t; L.push({ ...pl(r, s, half * m / lh, o.knee), hip: true }); end[s] = 'eave'; }
+      else { end[s] = 'gable'; if (o.type === 'krueppel') { const hz = Math.max(0.2, Math.min(o.hip, (r.ridge - o.knee) * 0.8)); L.push({ ...pl(r, s, m, r.ridge - hz), hip: true, kr: true }); } }
+    }
+    for (const s of cr) end[s] = 'eave'; const ov = {}; for (const s in end) ov[s] = end[s] === 'eave' ? o.over : end[s] === 'gable' ? o.overG : 0;
+    g.parts.push(Object.assign(r, { dir, end, bar, ext: ext(r, ov), pl: L, span: { x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1 } }));
+  });
+  return g;
+}
+const upBy = (q, off) => ({ ...q, c: q.c + off * Math.hypot(1, q.a, q.b) });   // Ebene senkrecht zur Dachfläche um off anheben
+function roofFaces(g, off = 0) {   // sichtbare Dachflächen: [{ P, q, i, n, H }] im Hausraster
+  const key = 'f' + off; if (g[key]) return g[key]; const out = [];
+  g.parts.forEach((r, i) => r.pl.forEach((q0, n) => {
+    const q = upBy(q0, off); let P = rcPoly(r.ext);
+    r.pl.forEach((s0, k) => { if (k !== n) { const s = upBy(s0, off); P = hpClip(P, { a: s.a - q.a, b: s.b - q.b, c: s.c - q.c + (k < n ? -1e-7 : 1e-7) }); } }); if (!polyOk(P)) return;
+    let L = (r.bar || []).reduce((A, b) => A.flatMap(p => hpCut(p, rcHP(b))), [P]); g.parts.forEach((s, j) => { if (j !== i) { const H = [...rcHP(s.ext), ...s.pl.map(w0 => { const w = upBy(w0, off); return { a: w.a - q.a, b: w.b - q.b, c: w.c - q.c + (j < i ? 1e-6 : -1e-6) }; })]; L = L.flatMap(p => hpCut(p, H)); } });
+    for (const p of L) if (Math.abs(polyArea(p)) > 1e-3) out.push({ P: p, q, i, n, H: polyHP(p) });
+  }));
+  return g[key] = out;
+}
+function roofAt(g, l, off = 0) {   // Höhe an der Stelle l (Hausraster) oder null neben dem Dach
+  let best = null; for (const r of g.parts) { if (l.x < r.ext.x0 - 1e-6 || l.x > r.ext.x1 + 1e-6 || l.y < r.ext.y0 - 1e-6 || l.y > r.ext.y1 + 1e-6) continue; const z = Math.min(...r.pl.map(q => hpv(upBy(q, off), l))); if (best == null || z > best) best = z; }
+  return best;
+}
+const roofZ = (f, p, off = 0) => { const g = roofGeo(f); return g ? roofAt(g, g.L(p), off) : null; };
+const roofTop = f => { const g = roofGeo(f); return g ? Math.max(...roofFaces(g).flatMap(q => q.P.map(p => hpv(q.q, p)))) : null; };
+function roofAlong(f, p, q) {   // Unterkante Dach entlang der Strecke p → q: [{ s, z }] mit allen Knicken
+  const g = roofGeo(f); if (!g) return null; const a = g.L(p), b = g.L(q), L = dist(a, b); if (L < 1e-6) return null; const S = [0, L], at = s => ({ x: a.x + (b.x - a.x) * s / L, y: a.y + (b.y - a.y) * s / L });
+  for (const fc of roofFaces(g)) for (const w of fc.H) { const va = hpv(w, a), vb = hpv(w, b); if (va * vb < 0) S.push(L * va / (va - vb)); }
+  const out = []; for (const s of S.sort((x, y) => x - y)) { const z = roofAt(g, at(clamp(s, 0, L))); if (z == null) return null; const l = out[out.length - 1]; if (l && s - l.s < 1e-4) continue; out.push({ s, z }); }
+  for (let i = 1; i < out.length - 1;) { const [u, v, w] = [out[i - 1], out[i], out[i + 1]]; if (Math.abs(u.z + (w.z - u.z) * (v.s - u.s) / (w.s - u.s) - v.z) < 1e-5) out.splice(i, 1); else i++; }
+  return out;
+}
+function capLine(L, cap) {   // obere Grenze (flache Decke) einrechnen
+  const out = []; L.forEach((p, i) => { const q = L[i - 1]; if (q && (q.z - cap) * (p.z - cap) < 0) out.push({ s: q.s + (p.s - q.s) * (cap - q.z) / (p.z - q.z), z: cap }); out.push({ s: p.s, z: Math.min(p.z, cap) }); });
+  return out.filter((p, i) => !(i && i < out.length - 1 && out[i - 1].z === cap && p.z === cap && out[i + 1].z === cap));
+}
+const roofOuter = (f, w) => { const R = houseRing(f); return !!R && R.walls.has(w.id); };
+const roofCap = (f, w) => w.height || (roofOuter(f, w) || !f.roof.flat ? 99 : f.height);   // Innenwände enden an der flachen Decke, Giebel am Dach
+function roofWallTop(f, w) {   // größte Höhe dieser Wand unter dem Dach oder null
+  const { A, B, n } = wallFrame(f, w), t = w.thickness / 2, S = [1, -1].map(k => roofAlong(f, { x: A.x + n.x * t * k, y: A.y + n.y * t * k }, { x: B.x + n.x * t * k, y: B.y + n.y * t * k })); if (S.some(s => !s)) return null;
+  return r3(Math.max(0.1, Math.min(roofCap(f, w), Math.max(...S.flat().map(p => p.z)))));
+}
+/* Linien der Dachdraufsicht: First, Grat, Kehle, Knick, Traufe, Ortgang */
+function roofLines(g, off = 0) {
+  const key = 'l' + off; if (g[key]) return g[key]; const FC = roofFaces(g, off), V = FC.flatMap(q => q.P), raw = [], seen = new Set();
+  for (const fc of FC) fc.P.forEach((a, k) => {
+    const b = fc.P[(k + 1) % fc.P.length], L = dist(a, b); if (L < 0.02) return; const u = { x: (b.x - a.x) / L, y: (b.y - a.y) / L }, n = { x: -u.y, y: u.x }, S = [0, L];
+    for (const v of V) { const t = (v.x - a.x) * u.x + (v.y - a.y) * u.y; if (t > 0.01 && t < L - 0.01 && Math.abs((v.x - a.x) * n.x + (v.y - a.y) * n.y) < 0.002) S.push(t); } S.sort((x, y) => x - y);
+    for (let i = 1; i < S.length; i++) {
+      if (S[i] - S[i - 1] < 0.01) continue; const at = s => ({ x: a.x + u.x * s, y: a.y + u.y * s }), p = at(S[i - 1]), q = at(S[i]), c = at((S[i] + S[i - 1]) / 2), id = [Math.round(c.x * 50), Math.round(c.y * 50)].join(); if (seen.has(id)) continue;
+      const side = d => { const z = { x: c.x + n.x * d, y: c.y + n.y * d }; return FC.find(o => pointInPoly(z, o.P)); }, A = side(0.004), B = side(-0.004), za = hpv(fc.q, p), zb = hpv(fc.q, q), hor = Math.abs(za - zb) < 0.005 * (S[i] - S[i - 1]) + 1e-6; let kind;
+      if (!A || !B) kind = hor ? 'traufe' : 'ortgang'; else if (Math.abs(A.q.a - B.q.a) + Math.abs(A.q.b - B.q.b) + Math.abs(A.q.c - B.q.c) < 1e-4) continue;
+      else { const sa = A.q.a * n.x + A.q.b * n.y, sb = B.q.a * n.x + B.q.b * n.y, crest = sa < sb; kind = hor ? crest && sa < 1e-6 && sb > -1e-6 ? 'first' : 'knick' : crest ? 'grat' : 'kehle'; }
+      seen.add(id); raw.push({ kind, a: p, b: q, za, zb });
+    }
+  });
+  for (let i = 0; i < raw.length; i++) for (let j = i + 1; j < raw.length; j++) {   // Stücke auf einer Linie verbinden
+    const p = raw[i], q = raw[j]; if (p.kind !== q.kind) continue; const E = [['a', 'a'], ['a', 'b'], ['b', 'a'], ['b', 'b']].find(([x, y]) => dist(p[x], q[y]) < 0.005 && Math.abs(p['z' + x] - q['z' + y]) < 0.01); if (!E) continue;
+    const ox = E[0] === 'a' ? 'b' : 'a', oy = E[1] === 'a' ? 'b' : 'a', P0 = p[ox], Q0 = q[oy]; if (projOnSeg(p[E[0]], P0, Q0).d > 0.004 || (P0.x - p[E[0]].x) * (Q0.x - p[E[0]].x) + (P0.y - p[E[0]].y) * (Q0.y - p[E[0]].y) > 0) continue;
+    raw[i] = { kind: p.kind, a: P0, b: Q0, za: p['z' + ox], zb: q['z' + oy] }; raw.splice(j, 1); i = -1; break;
+  }
+  return g[key] = raw;
+}
+
+/* ---------- Balken ---------- */
+const spread = (a, b, w, e) => { const n = Math.max(1, Math.ceil((b - a - w) / Math.max(0.2, e) - 1e-6)); return Array.from({ length: n + 1 }, (_, i) => a + w / 2 + (b - a - w) * i / n); };
+const strip = (ax, c, w) => ax === 'x' ? [{ a: 1, b: 0, c: w / 2 - c }, { a: -1, b: 0, c: w / 2 + c }] : [{ a: 0, b: 1, c: w / 2 - c }, { a: 0, b: -1, c: w / 2 + c }];   // Streifen quer zur Achse ax an der Stelle c
+function spans(L, ax) {   // Stücke entlang ax zu durchgehenden Hölzern zusammenfassen: [[von, bis]]
+  const S = L.map(P => { const v = P.map(p => p[ax]); return [Math.min(...v), Math.max(...v)]; }).sort((a, b) => a[0] - b[0]), out = []; for (const s of S) { const l = out[out.length - 1]; if (l && s[0] - l[1] < 0.03) l[1] = Math.max(l[1], s[1]); else out.push([...s]); } return out.filter(s => s[1] - s[0] > 0.1);
+}
+const flatPl = z => ({ a: 0, b: 0, c: z }), perp = { x: 'y', y: 'x' };
+function roofTimber(f) {   // { bits: [{ key, P, lo, hi }], rows: [{ n, sz, L: [Längen] }], purl, posts, area }
+  const g = roofGeo(f); if (!g) return null; if (g.tim) return g.tim; const o = g.o, { sw, sh } = g, bits = [], rows = new Map(), purl = [], posts = [], pit = o.type === 'pult' || o.type === 'flach';
+  const log = (n, sz, len) => { if (len < 0.1) return; const k = n + sz, e = rows.get(k) || { n, sz, L: [] }; e.L.push(len); rows.set(k, e); }, put = (key, P, lo, hi) => { if (polyOk(P)) bits.push({ key, P, lo, hi }); };
+  const FT = roofFaces(g, sh), FU = roofFaces(g), cut = L => g.holes.reduce((q, H) => q.flatMap(p => hpCut(p, H)), L);
+  // Sparren (beim Flachdach liegende Balken), je Dachfläche gleichmäßig verteilt
+  const done = new Set();
+  g.parts.forEach((r, i) => r.pl.forEach((q0, n) => {
+    const ax = q0.side[0], al = perp[ax], id = r.shared ? 's' : i + ':' + n; if (done.has(id)) return; done.add(id);
+    const fs = FT.filter(q => r.shared || (q.i === i && q.n === n)); if (!fs.length) return; const s = r.span, e0 = r.shared ? Math.min(...g.parts.map(p => p.ext[al + '0'])) : r.ext[al + '0'], e1 = r.shared ? Math.max(...g.parts.map(p => p.ext[al + '1'])) : r.ext[al + '1'];
+    const pos = spread(s[al + '0'], s[al + '1'], sw, o.re); if (s[al + '0'] - e0 > 0.14) pos.unshift(e0 + sw / 2); if (e1 - s[al + '1'] > 0.14) pos.push(e1 - sw / 2);
+    for (const c of pos) { const L = cut(fs.map(q => hpAll(q.P, strip(al, c, sw))).filter(polyOk)); for (const P of L) put('sparren', P, upBy(fs[0].q, -sh), fs[0].q); for (const [a, b] of spans(L, ax)) log(o.type === 'flach' ? 'Dachbalken' : 'Sparren', o.sp, (b - a) * Math.hypot(1, q0.m)); }
+  }));
+  // Grat- und Kehlsparren
+  if (!pit) for (const l of roofLines(g, sh)) if (l.kind === 'grat' || l.kind === 'kehle') {
+    const L = dist(l.a, l.b); if (L < 0.2) continue; const w = sw + 0.04, hh = sh + 0.04, u = { x: (l.b.x - l.a.x) / L, y: (l.b.y - l.a.y) / L }, k = (l.zb - l.za) / L, top = { a: u.x * k, b: u.y * k, c: l.za - (l.a.x * u.x + l.a.y * u.y) * k - (l.kind === 'grat' ? w / 2 * Math.tan(rad(o.pitch)) * 0.7 : 0) }, P = [[0, 1], [L, 1], [L, -1], [0, -1]].map(([s, d]) => ({ x: l.a.x + u.x * s - u.y * d * w / 2, y: l.a.y + u.y * s + u.x * d * w / 2 }));
+    for (const q of cut([P])) put('grat', q, upBy(top, -hh), top); log(l.kind === 'grat' ? 'Gratsparren' : 'Kehlsparren', `${fmt(w * 100, 0)}/${fmt(hh * 100, 0)}`, L * Math.hypot(1, k));
+  }
+  // Pfetten: First, Mitte (bei der Mansarde am Knick), Fuß
+  if (o.cons === 'pfette' && o.type !== 'flach') {
+    const [pw, ph] = wood(o.pf), beam = (name, ax, L, c, z, i) => { for (const P of L) put('pfette', P, flatPl(z - ph), flatPl(z)); const S = spans(L, ax); for (const [a, b] of S) { log(name, o.pf, b - a); purl.push({ name, ax, c, a, b, lo: z - ph, hi: z, w: pw, i }); } };
+    g.parts.forEach((r, i) => {
+      if (r.shared && i) return; const s = r.span, run = r.shared ? (r.pl[0].side[0] === 'x' ? s.x1 - s.x0 : s.y1 - s.y0) - 2 * g.t : (r.dir === 'x' ? s.y1 - s.y0 : s.x1 - s.x0) / 2 - g.t;
+      r.pl.forEach((q, n) => {
+        if (q.kr || q.up || run < 0.5) return; const fs = FU.filter(w => r.shared || (w.i === i && w.n === n)), ax = perp[q.side[0]], sg = q.side[1] === '0' ? 1 : -1, e = s[q.side], sl = run * Math.hypot(1, q.m); if (!fs.length) return;
+        const N2 = r.knick ? 1 : o.mid === 'auto' ? sl <= 4.5 ? 0 : sl <= 9 ? 1 : 2 : +o.mid, k = q.hip && !q.kr ? (r.ridge - o.knee) / q.m : run;
+        for (let j = 1; j <= N2; j++) {
+          let d = k * j / (N2 + 1); if (r.knick) d = r.knick.d - pw / 2; else if (N2 === 1 && o.flat) { const dh = (f.height - o.knee) / q.m; if (dh > k * 0.3 && dh < k * 0.72) d = dh; }
+          const c = e + sg * (g.t + d), z = o.knee + (d - pw / 2) * q.m + 0.03, L = cut(fs.map(w => hpAll(w.P, strip(q.side[0], c, pw))).filter(polyOk)); beam(r.knick ? 'Knickpfette' : 'Mittelpfette', ax, L, c, z, i);
+        }
+        const L = fs.map(w => hpAll(w.P, strip(q.side[0], e + sg * g.t / 2, 0.14))).filter(polyOk); for (const [a, b] of spans(L, ax)) log('Fußpfette', '14/14', b - a);
+        if (r.shared) for (const [a, b] of spans(fs.map(w => hpAll(w.P, strip(q.side[0], s[q.side[0] + (sg > 0 ? '1' : '0')] - sg * g.t / 2, 0.14))).filter(polyOk), ax)) log('Pfette oben', '14/14', b - a);
+      });
+    });
+    for (const l of roofLines(g)) if (l.kind === 'first' && dist(l.a, l.b) > 0.3) {
+      const ax = Math.abs(l.b.x - l.a.x) > Math.abs(l.b.y - l.a.y) ? 'x' : 'y', c = l.a[perp[ax]], q = FU.find(w => Math.abs(hpv(w.q, l.a) - l.za) < 1e-3 && (w.q.a || w.q.b)), k = q ? Math.hypot(q.q.a, q.q.b) : 0, [a, b] = [l.a[ax], l.b[ax]].sort((x, y) => x - y);
+      beam('Firstpfette', ax, cut([rcPoly(ax === 'x' ? { x0: a, x1: b, y0: c - pw / 2, y1: c + pw / 2 } : { x0: c - pw / 2, x1: c + pw / 2, y0: a, y1: b })]), c, l.za - pw / 2 * k + 0.03, 0);
+    }
+    // Stiele unter den Pfetten; die Firstpfette bekommt nur welche, wenn es keine Mittelpfetten gibt
+    const mids = purl.filter(q => q.name !== 'Firstpfette'); if (o.post > 0) for (const q of mids.length ? mids : purl) {
+      const r = g.parts[q.i], a = Math.max(q.a, r[q.ax + '0'] + g.t), b = Math.min(q.b, r[q.ax + '1'] - g.t), n = Math.ceil((b - a) / o.post - 0.02); if (q.lo < 0.8) continue;
+      for (let i = 1; i < n; i++) { const v = a + (b - a) * i / n, P = rcPoly(q.ax === 'x' ? { x0: v - pw / 2, x1: v + pw / 2, y0: q.c - pw / 2, y1: q.c + pw / 2 } : { x0: q.c - pw / 2, x1: q.c + pw / 2, y0: v - pw / 2, y1: v + pw / 2 }); put('stiel', P, flatPl(0), flatPl(q.lo)); posts.push(P); log('Stiel', `${o.pf.split('/')[0]}/${o.pf.split('/')[0]}`, q.lo); }
+    }
+  }
+  // Kehlbalken bzw. Zangen auf Höhe der Decke
+  if (!pit && o.cons !== 'sparren') {
+    const za = o.cons === 'pfette', sz = za ? o.zg || '5/18' : o.kb, [W, kh] = wood(sz), z0 = f.height + (o.flat ? 0.025 : 0);
+    g.parts.forEach((r, i) => { const al = r.dir, ax = perp[al], s = r.span, fs = FT.filter(q => q.i === i).map(q => hpClip(q.P, { a: q.q.a, b: q.q.b, c: q.q.c - z0 - kh })).filter(polyOk); if (!fs.length) return;
+      for (const p0 of spread(s[al + '0'], s[al + '1'], sw, o.re)) for (const c of za ? [p0 - sw / 2 - W / 2, p0 + sw / 2 + W / 2] : [p0]) { if (c < r[al + '0'] || c > r[al + '1']) continue; const L = cut(fs.map(P => hpAll(P, strip(al, c, W))).filter(polyOk)); for (const P of L) put('kehl', P, flatPl(z0), flatPl(z0 + kh)); for (const [a, b] of spans(L, ax)) log(za ? 'Zange' : 'Kehlbalken', sz, b - a); }
+    });
+  }
+  const area = FT.reduce((s, q) => s + Math.abs(polyArea(q.P)) * Math.hypot(1, q.q.a, q.q.b), 0);
+  return g.tim = { bits, rows: [...rows.values()], purl, posts, area };
+}
+// Balkenlage der Decke unter diesem Stockwerk
+const joistRing = f => { const b = [...floorsBelow(f)].reverse().find(houseRing); return b ? houseRing(b) : houseRing(f); };
+const joistMemo = new Map();
+function joistTimber(f) {
+  const o = f.joist, R = o && joistRing(f); if (!R) return null; const H0 = [...stairsInto(f).flatMap(stairHole).map(P => [P, 0.02]), ...f.items.filter(isChim).map(it => [itemCorners(it), 0.04])], key = JSON.stringify([o, f.slab, H0]), m = joistMemo.get(f.id); if (m && m.key === key && m.R === R) return m.J;
+  const fr = ringFrame(R), P = R.at(0.12).map(fr.L), [w, hh] = wood(o.sz), xs = P.map(p => p.x), ys = P.map(p => p.y), bx = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }, short = bx.x1 - bx.x0 >= bx.y1 - bx.y0 ? 'y' : 'x', ax = o.dir === 'l' ? perp[short] : short, al = perp[ax];
+  const T = THREE.ShapeUtils.triangulateShape(P.map(p => new THREE.Vector2(p.x, p.y)), []).map(t => t.map(i => P[i])), lo = -f.slab + 0.015, hi = Math.min(lo + hh, -0.025), bits = [], plan = [], L = [], holes = H0.map(([Q, k]) => polyHP(Q.map(fr.L), k));
+  for (const c of spread(bx[al + '0'], bx[al + '1'], w, o.e)) { const S = holes.reduce((q, H) => q.flatMap(p => hpCut(p, H)), T.map(t => hpAll(t, strip(al, c, w))).filter(polyOk)); for (const q of S) bits.push({ key: 'balken', P: q, lo: flatPl(lo), hi: flatPl(hi) }); for (const [a, b] of spans(S, ax)) { L.push(b - a); plan.push({ P: rcPoly(ax === 'x' ? { x0: a, x1: b, y0: c - w / 2, y1: c + w / 2 } : { x0: c - w / 2, x1: c + w / 2, y0: a, y1: b }) }); } }
+  const J = { bits, plan, G: fr.G, L: fr.L, ang: fr.ang, tight: hh + 0.04 > f.slab + 1e-6, need: r3(hh + 0.04), rows: [{ n: 'Deckenbalken', sz: o.sz, L }], ax }; joistMemo.set(f.id, { key, R, J }); return J;
+}
+
+/* ---------- Dach in 3D ---------- */
+function prismGeo(L, uv) {   // senkrechte Prismen über konvexen Grundrissen; lo/hi = Ebenen
+  const pos = [], tex = [], tri = (...T) => { for (const [p, z] of T) { pos.push(p.x, z, p.y); if (uv) tex.push(...uv(p, z)); } };
+  for (const { P, lo, hi } of L) {
+    const Q = polyArea(P) < 0 ? P : [...P].reverse(), T = Q.map(p => [p, hpv(hi, p)]), B = Q.map(p => [p, hpv(lo, p)]), n = Q.length;
+    for (let i = 1; i < n - 1; i++) { tri(T[0], T[i], T[i + 1]); tri(B[0], B[i + 1], B[i]); }
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; tri(B[i], B[j], T[j]); tri(B[i], T[j], T[i]); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(tex, 2)); g.computeVertexNormals(); return g;
+}
+function prismMesh(L, m, uv) { const me = new THREE.Mesh(prismGeo(L, uv), m); me.castShadow = me.receiveShadow = true; return me; }
+const roofMats = new Map();
+function coverMat(k) {
+  if (roofMats.has(k)) return roofMats.get(k); const col = (ROOF_COVERS.find(q => q[0] === k) || ROOF_COVERS[0])[2], c = document.createElement('canvas'), n = 4, s = 64; c.width = c.height = n * s; const x = c.getContext('2d'); x.fillStyle = col; x.fillRect(0, 0, n * s, n * s);
+  const shade = (a, X, Y, w, hh) => { x.fillStyle = a < 0 ? `rgba(0,0,0,${-a})` : `rgba(255,255,255,${a})`; x.fillRect(X, Y, w, hh); };
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    const X = i * s, Y = j * s, r = ((i * 7 + j * 13) % 5 - 2) / 60;
+    if (k === 'blech') { if (!j) { shade(0.28, X + 2, 0, 3, n * s); shade(-0.3, X + 5, 0, 4, n * s); } }
+    else if (k === 'bitumen' || k === 'gruen') { for (let q = 0; q < 60; q++) shade(((q * 37) % 11 - 5) / (k === 'gruen' ? 22 : 60), X + (q * 29) % 62, Y + (q * 47) % 62, 3, 3); }
+    else { shade(r, X, Y, s, s); const g = x.createLinearGradient(X, 0, X + s, 0); g.addColorStop(0, 'rgba(0,0,0,.34)'); g.addColorStop(0.12, 'rgba(0,0,0,.05)'); g.addColorStop(0.42, 'rgba(255,255,255,.2)'); g.addColorStop(0.75, 'rgba(0,0,0,.02)'); g.addColorStop(1, 'rgba(0,0,0,.3)'); x.fillStyle = g; x.fillRect(X, Y, s, s); shade(-0.4, X, Y + s - 6, s, 6); shade(0.16, X, Y + s - 10, s, 3); }
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.MeshStandardMaterial({ map: t, roughness: k === 'blech' ? 0.4 : 0.85, metalness: k === 'blech' ? 0.4 : 0 }); roofMats.set(k, m); return m;
+}
+const roofMode = () => elev.on ? 'off' : ui.roof3d;   // in der Wandansicht stört das Dach den Blick
+const TIMBER = '#cda06a';
+function roof3D(f, fg) {
+  const mode = roofMode(), g = roofGeo(f); if (!g || mode === 'off') return; const o = g.o, rg = new THREE.Group(), T = roofTimber(f); rg.rotation.y = -g.ang; rg.userData.ref = refOf('roof', f.id, f.id); fg.add(rg);
+  rg.add(prismMesh(T.bits, mat(TIMBER, { roughness: 0.75 }))); if (mode !== 'full') return;
+  const off = g.sh + COVER_T, sz = o.cover === 'blech' ? 2.4 : 1.3, by = new Map(); for (const q of roofFaces(g, off)) { const k = q.q.a + ',' + q.q.b; if (!by.has(k)) by.set(k, []); by.get(k).push(q); }
+  for (const L of by.values()) { const q = L[0].q, k = Math.hypot(q.a, q.b), d = k > 1e-6 ? { x: q.a / k, y: q.b / k } : { x: 0, y: 1 }, st = Math.hypot(1, k); rg.add(prismMesh(L.map(w => ({ P: w.P, hi: w.q, lo: upBy(w.q, -COVER_T) })), coverMat(o.cover), p => [(p.x * d.y - p.y * d.x) / sz, (p.x * d.x + p.y * d.y) * st / sz])); }
+  // Innen: Schräge verkleidet, darüber die flache Decke
+  const skin = [], box0 = r => { const q = {}; for (const s of ['x0', 'x1', 'y0', 'y1']) q[s] = r[s] + (r.end[s] === 'inner' ? 0 : s[1] === '0' ? 0.05 : -0.05); return rcHP(q); };
+  for (const q of roofFaces(g)) { const P = hpAll(q.P, box0(g.parts[q.i])), k = o.flat ? f.height : 99; if (!P.length) continue; const A = hpClip(P, { a: -q.q.a, b: -q.q.b, c: k - q.q.c }), B = o.flat ? hpClip(P, { a: q.q.a, b: q.q.b, c: q.q.c - k }) : []; if (polyOk(A)) skin.push({ P: A, hi: q.q, lo: { ...q.q, c: q.q.c - 0.02 } }); if (polyOk(B)) skin.push({ P: B, hi: flatPl(k + 0.02), lo: flatPl(k) }); }
+  if (skin.length) rg.add(prismMesh(skin.flatMap(s => g.holes.reduce((L, H) => L.flatMap(p => hpCut(p, H)), [s.P]).map(P => ({ ...s, P }))), mat('#fbfaf7')));
+  if (walk.active) rg.traverse(m => { m.castShadow = false; });   // im Rundgang hell, wie unter den anderen Decken
+}
+function joist3D(f, fg) {
+  const J = joistTimber(f); if (!J || (vopt('showJoists') ?? true) === false) return; const g = new THREE.Group(); g.rotation.y = -J.ang; g.userData.ref = refOf('roof', f.id, f.id); g.add(prismMesh(J.bits, mat(TIMBER, { roughness: 0.75 }))); fg.add(g);
+}
+/* Wand unter dem Dach: statt rechteckiger Stücke Prismen, die oben der Schräge folgen. Gibt { H, piece, done } für build3D zurück. */
+function roofWall3D(f, w, cut) {
+  const g = roofGeo(f); if (!g || roofWallTop(f, w) == null) return null;
+  const { A, u, n } = wallFrame(f, w), t = w.thickness / 2, own = roofCap(f, w), H = Math.min(own, cut || 99), off = roofMode() === 'full' && own > 90 && roofOuter(f, w) && !cut ? g.sh : 0, FC = roofFaces(g, off), L = [], pt = (x, z) => g.L({ x: A.x + u.x * x + n.x * z, y: A.y + u.y * x + n.y * z });
+  return { H, ang: g.ang, L, piece(x0, x1, y0, y1) {
+    const Q = [pt(x0, -t), pt(x1, -t), pt(x1, t), pt(x0, t)];
+    for (const fc of FC) { const P = hpClip(hpAll(Q, fc.H), { a: fc.q.a, b: fc.q.b, c: fc.q.c - y0 - 1e-4 }); if (!polyOk(P)) continue; const lo = flatPl(y0), a = hpClip(P, { a: -fc.q.a, b: -fc.q.b, c: y1 - fc.q.c }), b = hpClip(P, { a: fc.q.a, b: fc.q.b, c: fc.q.c - y1 }); if (polyOk(a)) L.push({ P: a, lo, hi: fc.q }); if (polyOk(b)) L.push({ P: b, lo, hi: flatPl(y1) }); }
+  }, tops(x0, x1, y1, side) {   // Oberkante der Wandfläche für Wandfotos
+    const p = x => ({ x: A.x + u.x * x + n.x * side * t, y: A.y + u.y * x + n.y * side * t }), S = roofAlong(f, p(x0), p(x1)); return S ? capLine(S, Math.min(y1, H)).map(q => [x0 + q.s, q.z]) : [];
+  } };
+}
+function roofOpenMax(f, o) {   // so hoch ist die Wand über einer Öffnung; null ohne Dach
+  const w = f.roof && wallById(f, o.wallId); if (!w) return null; const { A, u, n } = wallFrame(f, w), t = w.thickness / 2, P = (x, k) => ({ x: A.x + u.x * x + n.x * t * k, y: A.y + u.y * x + n.y * t * k }), S = [1, -1].map(k => roofAlong(f, P(o.offset - o.width / 2, k), P(o.offset + o.width / 2, k))); if (S.some(s => !s)) return null;
+  return Math.min(roofCap(f, w), ...S.map(s => Math.min(...s.map(p => p.z)))) > 90 ? null : r3(Math.min(roofCap(f, w), Math.max(...S.map(s => Math.min(...s.map(p => p.z))))));
+}
+// Kopffreiheit im Rundgang unter der Schräge (über der Fußhöhe), sonst Infinity
+function headRoom(p, foot) {
+  let best = Infinity; if (roofMode() === 'off') return best;
+  for (const f of project.floors) if (f.roof && foot + EYE > f.elevation) { const z = roofZ(f, p); if (z == null) continue; const hh = f.elevation + (f.roof.flat ? Math.min(z, f.height) : z) - foot; if (hh > 0.4) best = Math.min(best, hh); }
+  return best;
+}
+
+/* ---------- Dach im Plan ---------- */
+const ROOF_COL = { first: '#b4471f', grat: '#b4471f', kehle: '#1f6fb4', knick: '#b4471f', traufe: '#a08a6c', ortgang: '#a08a6c' };
+function roofPath(g, P) { pathPoly(P.map(g.G)); }
+function roofInside(g) { pathPoly(g.inner.map(g.G)); ctx.clip(); }
+function drawRoofUnder(f) {   // unter den Wänden: Bereiche unter 1 m und 2 m getönt
+  const g = roofGeo(f); if (!g || f.roof.type === 'flach' || !(vopt('roofHeights') ?? true)) return; ctx.save(); roofInside(g);
+  for (const [hh, col] of [[2, 'rgba(30,110,150,.07)'], [1, 'rgba(30,110,150,.12)']]) { ctx.fillStyle = col; for (const q of roofFaces(g)) { const P = hpClip(q.P, { a: -q.q.a, b: -q.q.b, c: hh - q.q.c }); if (polyOk(P)) { roofPath(g, P); ctx.fill(); } } }
+  ctx.restore();
+}
+function drawBeams(bits, G, col, fill) { ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = fill; ctx.lineWidth = 0.8; for (const b of bits) { pathPoly(b.P.map(G)); ctx.fill(); ctx.stroke(); } ctx.restore(); }
+function drawRoofOver(f) {
+  const J = (vopt('showJoists') ?? true) && joistTimber(f); if (J) drawBeams(J.plan, J.G, 'rgba(150,105,50,.55)', 'rgba(205,160,106,.16)');
+  const g = roofGeo(f); if (!g) return; const T = roofTimber(f), raf = vopt('showRafters') ?? false;
+  if (raf) { drawBeams(T.bits.filter(b => b.key === 'sparren' || b.key === 'grat'), g.G, 'rgba(176,96,30,.7)', 'rgba(226,150,80,.18)'); drawBeams(T.bits.filter(b => b.key === 'pfette'), g.G, 'rgba(120,60,15,.85)', 'rgba(170,100,50,.28)'); }
+  for (const P of T.posts) { roofPath(g, P); ctx.fillStyle = TIMBER; ctx.fill(); ctx.strokeStyle = '#6b451c'; ctx.lineWidth = 1.2; ctx.stroke(); const q = P.map(p => w2s(g.G(p))); ctx.beginPath(); ctx.moveTo(q[0].x, q[0].y); ctx.lineTo(q[2].x, q[2].y); ctx.moveTo(q[1].x, q[1].y); ctx.lineTo(q[3].x, q[3].y); ctx.lineWidth = 0.8; ctx.stroke(); }
+  ctx.save();
+  if (vopt('roofLines') ?? true) for (const l of roofLines(g)) {
+    const a = w2s(g.G(l.a)), b = w2s(g.G(l.b)), out = l.kind === 'traufe' || l.kind === 'ortgang'; ctx.strokeStyle = ROOF_COL[l.kind]; ctx.lineWidth = out ? 1 : l.kind === 'first' ? 2 : 1.4; ctx.setLineDash(out ? [3, 4] : [12, 4, 2, 4]); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    if (l.kind === 'first' && Math.hypot(a.x - b.x, a.y - b.y) > 170) { ctx.setLineDash([]); const k = 0.15, m = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }; canvasLabel(m.x, m.y, `First ${fmt(l.za)} m`, { angle: Math.atan2(b.y - a.y, b.x - a.x), font: '600 10.5px Inter, system-ui', h: 16, bg: 'rgba(255,255,255,.92)', color: ROOF_COL.first }); }
+  }
+  if (f.roof.type !== 'flach' && (vopt('roofHeights') ?? true)) {   // 1-m- und 2-m-Linie
+    roofInside(g); ctx.strokeStyle = '#1f7a9e'; ctx.lineWidth = 1; ctx.setLineDash([6, 4]); const best = {};
+    for (const hh of [1, 2]) if (Math.abs(hh - f.roof.knee) > 0.04) for (const q of roofFaces(g)) { const X = []; q.P.forEach((a, i) => { const b = q.P[(i + 1) % q.P.length], va = hpv(q.q, a) - hh, vb = hpv(q.q, b) - hh; if (va * vb < 0) X.push({ x: a.x + (b.x - a.x) * va / (va - vb), y: a.y + (b.y - a.y) * va / (va - vb) }); }); if (X.length < 2) continue; const [a, b] = X.map(p => w2s(g.G(p))); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); const L = dist(a, b), k = hh + ':' + q.i + ':' + q.n; if (L > 90 && (!best[k] || L > best[k].L)) best[k] = { a, b, L, hh }; }
+    ctx.setLineDash([]); for (const { a, b, hh } of Object.values(best)) canvasLabel(a.x + (b.x - a.x) * 0.14, a.y + (b.y - a.y) * 0.14, `${hh} m`, { angle: Math.atan2(b.y - a.y, b.x - a.x), font: '600 10px Inter, system-ui', h: 14, bg: 'rgba(255,255,255,.9)', color: '#1f7a9e' });
+  }
+  ctx.restore();
+}
+// Wohnfläche nach WoFlV: ab 2 m Höhe ganz, zwischen 1 und 2 m halb, darunter gar nicht; null ohne Dach
+function livingArea(f, r) {
+  const g = roofGeo(f); if (!g) return null; const P = r.points.map(g.L), top = f.roof.flat || f.roof.type === 'flach' ? ceilZ(f, r) : 99, A = hh => top < hh ? 0 : roofFaces(g).reduce((s, q) => { const Q = hpClip(hpAll(P, q.H), { a: q.q.a, b: q.q.b, c: q.q.c - hh }); return s + (Q.length ? Math.abs(polyArea(Q)) : 0); }, 0);
+  const a2 = A(2), a1 = A(1), full = Math.abs(polyArea(P)) || 1; return (a2 + (a1 - a2) / 2) * roomArea(f, r) / full;
+}
+
+/* ---------- Schnittzeichnung in der Leiste ---------- */
+function roofSvg(f) {
+  const g = roofGeo(f); if (!g) return ''; const o = g.o, r = g.parts[0], T = roofTimber(f), fl = o.type === 'flach', ax = r.shared ? (fl ? r.pl[0].side[0] : r.pl[0].side[0]) : perp[r.dir], K = ax === 'x' ? 'a' : 'b', pl = r.pl.filter(q => fl || Math.abs(q[K]) > 1e-9), s = r.shared ? { ...g.all, e0: r.ext[ax + '0'], e1: r.ext[ax + '1'] } : { ...r, e0: r.ext[ax + '0'], e1: r.ext[ax + '1'] };
+  if (r.shared) { s.e0 = Math.min(...g.parts.map(p => p.ext[ax + '0'])); s.e1 = Math.max(...g.parts.map(p => p.ext[ax + '1'])); }
+  const y0 = s[ax + '0'], y1 = s[ax + '1'], prof = off => { const Q = pl.map(q => upBy(q, off)), z = v => Math.min(...Q.map(q => q[K] * v + q.c)), V = [s.e0, s.e1]; for (let i = 0; i < Q.length; i++) for (let j = i + 1; j < Q.length; j++) { const d = Q[i][K] - Q[j][K]; if (Math.abs(d) > 1e-9) { const v = (Q[j].c - Q[i].c) / d; if (v > s.e0 && v < s.e1) V.push(v); } } return [...new Set(V.map(v => Math.round(v * 1e4) / 1e4))].sort((a, b) => a - b).map(v => [v, z(v)]); };
+  const U = prof(0), O = prof(g.sh), top = Math.max(...O.map(p => p[1])), zU = v => Math.min(...pl.map(q => q[K] * v + q.c)), W = 320, pad = 30, k = Math.min((W - 2 * pad) / (s.e1 - s.e0), 150 / (top + 0.5)), lowest = Math.min(-f.slab, U[0][1], U[U.length - 1][1]), hgt = (top - lowest) * k + 46, X = v => +(pad + (W - 2 * pad - (s.e1 - s.e0) * k) / 2 + (v - s.e0) * k).toFixed(1), Y = z => +(26 + (top - z) * k).toFixed(1), path = (L, c) => L.map((p, i) => (i ? 'L' : 'M') + X(p[0]) + ' ' + Y(p[1])).join('') + (c ? 'Z' : '');
+  const out = [], rc = (a, z1, b, z0, st) => out.push(`<rect x="${X(a)}" y="${Y(z1)}" width="${((b - a) * k).toFixed(1)}" height="${Math.max(0.5, (z1 - z0) * k).toFixed(1)}" ${st}/>`), tx = (x, y, t, st = '') => out.push(`<text x="${x}" y="${y}" ${st}>${t}</text>`);
+  rc(y0, 0, y1, -f.slab, 'class="sl"'); const J = joistTimber(f); if (J) { const [w, hh] = wood(f.joist.sz), z = -f.slab + 0.015; if (J.ax === ax) rc(y0 + 0.12, Math.min(z + hh, -0.025), y1 - 0.12, z, 'class="wd"'); else for (const c of spread(y0 + 0.12, y1 - 0.12, w, f.joist.e)) rc(c - w / 2, Math.min(z + hh, -0.025), c + w / 2, z, 'class="wd"'); }
+  for (const [a, b] of [[y0, y0 + g.t], [y1 - g.t, y1]]) out.push(`<path class="wa" d="${path([[a, -f.slab], [a, Math.max(-f.slab, zU(a))], [b, Math.max(-f.slab, zU(b))], [b, -f.slab]], true)}"/>`);
+  const at = zU((y0 + y1) / 2), h2 = z => { const L = []; for (let i = 1; i < U.length; i++) { const [p, q] = [U[i - 1], U[i]]; if ((p[1] - z) * (q[1] - z) < 0) L.push(p[0] + (q[0] - p[0]) * (z - p[1]) / (q[1] - p[1])); } return L.length === 2 ? L : null; };
+  if (!fl) { const L = h2(2); if (L && L[1] - L[0] > 0.3) { out.push(`<path class="h2" d="${path([[L[0], 2], [L[1], 2]])}"/>`); tx((X(L[0]) + X(L[1])) / 2, Y(2) - 4, `${fmt(L[1] - L[0])} m breit über 2 m`, 'class="t2"'); } }
+  const px = X((y0 + y1) / 2) + (o.type === 'pult' ? 0 : 22), py = z => Y(z); if (at > 1.8) out.push(`<g class="man"><circle cx="${px}" cy="${py(1.64)}" r="${(0.11 * k).toFixed(1)}"/><path d="M${px} ${py(1.5)}V${py(0.85)}M${px} ${py(0.85)}L${px - 0.16 * k} ${py(0)}M${px} ${py(0.85)}L${px + 0.16 * k} ${py(0)}M${px - 0.28 * k} ${py(0.95)}L${px} ${py(1.42)}L${px + 0.28 * k} ${py(0.95)}"/></g>`);
+  out.push(`<path class="wd" d="${path([...U, ...[...O].reverse()], true)}"/><path class="cv" d="${path(prof(g.sh + COVER_T * 0.6))}"/>`);
+  for (const q of T.purl) if ((r.shared || q.i === 0) && q.ax === perp[ax] && q.c > s.e0 && q.c < s.e1) rc(q.c - q.w / 2, q.hi, q.c + q.w / 2, q.lo, 'class="wd dk"');
+  if (T.posts.length) for (const c of new Set(T.purl.filter(q => (r.shared || q.i === 0) && q.ax === perp[ax] && (q.name !== 'Firstpfette' || T.purl.every(w => w.name === 'Firstpfette'))).map(q => q.c + '|' + q.lo))) { const [v, lo] = c.split('|').map(Number); out.push(`<path class="st" d="${path([[v, lo], [v, 0]])}"/>`); }
+  const kh = !r.shared && o.cons !== 'sparren' ? wood(o.cons === 'pfette' ? o.zg || '5/18' : o.kb)[1] : 0; if (!r.shared) { const L = h2(f.height); if (L) { if (kh && at > f.height + 0.3) rc(L[0], f.height + kh, L[1], f.height, 'class="wd"'); if (o.flat) out.push(`<path class="ce" d="${path([[L[0], f.height], [L[1], f.height]])}"/>`); } }
+  const im = o.type === 'pult' ? y1 - g.t : (y0 + y1) / 2, zi = zU(im); if (!fl) { const p = U.reduce((a, b) => b[1] > a[1] ? b : a); tx(X(r.shared ? im : p[0]), Y(top) - 8, `${o.type === 'pult' ? 'hohe Seite' : 'First'} ${fmt(o.type === 'pult' ? Math.max(zU(y0 + g.t), zU(y1 - g.t)) : zi)} m`, `class="tb"${o.type === 'pult' ? ' style="text-anchor:middle"' : ''}`); }
+  const lowL = zU(y0 + g.t) <= zU(y1 - g.t) + 1e-6, kx = lowL ? y0 + g.t : y1 - g.t, kz = zU(kx); if (!fl && kz > 0.15) { const x = X(kx) + (lowL ? 6 : -6); out.push(`<path class="di" d="M${x} ${Y(0)}V${Y(kz)}M${x - 3} ${Y(0)}h6M${x - 3} ${Y(kz)}h6"/>`); tx(x + (lowL ? 5 : -5), Y(Math.min(kz / 2, 0.75)) + 4, fmt(kz), `style="text-anchor:${lowL ? 'start' : 'end'}"`); }
+  if (fl) tx(X((y0 + y1) / 2), Y(f.height / 2), `Raumhöhe ${fmt(f.height)} m`, 'class="tb"'); else { const e = lowL ? U[0] : U[U.length - 1]; tx(X(e[0]) + (lowL ? 2 : -2), Y(e[1] + (o.type === 'mansard' ? 1.6 : 1.15)) - 6, `${fmt(o.pitch, o.pitch % 1 ? 1 : 0)}°`, `style="text-anchor:${lowL ? 'end' : 'start'}" class="tb"`); }
+  tx(X((y0 + y1) / 2), Y(-f.slab) + 14, `${fmt(y1 - y0)} m`);
+  const el = h('div', { class: 'rsec' }); el.innerHTML = `<svg viewBox="0 0 ${W} ${hgt.toFixed(0)}" role="img" aria-label="Schnitt durch das Dach">${out.join('')}</svg>`; return el;
+}
+
+/* ---------- Dach in der Seitenleiste ---------- */
+const roofIcon = t => `<svg viewBox="0 0 48 38" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="${ROOFS[t].ic}"/></svg>`;
+const roofCards = (cur, set) => h('div', { class: 'roofs' }, Object.keys(ROOFS).map(t => { const b = h('button', { type: 'button', class: t === cur ? 'on' : '', 'aria-pressed': t === cur ? 'true' : 'false', onclick: () => set(t) }); b.innerHTML = roofIcon(t) + `<span>${ROOFS[t].n.replace(/dach$/, '&shy;dach').replace('walm&', '&shy;walm&')}</span>`; return b; }));
+function woodRow(label, o, k) {   // Querschnitt: gängige Maße oder eigenes
+  const L = WOOD[k].includes(o[k]) ? WOOD[k] : [o[k], ...WOOD[k]], sel = h('select', {}, L.map(v => h('option', { value: v }, v.replace('/', ' / ') + ' cm')), h('option', { value: 'own' }, 'eigenes Maß …')); sel.value = o[k];
+  sel.onchange = async () => { if (sel.value === 'own') { const v = await promptDlg(label, 'Breite / Höhe in cm, zum Beispiel 10/18', o[k]), m = /^\s*([\d.,]+)\s*[\/x×]\s*([\d.,]+)\s*$/.exec(v || ''), n = m && [m[1], m[2]].map(q => parseFloat(q.replace(',', '.'))); if (n && n[0] >= 3 && n[0] <= 40 && n[1] >= 6 && n[1] <= 60) o[k] = n.map(q => String(Math.round(q * 10) / 10).replace('.', ',')).join('/'); else if (v) toast('Bitte so eingeben: 10/18'); } else o[k] = sel.value; changed(); };
+  return row(label, sel);
+}
+const cmRow = (label, o, k, a = {}) => numRow(label, () => r3(o[k] * 100), v => { o[k] = r3(clamp(v, a.min ?? 0, a.max ?? 1000) / 100); }, { unit: 'cm', step: a.step || 1, min: a.min ?? 0 });
+function joistRows(p, f) {   // Decke unter diesem Stockwerk
+  if (!floorsBelow(f).length) return;
+  p.append(selectRow('Decke darunter', [['', 'Beton / massiv'], ['h', 'Holzbalkendecke']], () => f.joist ? 'h' : '', v => { if (v) { f.joist = newJoist(); const J = joistTimber(f); if (J && J.tight) growSlab(f, J.need); } else delete f.joist; })); if (!f.joist) return;
+  const J = joistTimber(f), o = f.joist; p.append(woodRow('Deckenbalken', o, 'sz'), cmRow('Abstand (Achse)', o, 'e', { min: 20, max: 200 }), selectRow('Richtung', [['q', 'quer (kurze Seite)'], ['l', 'längs (lange Seite)']], () => o.dir, v => o.dir = v), checkRow('Balken von unten sichtbar', () => !!o.open, v => o.open = v));
+  if (J) p.append(h('div', { class: 'muted', style: 'font-size:12px;margin:2px 0 8px' }, beamText(J.rows[0])));
+  if (J && J.tight) p.append(h('div', { class: 'hint warn' }, `Die Decke ist ${cmText(f.slab)} dick, für diese Balken mit Dielen braucht sie mindestens ${cmText(J.need)}.`, h('div', { class: 'btns' }, h('button', { onclick: () => { growSlab(f, J.need); changed(); } }, 'Decke anpassen'))));
+}
+function growSlab(f, t) {   // dickere Decke: das Stockwerk und alles darüber rückt nach oben
+  const by = r3(t - f.slab); if (by <= 0) return; const L = [f, ...floorsAbove(f)], low = f.elevation < -0.01; f.slab = r3(t); if (low) return; for (const q of L) q.elevation = r3(q.elevation + by); const b = floorsBelow(f).pop(); if (b) for (const it of b.items) if (it.type === 'treppe' && Math.abs(b.elevation + it.z + it.h + by - f.elevation) < 0.02) it.h = r3(it.h + by); renderTabs();
+}
+const beamText = e => { const n = e.L.length, s = e.L.reduce((a, b) => a + b, 0), m = Math.max(0, ...e.L); return `${n} × ${e.n} ${e.sz}, zusammen ${fmt(s, 1)} m, längster ${fmt(m)} m`; };
+function roofSection(p, f) {
+  const o = f.roof, ro = (l, v) => h('div', { class: 'row ro' }, h('label', {}, l), h('div', {}, v)), see = h('div', { class: 'btns' }, [['full', '🏠 Dach zu'], ['wood', '🪵 Nur Balken'], ['off', 'Ohne Dach']].map(([v, l]) => h('button', { class: viewMode !== '2d' && ui.roof3d === v ? 'primary' : '', onclick: () => { setRoof3d(v); if (viewMode === '2d') setViewMode(isMobile() ? '3d' : 'split'); closeSheetOnMobile(); renderPanel(); } }, l)));
+  if (!o) {
+    if (viewOnly() || floorsAbove(f).length || !roofBase(f)) return;
+    p.append(h('h3', { 'data-sub': 'noch keins' }, 'Dach'), h('p', { class: 'muted', style: 'font-size:12.5px;margin:0 0 8px' }, `Auf „${f.name}“ ein Dach setzen: Form, Neigung, Kniestock und Balkenlage.`), h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => roofDlg(f) }, '🏠 Dach aufsetzen'))); return;
+  }
+  const g = roofGeo(f), T = roofTimber(f), top = roofTop(f), fl = o.type === 'flach', pu = o.type === 'pult'; p.append(h('h3', { 'data-sub': ROOFS[o.type].n }, 'Dach'));
+  if (!g) { p.append(h('div', { class: 'hint warn' }, 'Das Dach braucht geschlossene Außenwände auf diesem oder dem Stockwerk darunter.')); if (viewOnly()) return; } else p.append(roofSvg(f));
+  const set = fn => { fn(); changed(); }, wf = f.rooms.length && !fl ? f.rooms.reduce((s, r) => s + livingArea(f, r), 0) : 0, ga = f.rooms.reduce((s, r) => s + roomArea(f, r), 0);
+  const facts = () => { if (g) p.append(h('div', { class: 'stat' }, [[fmt(top) + ' m', fl ? 'Raumhöhe' : pu ? 'höchste Stelle' : 'Firsthöhe innen'], [fmt(T.area, 0) + ' m²', 'Dachfläche'], wf ? [fmt(wf, 1) + ' m²', 'Wohnfläche'] : null].filter(Boolean).map(([v, l]) => h('div', {}, h('b', {}, v), h('span', {}, l))))); if (wf) p.append(h('div', { class: 'muted', style: 'font-size:12px;margin:-4px 0 8px' }, `Von ${fmt(ga, 1)} m² Grundfläche. Unter 1 m Höhe zählt nichts, zwischen 1 und 2 m die Hälfte.`)); };
+  if (viewOnly()) { facts(); p.append(ro('Dachform', ROOFS[o.type].n), fl ? '' : ro('Neigung', fmt(o.pitch, o.pitch % 1 ? 1 : 0) + '°' + (o.type === 'mansard' ? `, oben ${fmt(o.pitch2, 0)}°` : '')), fl ? '' : ro('Kniestock', fmt(o.knee) + ' m'), ro('Aufbau', fl ? 'Balken ' + o.sp : `${ROOF_CONS[o.cons]}, Sparren ${o.sp} alle ${cmText(o.re)}`), f.joist ? ro('Deckenbalken', `${f.joist.sz} alle ${cmText(f.joist.e)}`) : '', see, h('div', { class: 'btns' }, h('button', { onclick: () => matDlg('floor') }, '📋 Holzliste'))); return; }
+  p.append(roofCards(o.type, t => set(() => roofType(o, t))));
+  if (g && !g.exact) p.append(h('div', { class: 'hint warn' }, 'Die Außenwände sind nicht rechtwinklig. Das Dach liegt deshalb als ein Rechteck darüber.'));
+  if (!fl && o.type !== 'zelt') p.append(h('div', { class: 'btns' }, h('button', { onclick: () => set(() => { o.rot = ((o.rot || 0) + 1) % 4; }) }, pu ? '↻ Andere Seite hoch' : '↻ First drehen')));
+  if (!fl) {
+    p.append(numRow(o.type === 'mansard' ? 'Neigung unten' : 'Dachneigung', () => o.pitch, v => o.pitch = clamp(v, pu ? 2 : 10, 80), { unit: '°', step: 1 })); if (o.type === 'mansard') p.append(numRow('Neigung oben', () => o.pitch2, v => o.pitch2 = clamp(v, 5, 60), { unit: '°', step: 1 }), numRow('Höhe am Knick', () => o.knick, v => o.knick = clamp(v, 0.5, 5)));
+    if (o.type === 'krueppel') p.append(numRow('Höhe Krüppelwalm', () => o.hip, v => o.hip = clamp(v, 0.2, 6)));
+    p.append(numRow(pu ? 'Niedrige Seite' : 'Kniestock', () => o.knee, v => o.knee = clamp(v, 0, 5), { min: 0 }), h('div', { class: 'muted', style: 'font-size:12px;margin:-2px 0 6px' }, 'Gemessen an der Innenseite der Außenwand, vom Boden bis zur Schräge.'));
+    p.append(checkRow('Flache Decke einziehen', () => !!o.flat, v => o.flat = v)); if (o.flat || o.cons === 'kehl') p.append(numRow(o.flat ? 'Höhe flache Decke' : 'Höhe Kehlbalken', () => f.height, v => f.height = v, { min: 1.5 }));
+  } else p.append(numRow('Raumhöhe', () => f.height, v => f.height = v, { min: 1.5 }));
+  p.append(cmRow(fl ? 'Überstand' : 'Überstand Traufe', o, 'over', { max: 200 })); if (!fl && o.type !== 'walm' && o.type !== 'zelt') p.append(cmRow('Überstand Giebel', o, 'overG', { max: 200 }));
+  p.append(selectRow('Eindeckung', ROOF_COVERS.map(q => [q[0], q[1]]), () => o.cover, v => o.cover = v)); facts();
+  p.append(h('h3', { 'data-sub': fl ? 'Dachbalken' : ROOF_CONS[o.cons] }, 'Balkenlage'));
+  if (!fl) p.append(selectRow('Dachstuhl', Object.entries(ROOF_CONS).filter(([k]) => !pu || k !== 'kehl'), () => o.cons, v => o.cons = v));
+  p.append(woodRow(fl ? 'Dachbalken' : 'Sparren', o, 'sp'), cmRow('Abstand (Achse)', o, 're', { min: 20, max: 200 }));
+  if (!fl && o.cons === 'pfette') { p.append(woodRow('Pfetten', o, 'pf')); if (o.type !== 'mansard') p.append(selectRow('Mittelpfetten', [['auto', 'automatisch'], ['0', 'keine'], ['1', pu ? '1' : '1 je Seite'], ['2', pu ? '2' : '2 je Seite']], () => String(o.mid), v => o.mid = v)); p.append(numRow('Stiele alle', () => o.post || null, v => o.post = v ? clamp(v, 1, 20) : 0, { allowEmpty: true, placeholder: 'keine' })); }
+  if (!fl && !pu && o.cons !== 'sparren') p.append(o.cons === 'kehl' ? woodRow('Kehlbalken', o, 'kb') : woodRow('Zangen (paarweise)', o, 'zg'));
+  joistRows(p, f);
+  if (T) p.append(h('div', { class: 'list' }, T.rows.filter(e => e.L.length).map(e => h('div', { class: 'it', style: 'cursor:default' }, h('span', { class: 'grow' }, `${e.L.length} × ${e.n} ${e.sz}`), h('span', { class: 'sub' }, fmt(e.L.reduce((a, b) => a + b, 0), 1) + ' m')))));
+  p.append(h('div', { class: 'muted', style: 'font-size:12px;margin:8px 0 4px' }, 'Maße zum Planen. Welche Balken wirklich nötig sind, rechnet der Zimmerer oder Statiker.'), h('div', { class: 'btns' }, h('button', { onclick: () => matDlg('floor') }, '📋 Holzliste')));
+  p.append(h('h3', {}, 'Dach ansehen'), see, h('div', { style: 'height:6px' }), ...[['showRafters', 'Sparren und Pfetten im Plan', false], ['showJoists', 'Deckenbalken im Plan', true], ['roofHeights', '1-m- und 2-m-Linie', true], ['roofLines', 'First und Dachkanten', true]].filter(q => (q[0] !== 'showJoists' || f.joist) && (q[0] !== 'roofHeights' || !fl)).map(([k, l, d]) => { const c = h('input', { type: 'checkbox', checked: !!(vopt(k) ?? d) }); c.onchange = () => { flt.opt[k] = c.checked; flt.pre = ''; fltChanged(); }; return row(l, h('div', {}, c)); }));
+  p.append(h('div', { class: 'btns' }, h('button', { class: 'ghost danger', onclick: () => { delete f.roof; changed(); toast('Dach entfernt. Wände und Räume bleiben. Rückgängig mit ↶.', 4000); } }, 'Dach entfernen')));
+}
+function showRoofPanel(f) {
+  if (elev.on) closeElev(); if (tool !== 'select') setTool('select'); if (f.id !== currentFloorId) { currentFloorId = f.id; renderTabs(); dirty3d = true; } selection = null; folds['ov:Dach'] = folds['ov:Balkenlage'] = true; saveFolds(); showPanel(true); renderPanel(); openSheet(); requestDraw();
+  const t = $('#panelBody h3[data-key="ov:Dach"]'); if (t) t.scrollIntoView({ block: 'start' });
+}
+function setRoof3d(v) { ui.roof3d = v; $('#roof3d').value = v; dirty3d = true; }
+
+/* ---------- Stockwerk hinzufügen ---------- */
+// Wände übernehmen: 'outer' nur die Außenwände (th = andere Stärke, außen bündig), 'all' alle Wände ohne Türen und Fenster
+function takeWalls(src, nf, mode, th) {
+  const R = houseRing(src); if (mode === 'none' || (mode === 'outer' && !R)) return; nf.def = clone(src.def || nf.def); if (src.origin) nf.origin = clone(src.origin);
+  if (mode === 'outer' && th) { const P = R.at(th / 2).map(p => ({ x: r3(p.x), y: r3(p.y) })); P.forEach((p, i) => addWallPts(nf, p, P[(i + 1) % P.length], th)); return; }
+  const W = mode === 'outer' ? src.walls.filter(w => R.walls.has(w.id)) : src.walls, map = new Map(); for (const n of src.nodes) if (W.some(w => w.a === n.id || w.b === n.id)) { const id = uid(); map.set(n.id, id); nf.nodes.push({ id, x: n.x, y: n.y }); }
+  for (const w of W) nf.walls.push({ id: uid(), a: map.get(w.a), b: map.get(w.b), thickness: w.thickness, height: null, name: w.name || '', notes: '', props: [] }); healWalls(nf);
+}
+function stairOn(it, hh) { const c = clone(it); c.id = uid(); c.h = r3(hh); c.z = 0; c.notes = ''; c.props = []; c.photos = []; delete c.hold; return c; }   // dieselbe Treppe ein Stockwerk weiter
+const topFloor = () => sortedFloors().pop();
+function upSpot() {   // Platz für ein neues oberstes Stockwerk; unter einem Dach wird es eingeschoben
+  const top = topFloor(); if (!top.roof || top.roof.type === 'flach') return { under: null, src: top, z: nf => r3(top.elevation + top.height + nf.slab) };
+  return { under: top, src: floorsBelow(top).pop() || top, z: () => top.elevation };
+}
+async function addFloorDlg() {
+  const S = sortedFloors(), U = upSpot(), top = topFloor(), cur = F(), has = S.find(f => f.roof && !floorsAbove(f).length);
+  const v = await modal({ title: 'Stockwerk hinzufügen', focus: false, body: done => h('div', { class: 'addfl' }, [
+    ['🏠', has ? 'Dach ändern' : 'Dachgeschoss mit Dach', has ? `${ROOFS[has.roof.type].n} auf „${has.name}“: Form, Neigung, Kniestock, Balkenlage` : 'Dachform wählen, Neigung, Kniestock und Balkenlage einstellen', 'roof'],
+    ['⬆️', 'Stockwerk oben', U.under ? `kommt unter das Dachgeschoss „${U.under.name}“` : `kommt über „${top.name}“, Außenwände gleich mit`, 'up'],
+    ['⬇️', S[0].elevation < -0.01 ? 'Noch ein Keller darunter' : 'Keller', `kommt unter „${S[0].name}“, Außenwände und Treppe gleich mit`, 'down'],
+    ['📄', `„${cur.name}“ kopieren`, 'mit Wänden, Räumen und Objekten', 'dup'],
+  ].map(([ic, t, s, k]) => h('button', { type: 'button', onclick: () => done(k) }, h('i', {}, ic), h('b', {}, t), h('span', {}, s)))), actions: [{ label: 'Abbrechen', value: null }] });
+  if (v === 'dup') dupFloorDlg(cur); else if (v === 'roof') { if (has) showRoofPanel(has); else roofDlg(); } else if (v) newFloorDlg(v);
+}
+const field = (l, ...i) => h('div', { class: 'field' }, h('label', {}, l), ...i);
+const numOf = (i, d, lo, hi) => { const v = parseFloat(String(i.value).replace(',', '.')); return isFinite(v) ? clamp(v, lo, hi) : d; };
+function wallPick(src, note) {   // Auswahl: welche Wände mitkommen
+  const ring = houseRing(src), L = [ring ? ['outer', `Außenwände von „${src.name}“`, 'sitzen genau an derselben Stelle'] : null, src.walls.length ? ['all', 'Alle Wände', 'auch die Innenwände, ohne Türen und Fenster'] : null, ['none', 'Leer anfangen', note]].filter(Boolean), nm = 'wp' + uid();
+  const box = h('div', { class: 'radios' }, L.map(([v, t, s], i) => h('label', {}, h('input', { type: 'radio', name: nm, value: v, checked: !i }), h('div', {}, h('b', {}, t), h('span', {}, s))))); return { box, get v() { return box.querySelector('input:checked').value; } };
+}
+function thickPick() {   // Wandstärke der Außenwände: wie darüber, gängig oder eigenes Maß
+  const sel = h('select', {}, [['', 'wie übernommen'], ['0.24', '24 cm'], ['0.3', '30 cm'], ['0.365', '36,5 cm'], ['0.425', '42,5 cm'], ['0.49', '49 cm'], ['own', 'eigenes Maß …']].map(([v, l]) => h('option', { value: v }, l)));
+  sel.onchange = async () => { if (sel.value !== 'own') return; const v = parseLen(await promptDlg('Eigene Wandstärke', 'Stärke (cm)', '36,5') || ''); if (v > 0) { const k = String(clamp(v / 100, 0.05, 1.5)); sel.prepend(h('option', { value: k }, cmText(+k))); sel.value = k; } else sel.value = ''; }; return sel;
+}
+async function newFloorDlg(kind) {   // Keller oder Stockwerk oben
+  const S = sortedFloors(), down = kind === 'down', U = upSpot(), src = down ? S[0] : U.src, og = S.filter(f => f.elevation > 0.1 && f !== U.under).length, dd = !down && floorsBelow(src).pop();
+  const st = down ? src.items.filter(it => it.type === 'treppe' && it.hole !== false) : !src.items.some(it => it.type === 'treppe') && dd ? stairsInto(src) : [];
+  const name = h('input', { value: down ? (S.some(f => /keller/i.test(f.name)) ? 'Untergeschoss' : 'Keller') : og ? `${og + 1}. Obergeschoss` : 'Obergeschoss' }), hh = h('input', { type: 'number', value: down ? 2.3 : src.height, step: 0.05, min: 1.5, max: 10, inputmode: 'decimal' }), th = thickPick(), wp = wallPick(src, `„${src.name}“ liegt blass darunter, die Ecken fangen beim Zeichnen`), sc = h('input', { type: 'checkbox', checked: true }), tf = field('Stärke der Außenwände', th), sync = () => { tf.style.display = wp.v === 'outer' ? '' : 'none'; };
+  wp.box.addEventListener('change', sync); sync();
+  const ok = await modal({ title: down ? 'Keller einfügen' : 'Stockwerk oben', body: h('div', {}, h('div', { class: 'grid2' }, field('Name', name), field('Raumhöhe (m)', hh)), field('Wände', wp.box), tf,
+    st.length ? h('label', { class: 'ck' }, sc, down ? `Kellertreppe unter die vorhandene Treppe setzen` : `Treppe in „${src.name}“ bis hier hoch weiterführen`) : null,
+    h('p', { class: 'muted', style: 'margin:10px 0 0;font-size:12.5px' }, down ? `Kommt direkt unter „${src.name}“.` : U.under ? `Kommt direkt über „${src.name}“. „${U.under.name}“ mit dem Dach rückt nach oben.` : `Kommt direkt über „${src.name}“.`)),
+    actions: [{ label: 'Abbrechen', value: null }, { label: down ? 'Keller einfügen' : 'Einfügen', value: true, primary: true }] });
+  if (!ok) return; const nf = newFloor(name.value.trim() || (down ? 'Keller' : 'Obergeschoss'), 0, r3(numOf(hh, 2.4, 1.5, 10)));
+  takeWalls(src, nf, wp.v, +th.value || 0); if (down) nf.elevation = r3(src.elevation - nf.height - src.slab); else nf.elevation = U.z(nf);
+  leaveFloorViews(); if (U.under && !down) for (const o of project.floors.filter(o => o.elevation >= U.under.elevation - 0.01)) o.elevation = r3(o.elevation + nf.height + nf.slab);
+  const withSt = st.length && sc.checked; if (withSt) { const [to, z] = down ? [nf, src.elevation - nf.elevation] : [src, nf.elevation - src.elevation]; for (const it of st) to.items.push(stairOn(it, z)); } else if (!down && U.under) for (const it of src.items) if (it.type === 'treppe' && Math.abs(src.elevation + it.z + it.h - (U.under.elevation - nf.height - nf.slab)) < 0.4) nf.items.push(stairOn(it, U.under.elevation - nf.elevation));
+  putFloor(nf, src, `„${nf.name}“ ist da${wp.v === 'none' ? '' : wp.v === 'outer' ? ', die Außenwände stehen schon' : ', die Wände stehen schon'}${withSt ? (down ? ' und die Kellertreppe sitzt unter der oberen' : ', die Treppe geht jetzt durch') : ''}.`);
+}
+function putFloor(nf, src, msg) {
+  floorBack = F().id; for (const it of src.items) if (isChim(it)) nf.items.push(chimCopy(it, nf));   // Schornstein geht durch
+  if (!project.floors.includes(nf)) project.floors.push(nf); currentFloorId = nf.id; selection = null; T3.fitted = false; renderTabs(); changed(); zoomFit(); toast(msg + ' Rückgängig mit ↶.', 4200);
+}
+async function roofDlg(on) {   // on = vorhandenes Stockwerk, sonst neues Dachgeschoss oder Auswahl
+  const top = topFloor(), attic = /dach|\bdg\b|spitz/i.test(top.name), below = top, o = newRoof('sattel'), J = newJoist(), body = h('div', { class: 'roofdlg' }), can = !!roofBase(top); let where = on || attic ? 'on' : 'new', joist = !!(on || top).joist, walls = 'outer', name = 'Dachgeschoss', height = 2.4; const T0 = on || top;
+  if (!can) { toast(`„${top.name}“ braucht erst geschlossene Außenwände, darauf kommt das Dach.`, 5000); return; }
+  const build = () => {   // Probegeschoss für Vorschau und Übernahme
+    if (where === 'on') { const c = clone(T0); c.roof = o; if (o.type !== 'flach' && height) c.height = height; return c; }
+    const nf = newFloor(name, 0, height); takeWalls(below, nf, walls); if (joist) { nf.joist = J; nf.slab = r3(Math.max(nf.slab, wood(J.sz)[1] + 0.04)); } nf.elevation = r3(below.elevation + below.height + nf.slab); nf.roof = o; return nf;
+  };
+  const pv = h('div', {}), draw = () => { pv.innerHTML = ''; const f = build(), s = roofSvg(f); if (s) pv.append(s); const g = roofGeo(f); if (g && !g.exact) pv.append(h('div', { class: 'hint warn' }, 'Die Außenwände sind nicht rechtwinklig. Das Dach liegt deshalb als ein Rechteck darüber.')); for (const m of [roofMemo, ringMemo, joistMemo]) m.delete(f.id); };
+  const num = (get, set, a) => { const i = h('input', { type: 'number', value: get(), step: a.step || 0.05, min: a.min, max: a.max, inputmode: 'decimal' }); i.addEventListener('input', () => { const v = parseFloat(String(i.value).replace(',', '.')); if (isFinite(v) && v >= a.min && v <= a.max) { set(v); draw(); } }); return i; };
+  const render = () => {
+    const fl = o.type === 'flach', pu = o.type === 'pult', nm = h('input', { value: name }); nm.oninput = () => { name = nm.value; };
+    const seg = (cur, L, set) => h('div', { class: 'btns', style: 'margin:0' }, L.map(([v, l]) => h('button', { type: 'button', class: cur === v ? 'primary' : '', onclick: () => { set(v); render(); } }, l)));
+    const jc = h('input', { type: 'checkbox', checked: joist }); jc.onchange = () => { joist = jc.checked; render(); };
+    const wo = (k, q) => { const s = h('select', {}, WOOD[k].map(v => h('option', { value: v }, v.replace('/', ' / ') + ' cm'))); s.value = q[k]; s.onchange = () => { q[k] = s.value; draw(); }; return s; }, cs = h('select', {}, Object.entries(ROOF_CONS).filter(([k]) => !pu || k !== 'kehl').map(([k, l]) => h('option', { value: k }, l))); cs.value = o.cons; cs.onchange = () => { o.cons = cs.value; render(); };
+    body.innerHTML = ''; const left = h('div', {}), right = h('div', {}); body.append(left, right); left.append(...[on ? null : field('Wohin', seg(where, [['new', `Neues Dachgeschoss über „${top.name}“`], ['on', `Auf „${top.name}“ setzen`]], v => { where = v; height = v === 'on' ? top.height : 2.4; })), roofCards(o.type, t => { roofType(o, t); render(); }), pv].filter(Boolean)); right.append(...[
+      h('div', { class: 'grid2' }, fl ? null : field('Dachneigung (°)', num(() => o.pitch, v => o.pitch = v, { min: pu ? 2 : 10, max: 80, step: 1 })), fl ? null : field(pu ? 'Niedrige Seite innen (m)' : 'Kniestock innen (m)', num(() => o.knee, v => o.knee = v, { min: 0, max: 5 })), field(fl || pu ? 'Raumhöhe (m)' : 'Höhe flache Decke (m)', num(() => height, v => height = v, { min: 1.5, max: 10 })),
+        fl ? null : field('Dachstuhl', cs), field(fl ? 'Dachbalken' : 'Sparren', wo('sp', o)), field('Abstand der Sparren (cm)', num(() => r3(o.re * 100), v => o.re = v / 100, { min: 20, max: 200, step: 1 }))),
+      where === 'new' ? h('div', { class: 'grid2' }, field('Name', nm), field('Wände', (() => { const s = h('select', {}, [['outer', `Außenwände von „${below.name}“`], ['all', 'alle Wände übernehmen'], ['none', 'leer']].map(([v, l]) => h('option', { value: v }, l))); s.value = walls; s.onchange = () => { walls = s.value; draw(); }; return s; })())) : null,
+      where === 'new' ? h('label', { class: 'ck' }, jc, `Holzbalkendecke über „${below.name}“`) : null, where === 'new' && joist ? h('div', { class: 'grid2' }, field('Deckenbalken', wo('sz', J)), field('Abstand (cm)', num(() => r3(J.e * 100), v => J.e = v / 100, { min: 20, max: 200, step: 1 }))) : null].filter(Boolean)); draw();
+  };
+  if (where === 'on') height = T0.height; render();
+  const ok = await modal({ title: on ? `Dach auf „${on.name}“` : 'Dach und Balkenlage', body, wide: true, focus: false, actions: [{ label: 'Abbrechen', value: null }, { label: where === 'on' && on ? 'Dach aufsetzen' : 'Einfügen', value: true, primary: true }] }); if (!ok) return;
+  if (pv.contains(document.activeElement)) document.activeElement.blur(); leaveFloorViews();
+  if (where === 'on') { T0.roof = o; if (o.type !== 'flach' || height) T0.height = r3(height); currentFloorId = T0.id; selection = null; T3.fitted = false; renderTabs(); changed(); zoomFit(); toast(`${ROOFS[o.type].n} sitzt auf „${T0.name}“. Rückgängig mit ↶.`, 4200); }
+  else {
+    const nf = build(); nf.id = uid(); const dd = floorsBelow(below).pop(), st = !below.items.some(it => it.type === 'treppe') && dd ? stairsInto(below) : []; for (const it of st) below.items.push(stairOn(it, nf.elevation - below.elevation));
+    putFloor(nf, below, `„${nf.name}“ mit ${ROOFS[o.type].n} ist da${st.length ? ', die Treppe geht bis hoch' : ''}.`);
+  }
+  if (!isMobile()) showRoofPanel(F());
 }
 /* =====================================================================
    Ausbau: Fußbodenaufbau, Fußbodenheizung, abgehängte Decke, Meterriss, Material
@@ -5198,6 +5778,11 @@ function buyPacks(need, sizes) {   // wenig übrig, dann wenige Gebinde
   for (let k = Math.ceil(need / S[0] - 1e-6); k >= 0; k--) { const list = Array(k).fill(S[0]); let left = need - k * S[0]; if (left > 1e-6) { if (S.length < 2) break; const s = [...S].reverse().find(q => q >= left) || S[1]; list.push(...Array(Math.ceil(left / s - 1e-6)).fill(s)); } const sum = list.reduce((a, q) => a + q, 0); if (!best || sum < best.sum - 1e-6) best = { list, sum }; }
   return best;
 }
+function matRoof(add, f) {   // Hölzer mit Stückzahl und Längen, auf 10 cm aufgerundet
+  const T = roofTimber(f), J = joistTimber(f), cuts = L => { const m = new Map(); for (const l of L) { const k = Math.ceil(l * 10 - 0.02) / 10; m.set(k, (m.get(k) || 0) + 1); } const E = [...m].sort((a, b) => b[0] - a[0]); return E.length > 5 ? `${L.length} Stück, ${fmt(E[E.length - 1][0], 1)} bis ${fmt(E[0][0], 1)} m` : E.map(([l, n]) => `${n} × ${fmt(l, 1)} m`).join(' + '); };
+  for (const [S, R] of [['Dachstuhl', T ? T.rows : []], ['Deckenbalken', J ? J.rows : []]]) for (const e of R) if (e.L.length) { const m = e.L.reduce((a, b) => a + b, 0), [w, hh] = wood(e.sz); add(S, S + f.id + e.n + e.sz, `${e.n} ${e.sz} cm`, m, 'm', { buy: cuts(e.L), info: `${fmt(m * w * hh, 2)} m³ Holz` }); }
+  if (T) add('Dachdeckung', 'cov' + f.id, (ROOF_COVERS.find(q => q[0] === f.roof.cover) || ROOF_COVERS[0])[1], T.area, 'm²', { info: 'Dachfläche mit Überständen' });
+}
 function matCalc(list, o = {}) {
   const M = new Map(), stock = {}, res = 1 + (project.settings.reserve || 0) / 100, S = k => stock[k] = stock[k] || newStock(), cd = {}, ud = [], rolls = {}, skirt = [];
   const add = (sec, key, n, need, u, x = {}) => { const e = M.get(key) || { sec, key, n, need: 0, u, ...x }; e.need += need; if (x.info) e.info = x.info; M.set(key, e); return e; };
@@ -5245,7 +5830,7 @@ function matCalc(list, o = {}) {
   if (skirt.length) add('Fußboden', 'sockel', 'Sockelleisten', skirt.reduce((a, b) => a + b, 0) * 1.05, 'm', { pack: 2.5, pn: 'Leiste' });
   for (const p in rolls) { const c = cutRolls(rolls[p], packOf('rohr' + p, [100, 200, 500]).sort((a, b) => a - b)), sum = rolls[p].reduce((a, b) => a + b, 0); add('Fußbodenheizung', 'rohr' + p, `Heizrohr ${p.replace('x', ' × ')} mm`, sum, 'm', { buy: c.list.length ? ringText(c.list, 'Rolle', 'Rollen') : 'Rolle zu kurz für den längsten Heizkreis', info: `${rolls[p].length} Heizkreise, jeder aus einem Stück`, pack: [100, 200, 500], pn: 'Rolle' }); }
   if (o.hkv) for (const f of o.hkv) for (const it of f.items) if (it.type === 'hkv') { const n = it.hk || hkvNeed(f, it).reduce((s, [, c]) => s + c.n, 0); if (!n) continue; const H = 'Fußbodenheizung'; add(H, 'hkv' + n, `Heizkreisverteiler mit ${n} Heizkreisen`, 1, 'Stück'); add(H, 'hks' + HKV_W(n), `Verteilerschrank Unterputz, ca. ${Math.round(HKV_W(n) * 1000)} mm breit`, 1, 'Stück', { info: 'Breite je nach Hersteller etwas anders' }); add(H, 'klemm', 'Klemmverschraubungen für das Heizrohr', n * 2, 'Stück', { info: '2 je Heizkreis' }); add(H, 'stell', 'Stellantriebe (wenn je Raum geregelt wird)', n, 'Stück'); }
-  if (o.floors && o.scope !== 'room') matPipes(add, S, o.floors);
+  if (o.floors && o.scope !== 'room') { matPipes(add, S, o.floors); for (const f of o.floors) matRoof(add, f); }
   const rank = e => [/^(gk|rohr|osb\d|lt|ht)/, /^cd/, /^ud$/, /^lv$/, /^(dir|nonius)/, /^kreuz/].findIndex(q => q.test(e.key)) + 1 || 9, out = [...M.values()].sort((a, b) => a.sec === b.sec ? rank(a) - rank(b) : 0);
   for (const e of out) {
     if (e.L) { const n = Math.ceil(e.need * res - 1e-6); e.buy = `${n} Platten`; e.info = `${fmt(n * e.L * e.W, 1)} m² für ${fmt(e.area, 1)} m², ${Math.max(0, Math.round(100 - 100 * e.area / (n * e.L * e.W)))} % Rest`; e.needT = fmt(e.area, 1) + ' m²'; continue; }
@@ -5465,7 +6050,7 @@ async function matDlg(scope = 'floor') {
   const floors = () => scope === 'house' ? sortedFloors() : [F()], rooms = () => scope === 'room' ? [[F(), r]] : floors().flatMap(f => f.rooms.filter(q => q.points.length > 2).map(q => [f, q]));
   const name = () => scope === 'room' ? r.name : scope === 'floor' ? F().name : project.name, plain = () => [`Materialliste ${name()}`, ...rows.map(q => q[0] ? `\n${q[0]}` : `- ${q[1].n}: ${q[1].buy} (Bedarf ${q[1].needT})`)].join('\n');
   const draw = () => {
-    const M = matCalc(rooms(), { hkv: scope === 'room' ? null : floors(), scope, floors: floors() }); for (const e of M) { e.needT = e.needT.replace(/ (?=\S+$)/, '\u00a0'); e.buy = e.buy.replace(/à (\S+) /g, 'à\u00a0$1\u00a0'); } rows = []; const ORDER = ['Fußboden', 'Fußbodenheizung', 'Abgehängte Decke', 'Versorgungsschacht', 'Wasser & Heizung', 'Abwasser', 'Strom & Netzwerk', 'Lüftung'], secs = [...new Set(M.map(e => e.sec))].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)), rv = h('input', { type: 'number', min: 0, max: 30, step: 1, value: project.settings.reserve || 0, style: 'width:64px' });
+    const M = matCalc(rooms(), { hkv: scope === 'room' ? null : floors(), scope, floors: floors() }); for (const e of M) { e.needT = e.needT.replace(/ (?=\S+$)/, '\u00a0'); e.buy = e.buy.replace(/à (\S+) /g, 'à\u00a0$1\u00a0'); } rows = []; const ORDER = ['Dachstuhl', 'Dachdeckung', 'Deckenbalken', 'Fußboden', 'Fußbodenheizung', 'Abgehängte Decke', 'Versorgungsschacht', 'Wasser & Heizung', 'Abwasser', 'Strom & Netzwerk', 'Lüftung'], secs = [...new Set(M.map(e => e.sec))].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)), rv = h('input', { type: 'number', min: 0, max: 30, step: 1, value: project.settings.reserve || 0, style: 'width:64px' });
     rv.onchange = () => { project.settings.reserve = clamp(parseFloat(rv.value) || 0, 0, 30); commit(); draw(); };
     body.innerHTML = ''; body.append(h('div', { class: 'noprint matbar' }, segBtns([r ? ['room', r.name] : null, ['floor', F().name], project.floors.length > 1 ? ['house', 'Ganzes Haus'] : null].filter(Boolean), scope, v => { scope = v; draw(); }), h('label', {}, 'Reserve ', rv, ' %')));
     if (!M.length) { body.append(h('div', { class: 'hint' }, 'Hier ist noch nichts geplant. Werkzeug „Ausbau“ wählen, Raum antippen und Fußboden oder Decke festlegen. Leitungen zeichnest du mit „Leitung“.' + (scope === 'room' && F().pipes.length ? ' Vorhandene Leitungen stehen in der Liste für das Stockwerk.' : ''))); return; }
@@ -5880,7 +6465,7 @@ function build3D() {
   const g = T3.group;
   g.traverse(o => { if (o.geometry) o.geometry.dispose(); });
   g.clear();
-  const floors = floorsFor3D(), cur = F();
+  const floors = floorsFor3D(), cur = F(); $('#roofSel').style.display = project.floors.some(f => f.roof) ? '' : 'none';
   for (const f of floors) {
     const fg = new THREE.Group(); fg.position.y = f.elevation; g.add(fg);
     const cut = ui.cut && !walk.active && f.id === cur.id ? 1.2 : null;
@@ -5888,7 +6473,7 @@ function build3D() {
     // Wände
     for (const w of f.walls) {
       const { A, L, u } = wallFrame(f, w); if (L < 1e-4) continue;
-      const t = w.thickness, H = cut ? Math.min(cut, wallHeight(f, w)) : wallHeight(f, w), base = -f.slab;
+      const RW = f.roof ? roofWall3D(f, w, cut) : null, t = w.thickness, H = RW ? RW.H : cut ? Math.min(cut, wallHeight(f, w)) : wallHeight(f, w), base = -f.slab;
       const ea = wallEnd(f, w, w.a, deg), eb = wallEnd(f, w, w.b, deg);
       const wg = new THREE.Group(); wg.position.set(A.x, 0, A.y); wg.rotation.y = -Math.atan2(u.y, u.x);
       wg.userData.ref = refOf('wall', w.id, f.id);
@@ -5896,6 +6481,7 @@ function build3D() {
       const views = w.views && !fltOff('wphoto') ? Object.entries(w.views).filter(([, id]) => id) : [], fullH = wallHeight(f, w);
       const piece = (x0, x1, y0, y1) => {
         if (x1 - x0 < 1e-4 || y1 - y0 < 1e-4) return;
+        if (RW) { RW.piece(x0, x1, y0, y1); for (const [sd, pid] of views) { const T = RW.tops(Math.max(x0, 0), Math.min(x1, L), y1, sd === 'n' ? 1 : -1); for (let i = 1; i < T.length; i++) wallPhotoPiece(wg, sd, pid, w.quads && w.quads[pid], L, fullH, t, T[i - 1][0], T[i][0], y0, T[i - 1][1], T[i][1]); } return; }   // unter dem Dach
         const m = box(x1 - x0, y1 - y0, t, wm); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0); wg.add(m);
         for (const [sd, pid] of views) wallPhotoPiece(wg, sd, pid, w.quads && w.quads[pid], L, fullH, t, x0, x1, y0, y1);   // Wandfoto auf diesem Stück
       };
@@ -5937,27 +6523,28 @@ function build3D() {
         }
       }
       piece(x, L + eb, base, H);
-      fg.add(wg);
+      fg.add(wg); if (RW && RW.L.length) { const rg = new THREE.Group(); rg.rotation.y = -RW.ang; rg.userData.ref = wg.userData.ref; rg.add(prismMesh(RW.L, wm)); fg.add(rg); }
     }
     // Räume (Bodenplatte)
     for (const r of f.rooms) {
       if (r.points.length < 3) continue;
-      const th = Math.max(f.slab, 0.02), mats = [mat(r.color, { roughness: 0.9 }), mat('#bdb8ad')], rg = new THREE.Group();
+      const th = f.joist && joistRing(f) ? 0.025 : Math.max(f.slab, 0.02), mats = [mat(r.color, { roughness: 0.9 }), mat('#bdb8ad')], rg = new THREE.Group();
       rg.userData.ref = refOf('room', r.id, f.id); fg.add(rg);
       for (const shape of roomShapes(r.points, stairsInto(f))) {
         const m = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: th, bevelEnabled: false }), mats);
         m.rotation.x = -Math.PI / 2; m.position.y = -th; m.receiveShadow = true; m.castShadow = true; rg.add(m);
       }
-      if (walk.active && f.id === cur.id) {
+      if (walk.active && f.id === cur.id && !f.roof) {
         // Zimmerdecke (nur von unten sichtbar), mit Loch über eigenen Treppen
-        const up = sortedFloors().find(x => x.elevation > f.elevation + 0.01), own = up ? stairsInto(up) : [], cm0 = mat('#fbfaf7', { side: THREE.BackSide });
+        const up = sortedFloors().find(x => x.elevation > f.elevation + 0.01), own = up ? stairsInto(up) : []; if (up && up.joist && up.joist.open && up.rooms.length) continue;   // Sichtbalken
+        const cm0 = mat('#fbfaf7', { side: THREE.BackSide });
         for (const shape of roomShapes(r.points, own)) {
           const cm = new THREE.Mesh(new THREE.ShapeGeometry(shape), cm0);
           cm.rotation.x = -Math.PI / 2; cm.position.y = ceilZ(f, r) - 0.005; cm.receiveShadow = true; fg.add(cm);
         }
       }
     }
-    ausbau3D(f, fg, cur); pipes3D(f, fg);
+    ausbau3D(f, fg, cur); pipes3D(f, fg); joist3D(f, fg); if (f.roof && !cut) roof3D(f, fg);
     // Objekte
     for (const it of f.items) {
       if (itemOff(it)) continue;
@@ -5969,11 +6556,20 @@ function build3D() {
   // Boden & Sonne an Inhalt anpassen
   const bb = new THREE.Box3().setFromObject(g);
   if (!bb.isEmpty()) {
-    const c = bb.getCenter(new THREE.Vector3()); T3.ground.position.set(c.x, Math.min(bb.min.y, 0) - 0.02, c.z);
+    const c = bb.getCenter(new THREE.Vector3()); groundAt(Math.min(bb.min.y, 0), c, floors);
     T3.sun.target.position.copy(c); T3.sun.position.set(c.x + 18, c.y + 30, c.z + 12);
     if (!T3.fitted) { fit3D(); T3.fitted = true; }
   }
   highlight3D();
+}
+// Gelände: Ist der Keller nicht gewählt, liegt er in der Erde. Im Haus bleibt der Boden offen, damit man durchs Treppenloch hinuntersieht.
+function groundAt(low, c, floors) {
+  const G = T3.ground, deep = floors.filter(f => f.elevation < -1.2 && houseRing(f)), on = !walk.active && deep.length && F().elevation > -1.2, key = on ? deep.map(f => JSON.stringify(houseRing(f).at(0))).join() : '';
+  if (G.userData.key !== key) {
+    G.userData.key = key; G.geometry.dispose(); if (!on) G.geometry = new THREE.PlaneGeometry(400, 400);
+    else { const S = new THREE.Shape([[-200, -200], [200, -200], [200, 200], [-200, 200]].map(([x, y]) => new THREE.Vector2(x, y))), P = houseRing(deep.sort((a, b) => b.elevation - a.elevation)[0]).at(0).map(p => new THREE.Vector2(p.x, -p.y)); S.holes.push(new THREE.Path(P)); G.geometry = new THREE.ShapeGeometry(S); }
+  }
+  if (on) G.position.set(0, -0.02, 0); else G.position.set(c.x, low - 0.02, c.z);
 }
 /* ---------- Wandfotos in 3D ----------
    w.views = { n: Foto-ID, m: Foto-ID }: Foto liegt auf der Wandseite in Normalenrichtung n (= lokal +z) bzw. gegenüber.
@@ -6090,14 +6686,14 @@ async function editQuad(el, pid) {
   el.quads = el.quads || {}; el.quads[pid] = q.map(p => ({ x: +p.x.toFixed(4), y: +p.y.toFixed(4) }));
   dirty3d = true; commit(); renderPanel(); toast('Foto ist gerade gezogen und liegt auf der Wand.');
 }
-function wallPhotoPiece(wg, sd, pid, q, L, fullH, t, x0, x1, y0, y1) {
-  x0 = Math.max(x0, 0); x1 = Math.min(x1, L); y0 = Math.max(y0, 0); y1 = Math.min(y1, fullH);
-  if (x1 - x0 < 1e-4 || y1 - y0 < 1e-4) return;
+function wallPhotoPiece(wg, sd, pid, q, L, fullH, t, x0, x1, y0, y1, y2 = y1) {   // y1, y2 = Oberkante links und rechts (Dachschräge)
+  x0 = Math.max(x0, 0); x1 = Math.min(x1, L); y0 = Math.max(y0, 0); y1 = Math.max(y0, Math.min(y1, fullH)); y2 = Math.max(y0, Math.min(y2, fullH));
+  if (x1 - x0 < 1e-4 || Math.max(y1, y2) - y0 < 1e-4) return;
   const front = sd === 'n', z = front ? t / 2 + 0.003 : -(t / 2 + 0.003);
   // Von der Rückseite aus gesehen läuft die Wand andersherum → Bild spiegeln, damit links links bleibt
   const U = x => front ? x / L : 1 - x / L, V = y => y / fullH;
-  const pos = [x0, y0, z, x1, y0, z, x1, y1, z, x0, y1, z];
-  const uv = [U(x0), V(y0), U(x1), V(y0), U(x1), V(y1), U(x0), V(y1)];
+  const pos = [x0, y0, z, x1, y0, z, x1, y2, z, x0, y1, z];
+  const uv = [U(x0), V(y0), U(x1), V(y0), U(x1), V(y2), U(x0), V(y1)];
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -6229,7 +6825,7 @@ function walkSurfaces(p) {
 const standOn = (S, foot) => S.filter(q => q.y <= foot + STEP_UP).sort((a, b) => b.y - a.y || (a.it ? 1 : -1))[0] || null;
 // Passt man hier hin? Nicht ins Treppenauge fallen, nicht durch Stufen laufen, nicht den Kopf an der Treppe darüber stoßen
 function walkFree(p, foot) {
-  const S = walkSurfaces(p), g = standOn(S, foot); if (!g || g.y < foot - STEP_DOWN) return false;
+  const S = walkSurfaces(p), g = standOn(S, foot); if (!g || g.y < foot - STEP_DOWN || headRoom(p, g.y) < 1.2) return false;
   return !S.some(q => q.it && q.y > foot + STEP_UP && (q.y < foot + 1.9 || (stairBuildOf(q.it) === 'massiv' && q.f.elevation + q.it.z < foot + 1.6 && !overHole(q.it))));
 }
 function updateWalk(dt) {
@@ -6256,7 +6852,8 @@ function updateWalk(dt) {
   }
   if (to !== f) { currentFloorId = to.id; renderTabs(); renderPanel(); dirty3d = true; requestDraw(); f = to; }
   const base = walk.foot;
-  walk.eyeY += (base + EYE - walk.eyeY) * Math.min(1, dt * 12);
+  const eye = Math.min(EYE, headRoom(walk, base) - 0.14);   // unter der Schräge bücken
+  walk.eyeY += (base + eye - walk.eyeY) * Math.min(1, dt * 12);
   T3.cam.position.set(walk.x, walk.eyeY, walk.y);
   T3.cam.rotation.set(walk.pitch, walk.yaw, 0, 'YXZ');
   const room = F().rooms.find(r => pointInPoly({ x: walk.x, y: walk.y }, r.points));
@@ -6320,6 +6917,7 @@ function drawWalker() {
 function chimneyMesh(f, it, cut) {
   const g = new THREE.Group(), up = sortedFloors().find(x => x.elevation > f.elevation + 0.01), m = mat(it.color, { roughness: 0.95 });
   let top = !up ? f.height + f.slab + (it.over || 0) : chimOn(up, it.cid) ? up.elevation - up.slab - f.elevation : f.height;
+  const g0 = !up && roofGeo(f); if (g0) { const Z = itemCorners(it).map(p => roofAt(g0, g0.L(p), g0.sh + COVER_T)).filter(z => z != null); if (Z.length) top = Math.max(...Z) + (it.over || 0); }   // durchs Dach
   const head = !up && !cut && it.over > 0.2 ? 0.07 : 0; if (cut) top = Math.min(top, cut);
   const part = (grow, y0, y1, mm) => {
     const w = it.w / 2 + grow, d = it.d / 2 + grow, sh = new THREE.Shape([[-w, -d], [w, -d], [w, d], [-w, d]].map(([x, y]) => new THREE.Vector2(x, y)));
@@ -6578,6 +7176,9 @@ function elevGeom() {
   // alle Wandstücke, die diese Fläche bilden (auch aufgetrennte und verschieden dicke)
   const walls = [...new Set([...run.walls, ...f.walls.filter(x => { const q = wallFrame(f, x); if (Math.abs(q.u.x * n.x + q.u.y * n.y) > 0.001 || q.L < 1e-6) return false; const off = ((q.A.x - A.x) * n.x + (q.A.y - A.y) * n.y) * k + x.thickness / 2 - t / 2, a = (q.A.x - A.x) * u.x + (q.A.y - A.y) * u.y, b = (q.B.x - A.x) * u.x + (q.B.y - A.y) * u.y; return Math.abs(off) < 0.03 && Math.min(Math.max(a, b), hi) - Math.max(Math.min(a, b), lo) > 0.01; })])];
   const g = { f, w, A, u, n, k, t, run, walls, room: edge >= 0 ? room : null, edges, edge, lo, hi, L: hi - lo, H: wallHeight(f, w) };
+  const RL = f.roof && roofAlong(f, F0(lo), F0(hi)); if (RL) {   // Wand unter der Schräge: Oberkante als Linienzug
+    g.prof = capLine(RL, Math.min(w.height || 99, f.roof.flat && g.room ? f.height : roofCap(f, w))).map(p => ({ x: k > 0 ? p.s : g.L - p.s, z: Math.max(0, p.z) })); if (k < 0) g.prof.reverse(); g.H = Math.max(0.3, ...g.prof.map(p => p.z)); if (g.prof.every(p => g.H - p.z < 0.005)) g.prof = null;
+  }
   g.X = x => k > 0 ? x - lo : hi - x; g.at = p => g.X((p.x - A.x) * u.x + (p.y - A.y) * u.y); g.P = X => F0(k > 0 ? lo + X : hi - X);
   return g;
 }
@@ -6674,7 +7275,7 @@ function drawElev() {
   if (fb) { let z = 0; c.save(); c.beginPath(); c.rect(px(0) - 14, pz(0), g.L * s + 28, 24); c.clip(); for (const l of [...fb].reverse()) if (l.d) { const a = pz(z), b = pz(z -= l.d / 1000); c.fillStyle = FL[l.k].c; c.fillRect(px(0) - 14, a, g.L * s + 28, b - a); } c.restore(); }
   else { c.fillStyle = C.wallHatch; c.fillRect(px(0) - 14, pz(0), g.L * s + 28, 5); } c.fillStyle = C.wallHatch; c.globalAlpha = 0.5; c.fillRect(px(0) - 14, pz(g.H) - 4, g.L * s + 28, 4); c.globalAlpha = 1;
   if (elev.zones) elevZones(c, g, ops, rect, s);
-  c.strokeStyle = C.wallEdge; c.lineWidth = 1.5; c.strokeRect(...rect(0, 0, g.L, g.H));
+  c.strokeStyle = C.wallEdge; c.lineWidth = 1.5; if (g.prof) elevSlope(c, g, px, pz); else c.strokeRect(...rect(0, 0, g.L, g.H));
   for (const q of ops) elevOpening(c, q, g, rect, px, pz, s);
   elevPipes(c, g, rect, px, pz, s); elevLevels(c, g, ops, rect, px, pz, s);
   for (const q of items.filter(q => q.back)) { c.save(); c.setLineDash([3, 3]); c.strokeStyle = '#8b93a3'; c.lineWidth = 1; c.strokeRect(...rect(q.a, q.z0, q.b, q.z1)); c.restore(); }
@@ -6688,6 +7289,12 @@ function drawElev() {
   if (sel) { const [x, y, w, hh] = rect(sel.a, sel.z0, sel.b, sel.z1); c.strokeStyle = C.sel; c.lineWidth = 2; c.strokeRect(x - 3, y - 3, w + 6, hh + 6); elevSelDims(c, g, sel, ops, px, pz); }
   if (elev.tool && elev.mouse && !isTouch()) elevGhost(c, g, ops, items, rect, px, pz, s);
   for (const q of elev.guides) { c.save(); c.setLineDash([5, 4]); c.strokeStyle = '#e0479e'; c.lineWidth = 1; c.beginPath(); if (q.x != null) { c.moveTo(px(q.x), pz(0)); c.lineTo(px(q.x), pz(g.H)); } else { c.moveTo(px(0), pz(q.z)); c.lineTo(px(g.L), pz(q.z)); } c.stroke(); c.restore(); }
+}
+function elevSlope(c, g, px, pz) {   // was über der Dachschräge liegt, gehört nicht mehr zur Wand
+  const P = g.prof, top = pz(g.H) - 8, a = P[0], b = P[P.length - 1]; c.save(); c.beginPath(); c.moveTo(px(0) - 16, top); c.lineTo(px(g.L) + 16, top); c.lineTo(px(g.L) + 16, pz(b.z)); for (const p of [...P].reverse()) c.lineTo(px(p.x), pz(p.z)); c.lineTo(px(0) - 16, pz(a.z)); c.closePath(); c.fillStyle = C.paper; c.fill();
+  c.strokeStyle = C.wallEdge; c.lineWidth = 1.5; c.beginPath(); c.moveTo(px(0), pz(0)); for (const p of P) c.lineTo(px(p.x), pz(p.z)); c.lineTo(px(g.L), pz(0)); c.closePath(); c.stroke();
+  c.strokeStyle = TIMBER; c.lineWidth = 4; c.beginPath(); P.forEach((p, i) => i ? c.lineTo(px(p.x), pz(p.z) - 3) : c.moveTo(px(p.x), pz(p.z) - 3)); c.stroke();
+  c.font = '600 11px Inter, system-ui'; c.fillStyle = C.text; c.textBaseline = 'bottom'; for (const [p, al, d] of [[a, 'left', 4], [b, 'right', -4]]) if (g.H - p.z > 0.02 && p.z > 0.2) { c.textAlign = al; c.fillText(fmt(p.z), px(p.x) + d, pz(Math.max(0.12, p.z - 0.28))); } c.restore();
 }
 function elevLevels(c, g, ops, rect, px, pz, s) {   // abgehängte Decke und Meterriss
   const tag = (t, x, y, col, al) => { c.font = '700 11px Inter, system-ui'; c.textBaseline = 'middle'; c.textAlign = al; const w = c.measureText(t).width; c.fillStyle = 'rgba(255,255,255,.88)'; c.fillRect(al === 'left' ? x - 3 : x - w - 3, y - 7, w + 6, 14); c.fillStyle = col; c.fillText(t, x, y + 0.5); };
@@ -6884,7 +7491,7 @@ function elevNearest(x, y, z) {   // knapp neben eine kleine Dose getippt: sie i
   if (q) { selection = { kind: 'item', id: q[0].id }; renderPanel(); requestDraw(); }
 }
 function pick3D(ref, pt, o) {
-  const f = floorById(ref.floorId); if (!f) return;
+  const f = floorById(ref.floorId); if (!f) return; if (ref.kind === 'roof') { showRoofPanel(f); return; }
   if (ref.kind === 'wall') { const w = wallById(f, ref.id); if (w) { const { A, u, n } = wallFrame(f, w), c = (pt.x - A.x) * n.x + (pt.z - A.y) * n.y, cam = (T3.cam.position.x - pt.x) * n.x + (T3.cam.position.z - pt.z) * n.y, k = Math.abs(c) > w.thickness / 2 - 0.004 ? Math.sign(c) : Math.sign(cam) || 1, s = (pt.x - A.x) * u.x + (pt.z - A.y) * u.y; openElev(f, w, { x: n.x * k, y: n.y * k }, { x: A.x + u.x * s + n.x * k * w.thickness / 2, y: A.y + u.y * s + n.y * k * w.thickness / 2 }); if (viewOnly()) elevNearest(pt.x, pt.z, pt.y - f.elevation); return; } }
   if (viewOnly() && /^(item|opening)$/.test(ref.kind)) {   // Fenster, Dose, Hängendes: gleich in der Wandansicht zeigen, dort sind die Maße änderbar
     const el = findEl(ref.kind, ref.id, f); if (el && (ref.kind === 'opening' || isMount(el) || el.z > 0.05) && elevShow(f, ref.kind, el, { x: T3.cam.position.x, y: T3.cam.position.z })) return;
@@ -7058,7 +7665,7 @@ async function importProjectData(obj) {
 function buildRectHouse(o) {
   const p = newProject(o.name || 'Mein Haus'), prev = project; project = p;
   p.floors = [];
-  const names = ['Erdgeschoss', 'Obergeschoss', 'Dachgeschoss', '3. Obergeschoss'];
+  const names = ['Erdgeschoss', 'Obergeschoss', o.roof ? '2. Obergeschoss' : 'Dachgeschoss', '3. Obergeschoss'];
   const mk = (name, elev, height) => {
     const f = newFloor(name, elev, height); p.floors.push(f);
     const c = [[0, 0], [o.w, 0], [o.w, o.d], [0, o.d]];
@@ -7068,6 +7675,7 @@ function buildRectHouse(o) {
   };
   let elev = 0;
   for (let i = 0; i < o.floors; i++) { mk(names[i], r3(elev), o.height); elev += o.height + 0.25; }
+  if (o.roof) mk('Dachgeschoss', r3(elev), 2.4).roof = newRoof(o.roof);
   if (o.cellar) mk('Keller', -r3(2.4 + 0.25), 2.4);
   p.settings.wallThickness = 0.175;
   project = prev;
@@ -7077,17 +7685,17 @@ async function newRectDialog() {
   const name = h('input', { value: 'Mein Haus' }), w = h('input', { type: 'number', value: 10, step: 0.01, min: 2, inputmode: 'decimal' }), d = h('input', { type: 'number', value: 8, step: 0.01, min: 2, inputmode: 'decimal' });
   const fl = h('select', {}, [1, 2, 3, 4].map(n => h('option', { value: n }, n === 1 ? '1 (nur EG)' : String(n)))); fl.value = 2;
   const t = h('select', {}, [[0.24, '24 cm'], [0.30, '30 cm'], [0.365, '36,5 cm'], [0.425, '42,5 cm'], [0.49, '49 cm']].map(([v, l]) => h('option', { value: v }, l))); t.value = 0.365;
-  const hh = h('input', { type: 'number', value: 2.6, step: 0.05, min: 2, inputmode: 'decimal' }), cellar = h('input', { type: 'checkbox' });
+  const hh = h('input', { type: 'number', value: 2.6, step: 0.05, min: 2, inputmode: 'decimal' }), cellar = h('input', { type: 'checkbox' }), rf = h('select', {}, h('option', { value: '' }, 'kein Dach'), Object.entries(ROOFS).map(([k, q]) => h('option', { value: k }, q.n)));
   const field = (l, i) => h('div', { class: 'field' }, h('label', {}, l), i);
   const ok = await modal({ title: '🏠 Haus nach Maß', body: h('div', {},
     field('Projektname', name),
     h('div', { class: 'grid2' }, field('Breite außen (m)', w), field('Tiefe außen (m)', d)),
     h('div', { class: 'grid2' }, field('Stockwerke', fl), field('Außenwand', t)),
-    h('div', { class: 'grid2' }, field('Raumhöhe (m)', hh), h('div', { class: 'field' }, h('label', {}, 'Keller'), h('label', { style: 'display:flex;gap:8px;align-items:center;color:var(--ink)' }, cellar, 'mit Keller')))),
+    h('div', { class: 'grid2' }, field('Raumhöhe (m)', hh), h('div', { class: 'field' }, h('label', {}, 'Keller'), h('label', { style: 'display:flex;gap:8px;align-items:center;color:var(--ink)' }, cellar, 'mit Keller'))), field('Dach (kommt als eigenes Dachgeschoss dazu)', rf)),
     actions: [{ label: 'Abbrechen', value: false }, { label: 'Erstellen', value: true, primary: true }] });
   if (!ok) return;
   const num = (i, def) => { const v = parseFloat(String(i.value).replace(',', '.')); return v > 0 ? v : def; };
-  await createProject(buildRectHouse({ name: name.value.trim() || 'Mein Haus', w: num(w, 10), d: num(d, 8), floors: +fl.value, t: +t.value, height: num(hh, 2.6), cellar: cellar.checked }));
+  await createProject(buildRectHouse({ name: name.value.trim() || 'Mein Haus', w: num(w, 10), d: num(d, 8), floors: +fl.value, t: +t.value, height: num(hh, 2.6), cellar: cellar.checked, roof: rf.value }));
   toast('Außenwände stehen. Jetzt Innenwände mit „Wand“ zeichnen, danach Räume antippen.', 5000);
 }
 async function migrateLegacy() {
@@ -7158,6 +7766,7 @@ $('#home .install-btn').onclick = doInstall;
 $('#verBtn').onclick = showChangelog;
 $('#floors3d').addEventListener('change', e => { ui.floors3d = e.target.value; dirty3d = true; });
 $('#cut3d').addEventListener('change', e => { ui.cut = e.target.checked; dirty3d = true; });
+$('#roof3d').addEventListener('change', e => { setRoof3d(e.target.value); renderPanel(); });
 $('#reset3d').onclick = () => fit3D();
 /* ---------- Vollbild für die 3D-Ansicht ----------
    1) Die 3D-Fläche wird per CSS über das ganze Fenster gelegt (body.full3d).
@@ -7326,10 +7935,11 @@ function renderFilter(p, f) {
   p.append(grp('Bauteile', [...[['door', 'Türflügel'], ['window', 'Fenster']].map(([t, l]) => hasO(t) ? keys(l, ['o:' + t], count(f.openings, o => o.type === t)) : null),
     ...Object.entries(FLT_BAU).map(([t, l]) => has(t) ? keys(l, ['t:' + t], num(t)) : null),
     all.some(q => q.rooms.some(r => fbLay(r, 'fbh'))) ? opt('Heizrohre im Boden', 'showFbh') : null, all.some(q => q.rooms.some(r => r.dk)) ? opt('Deckenprofile', 'showDk') : null,
+    all.some(q => q.roof) ? opt('Sparren und Pfetten im Plan', 'showRafters', false) : null, all.some(q => q.joist) ? opt('Deckenbalken', 'showJoists', true) : null,
     all.some(q => q.walls.some(w => w.views && Object.values(w.views).some(Boolean))) ? keys('Wandfotos in 3D', ['wphoto']) : null]));
   p.append(grp('Maße und Text', [opt('Raummaße', 'dimRoom'), opt('Außenmaße', 'dimOuter'), opt('Wandstärken', 'dimThick'), all.some(q => q.dims.length) ? keys('Eigene Maße', ['dims'], f.dims.length) : null,
     keys('Raumnamen', ['names']), BAU ? keys('Offene Aufgaben', ['tasks']) : null, project.links.length ? keys('Verknüpfungen', ['links'], project.links.length) : null]));
-  p.append(grp('Darstellung', [keys('Raumfarben', ['rcolor']), keys('Schraffur', ['hatch']), keys('Raster', ['grid']), all.length > 1 ? opt('Stockwerk darunter', 'showGhost') : null, f.underlay && f.underlay.show !== false ? keys('Planvorlage', ['bg']) : null,
+  p.append(grp('Darstellung', [keys('Raumfarben', ['rcolor']), keys('Schraffur', ['hatch']), keys('Raster', ['grid']), all.length > 1 ? opt(ghostFloor(f) && ghostFloor(f).elevation > f.elevation ? 'Stockwerk darüber' : 'Stockwerk darunter', 'showGhost') : null, all.some(q => q.roof) ? opt('Dachlinien', 'roofLines', true) : null, all.some(q => q.roof) ? opt('1-m- und 2-m-Linie', 'roofHeights', true) : null, f.underlay && f.underlay.show !== false ? keys('Planvorlage', ['bg']) : null,
     isMobile() || viewOnly() ? null : keys('Hilfe zum Werkzeug unten', ['help'])]));
   top.append(h('details', { class: 'fone', ...(folds['ov:flt'] ? { open: true } : {}), ontoggle: e => { if (!!folds['ov:flt'] !== e.target.open) { folds['ov:flt'] = e.target.open; saveFolds(); } } }, h('summary', {}, 'Einzeln ein- und ausblenden'), p));
 }
@@ -7479,7 +8089,7 @@ function renderView(p, f, kind, el) {
     const w = wallById(f, el.wallId); if (w) p.append(ro('Wand', h('a', { href: '#', onclick: e => { e.preventDefault(); secAt = { id: w.id, p: openingFrame(f, el).c }; go('wall', w)(); } }, 'ansehen')));
   } else if (kind === 'room') {
     const E = roomEdges(el.points), xs = el.points.map(q => q.x), ys = el.points.map(q => q.y), A = roomArea(f, el); if (BAU) p.append(bauRoomBox(el));
-    p.append(stat([[fmt(A) + ' m²', 'Fläche'], [fmt(ceilZ(f, el)) + ' m', 'Raumhöhe'], [fmt(polyPerimeter(el.points), 1) + ' m', 'Umfang']]));
+    const wfl = f.roof && f.roof.type !== 'flach' ? livingArea(f, el) : null; p.append(stat([[fmt(A) + ' m²', 'Fläche'], [fmt(ceilZ(f, el)) + ' m', 'Raumhöhe'], wfl != null ? [fmt(wfl) + ' m²', 'Wohnfläche'] : [fmt(polyPerimeter(el.points), 1) + ' m', 'Umfang']]));
     if (E.length === 4) p.append(ro('Breite × Tiefe', `${fmt(Math.max(...xs) - Math.min(...xs))} × ${fmt(Math.max(...ys) - Math.min(...ys))} m`)); else if (!el.shape || el.shape.type !== 'circle') p.append(ro('Wandlängen', E.map(e => fmt(e.L)).join(' · ') + ' m'));
     p.append(ro('Bodenbelag', el.floorMaterial), ro('Fußbodenaufbau', el.fb && el.fb.layers.length ? cm1(fbSum(el)) : ''), ro('Decke', el.dk ? `${cm1(el.dk.drop)} abgehängt` : ''));
     if (el.fb && el.fb.layers.length) p.append(h('h3', {}, 'Schichten im Boden'), list(el.fb.layers.map(l => h('div', { class: 'it', style: 'cursor:default' }, h('span', { class: 'swatch', style: `background:${FL[l.k].c}` }), h('span', { class: 'grow' }, FL[l.k].n), h('span', { class: 'sub' }, l.d ? fmt(l.d, l.d % 1 ? 1 : 0) + ' mm' : '')))));

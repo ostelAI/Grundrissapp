@@ -22,7 +22,7 @@ Danach http://localhost:8765 öffnen.
 
 Beim Öffnen erscheint das Hauptmenü mit allen deinen Projekten als Vorschaubild. Neue Projekte legst du so an:
 
-- **Haus nach Maß**: Breite, Tiefe, Stockwerke, Außenwand und Keller angeben, dann stehen die Außenwände sofort.
+- **Haus nach Maß**: Breite, Tiefe, Stockwerke, Außenwand, Keller und Dach angeben, dann stehen die Außenwände sofort.
 - **Leeres Projekt**: Du zeichnest alles selbst.
 - **Beispielhaus**: Ein fertiges Haus zum Ausprobieren.
 - **Datei öffnen**: Ein gesichertes Projekt (`.json`) laden.
@@ -78,11 +78,19 @@ Weitere Tasten am PC:
 
 **Treppenloch:** Im Stockwerk über der Treppe auf das Loch klicken (oder Treppe anklicken → *Kanten im Plan ziehen*). Kanten ziehen oder Maß anklicken. *Erste Stufen zudecken* lässt 2 m Kopfhöhe frei. Das *Treppenauge* der U-Form stellst du bei der Treppe ein.
 
-**Stockwerke:** Das gewählte Stockwerk oben in der Leiste anklicken (▾) oder ein anderes mit der rechten Maustaste. Im Menü stehen *Umbenennen*, *Duplizieren*, *Raumhöhe und Höhenlage* und *Löschen*. Ein neues kommt über das + daneben.
+**Stockwerke:** Das gewählte Stockwerk oben in der Leiste anklicken (▾) oder ein anderes mit der rechten Maustaste. Im Menü stehen *Umbenennen*, *Duplizieren*, *Raumhöhe und Höhenlage* und *Löschen*. Ein neues kommt über das + daneben: Dachgeschoss mit Dach, Stockwerk oben, Keller oder eine Kopie.
+- *Keller* fragt nach Höhe, Wänden (nur Außenwände, alle oder leer) und Wandstärke. Die Außenmaße bleiben gleich, die Kellertreppe kommt auf Wunsch mit. Im Keller ist das Erdgeschoss blass zu sehen und seine Ecken fangen.
 - *Duplizieren* legt die Kopie direkt darüber oder ganz nach oben, im Keller direkt darunter. Die anderen Stockwerke rücken passend, das Erdgeschoss bleibt auf 0,00. Fotos und Verknüpfungen werden nicht kopiert.
 - *Löschen* schließt die Lücke. Liegt ein Anbau auf halber Höhe daneben, bleibt alles stehen. ↶ macht beides rückgängig.
 
 **Jedes Element** kann Fotos (z. B. vom Sicherungskasten), eigene Angaben (Hersteller, Preis, Kaufdatum …) und Notizen bekommen. Angaben mit „Preis“ oder „Kosten“ im Namen werden in der Übersicht zu einer **Kostenübersicht** addiert. Über die **Suche** in der Übersicht findest du jedes Element in allen Stockwerken.
+
+**Dach und Balkenlage:** + → *Dachgeschoss mit Dach*, oder im Menü ▾ des obersten Stockwerks *Dach aufsetzen*.
+- Formen: Sattel-, Walm-, Krüppelwalm-, Mansard-, Zelt-, Pult- und Flachdach. Neigung, Kniestock (innen gemessen), Überstände und Eindeckung stehen rechts im Abschnitt *Dach*, mit Schnittzeichnung.
+- Balkenlage: Pfetten-, Kehlbalken- oder Sparrendach, Querschnitte und Abstände, dazu die Holzbalkendecke darunter. Die Holzliste steht in der Materialliste.
+- In 3D oben umschalten: *Dach zu*, *nur Balken*, *ohne Dach*. Im Plan lassen sich First, 1-m-/2-m-Linie und Sparren einblenden.
+- Wohnfläche unter der Schräge: unter 1 m zählt nichts, zwischen 1 und 2 m die Hälfte.
+- Die Balken sind zum Planen. Was statisch nötig ist, rechnet der Zimmerer oder Statiker.
 
 ## 3D & Rundgang
 
@@ -221,6 +229,15 @@ Verschieben der Wand dort. Eingetippte Abstände sind feste `hold`-Einträge ohn
 Form (`stair`): gerade, U-/L-Form mit Podest (`uland`, `lland`), viertel-/halbgewendelt, Spindeltreppe (`spiral`).
 Bauart (`build`): `beton`, `massiv`, `stahl` (Stahlwangen), `holz` (Holzwangen), `holm` (Mittelholm), `krag` (nur an der Wand befestigt).
 Dazu Setzstufen (`riser`) und Geländer (`rail`; `railAuto` wählt die freie Seite). 3D: `stairMesh`. Alte Treppen ohne `build` sind `massiv`.
+
+## Dach (Technik)
+
+`f.roof` = `{ type, rot, pitch, pitch2, knick, hip, knee, flat, over, overG, cover, cons, sp, re, pf, mid, post, kb, zg }`, `f.joist` = `{ dir, sz, e, open }`
+(Holzbalkendecke unter diesem Stockwerk). Jede Dachfläche ist eine Ebene z = a·x + b·y + c (Unterkante Sparren) in einem mitgedrehten
+Raster; `ringRects` zerlegt L- und T-Häuser in Rechtecke, das höhere Dach gewinnt, so entstehen Grate und Kehlen von selbst.
+`roofGeo` liefert die Flächen, `roofTimber`/`joistTimber` die Hölzer samt Liste, `roof3D`/`joist3D` die Körper, `roofWallTop` die Oberkante
+der Wände, `headRoom` die Kopfhöhe im Rundgang, `livingArea` die Wohnfläche. Nicht rechtwinklige Häuser bekommen ein Rechteckdach mit Hinweis.
+Gauben und Dachfenster gibt es noch nicht.
 
 ## Treppen
 
