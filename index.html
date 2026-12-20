@@ -21,7 +21,7 @@
   --accent:#5b5bf0; --accent-2:#8b5cf6; --accent-weak:#eef0ff; --accent-ink:#4343d6; --danger:#e5484d; --chip:#f1f3f8;
   --shadow:0 1px 2px rgba(16,24,40,.05),0 6px 20px rgba(16,24,40,.07); --shadow-lg:0 20px 50px rgba(16,24,40,.18);
   --r:12px; --grad:linear-gradient(135deg,var(--accent),var(--accent-2));
-  --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px); --safe-l:env(safe-area-inset-left,0px); --safe-r:env(safe-area-inset-right,0px);
 }
 @media (prefers-color-scheme: dark){
   :root{ --bg:#0d1016; --surface:#151922; --surface-2:#1b202a; --ink:#e8ebf2; --muted:#95a0b5; --line:#252b37;
@@ -50,6 +50,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
 .spacer{flex:1}
 /* eingebettet im Bauablaufplan */
 body.embed{--safe-b:0px}   /* den Rand am iPhone unten lässt der Bauablaufplan frei */
+body.embed.safe{--safe-t:0px;--safe-l:0px;--safe-r:0px}   /* ab Bauablaufplan 1.0.35 auch Uhr und Kamera-Aussparung (&safe=1) */
 body.embed .install-btn{display:none!important}
 .bau-box{margin:14px 0 6px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
 .bau-box b{font-size:15px}
@@ -90,8 +91,8 @@ main{display:grid;grid-template-columns:76px 1fr 340px;min-height:0}
 #wrap2d,#wrap3d{position:relative;flex:1;min-width:0;overflow:hidden}
 #wrap3d{border-left:1px solid var(--line)}
 /* 3D im Vollbild: die 3D-Fläche deckt das ganze Fenster ab (funktioniert auch am iPhone, wo es kein echtes Vollbild gibt) */
-body.full3d #wrap3d{position:fixed;inset:0;z-index:70;border:none;display:block!important;background:var(--bg)}
-body.full3d #wrap3d .floatbar{top:calc(10px + env(safe-area-inset-top))}
+body.full3d::before{content:"";position:fixed;inset:0;z-index:69;background:var(--bg)}   /* Rand hinter Uhr und Kamera-Aussparung: dort nimmt das iPhone kein Tippen an */
+body.full3d #wrap3d{position:fixed;inset:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);z-index:70;border:none;display:block!important;background:var(--bg)}
 #stage.m2d #wrap3d{display:none}
 #stage.m3d #wrap2d{display:none}
 #stage.m3d #wrap3d{border-left:none}
@@ -113,10 +114,14 @@ body.elev #wrap2d{display:none!important}
 #elevOpts .chip.active{background:var(--accent);color:#fff}
 #elevBox{position:relative;flex:1;min-height:0}
 #ecv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-body.elev.full3d #elev{position:fixed;inset:0 50% 0 0;z-index:71}
+body.elev.full3d #elev{position:fixed;inset:var(--safe-t) 50% var(--safe-b) var(--safe-l);z-index:71}
 body.view.elev #wrap3d{display:none!important}
 body.elev.full3d #wrap3d{left:50%}
-body.view.elev.full3d #elev{inset:0}
+body.view.elev.full3d #elev{right:var(--safe-r)}
+/* Betrachter im Vollbild: die Karte liegt über der Ansicht, sonst wäre Angetipptes nicht zu sehen */
+@media (min-width:761px){
+  body.view.full3d.picked:not(.elev) #panel{position:fixed;top:var(--safe-t);right:var(--safe-r);bottom:var(--safe-b);width:min(320px,46vw);display:flex;z-index:75}
+}
 #tip3d{position:absolute;left:12px;right:12px;bottom:10px;width:fit-content;max-width:calc(100% - 24px);padding:5px 10px;border-radius:10px;background:rgba(15,23,42,.72);color:#fff;font-size:12px;pointer-events:none;z-index:3}
 #tip3d kbd{background:rgba(255,255,255,.2);border:none;color:#fff;padding:0 5px;border-radius:4px;margin-right:2px}
 #wrap3d.walking #tip3d,body.elev #tip3d{display:none}
@@ -386,7 +391,10 @@ body.view.nopanel main{grid-template-columns:1fr}
   .hero h1{font-size:22px}
   .zoombar{bottom:12px}
   body.elev #wrap3d{display:none!important}
-  body.elev.full3d #elev{inset:0}
+  body.elev.full3d #elev{right:var(--safe-r)}
+  body.view.elev.full3d #elev{bottom:calc(58px + var(--safe-b))}
+  body.view.full3d #panel{z-index:75}
+  body.view.full3d:not(.elev) #panel.collapsed{display:none}
   #elevBar .erow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
   #opts3d label span{display:none}
   #toast{bottom:calc(136px + var(--safe-b))}
@@ -539,8 +547,11 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.32';
+const APP_VERSION = '1.2.33';
 const CHANGELOG = [
+  { v: '1.2.33', items: ['Behoben: Im Vollbild lag die Leiste der Wandansicht am iPhone unter der Uhr, man kam nicht mehr heraus. Jetzt bleibt der Rand oben frei, im Querformat auch neben der Kamera',
+    'Zweiter Ausweg am Handy: die Karte unten öffnen und „✕ Wandansicht schließen“ antippen',
+    'Im Vollbild am Handy ist die Karte zu angetippten Möbeln und Räumen jetzt zu sehen'] },
   { v: '1.2.32', items: ['Am Handy Maße ändern: in 3D auf Fenster, Tür, Steckdose oder Schalter tippen, die Wand erscheint von vorne, dann das unterstrichene Maß antippen und den neuen Wert eingeben. Geht auch über die Karte im Plan, dort auch bei Möbeln. Mit ↶ nimmst du es zurück. Neu einzeichnen geht weiterhin nur am Rechner',
     'Am Handy zählt nur der angetippte Wandabschnitt zwischen zwei Querwänden, nicht mehr die ganze Hauslänge. Außen blätterst du mit ◀ ▶ zum nächsten Abschnitt. Am Rechner bleibt die Wand ein Stück',
     'Handy im Querformat: die Wandansicht nutzt den ganzen Platz'] },
@@ -5898,7 +5909,7 @@ function startWalk() {
   $('#walkCard').innerHTML = walkCardHTML(); $('#wrap3d').classList.add('walking'); $('#joy').classList.toggle('touch', isTouch());
   $('#walkHud').classList.add('show'); $('#walkInfo').style.display = 'block';
   ['#floors3d', '#cut3d', '#reset3d'].forEach(s => $(s).disabled = true);
-  dirty3d = true; requestDraw();
+  closeSheetOnMobile(); applyView(); dirty3d = true; requestDraw();
 }
 function stopWalk() {
   if (!walk.active) return;
@@ -7106,7 +7117,7 @@ const isPhone = () => isTouch() && Math.min(screen.width, screen.height) < 600;
 let phoneEdit = lsRead('grundrissplaner.handyBearbeiten', false), viewDim = null;
 const viewOnly = () => isPhone() && !phoneEdit;
 function applyView() {
-  const v = viewOnly(), b = document.body.classList; b.toggle('view', v); b.toggle('phone', isPhone()); b.toggle('nopanel', panelHidden); b.toggle('nohelp', projectOpen && (fltOff('help') || (tool === 'select' && !elev.on)));   // Hilfezeile nur, solange ein Werkzeug an ist
+  const v = viewOnly(), b = document.body.classList; b.toggle('view', v); b.toggle('phone', isPhone()); b.toggle('picked', !!selection && !walk.active); b.toggle('nopanel', panelHidden); b.toggle('nohelp', projectOpen && (fltOff('help') || (tool === 'select' && !elev.on)));   // Hilfezeile nur, solange ein Werkzeug an ist
   $('#projName').readOnly = v; const t = $('#phoneLbl'); if (t) t.textContent = phoneEdit ? 'Am Handy nur ansehen' : 'Am Handy bearbeiten';
   const n = projectOpen ? fltHidden() : 0, act = projectOpen && fltActive(); for (const id of ['#filtBtn', '#filt3d']) { const e = $(id); e.classList.toggle('on', act); e.dataset.n = n || ''; e.title = act ? `Filter aktiv${n ? `: ${n} ausgeblendet` : ''}` : 'Filter: Objekte, Leitungen und Maße ein- und ausblenden'; }
   const m = $('#measBtn'); m.classList.toggle('on', tool === 'measure'); const pt = $('#panelTgl'); pt.innerHTML = svg(panelHidden ? 'chevleft' : 'chevright'); pt.title = panelHidden ? 'Seitenleiste zeigen' : 'Seitenleiste ausblenden';
@@ -7194,7 +7205,7 @@ function renderView(p, f, kind, el) {
   const ro = (l, v) => v == null || v === '' ? '' : h('div', { class: 'row ro' }, h('label', {}, l), h('div', {}, v)), stat = L => h('div', { class: 'stat' }, L.filter(Boolean).map(([v, l, fn]) => h('div', fn ? { class: 'ed', role: 'button', tabindex: 0, title: l + ' ändern', onclick: fn } : {}, h('b', {}, v), h('span', {}, l)))), roE = (l, v, fn) => h('div', { class: 'row ro' }, h('label', {}, l), h('div', {}, h('span', { class: 'ed', role: 'button', tabindex: 0, onclick: fn }, v)));
   const edt = k => () => viewEdit(f, kind, el, k), note = () => h('div', { class: 'muted', style: 'font-size:12px;margin:2px 0 8px' }, '✏️ Unterstrichene Maße antippen zum Ändern.'), atWall = () => h('button', { class: 'primary', onclick: () => { closeSheetOnMobile(); elevShow(f, kind, el); } }, '🔲 An der Wand zeigen');
   const go = (k, e) => () => { selection = { kind: k, id: e.id }; renderPanel(); requestDraw(); dirty3d = true; }, list = L => h('div', { class: 'list' }, L), it1 = (ic, t, s, fn) => h('div', { class: 'it', onclick: fn }, h('span', {}, ic), h('span', { class: 'grow' }, t), h('span', { class: 'sub' }, s));
-  const B = []; if (viewMode !== '3d' && !elev.on && !/link|dim|node/.test(kind)) B.push(h('button', { onclick: () => { closeSheetOnMobile(); setViewMode('3d'); } }, '🧊 In 3D zeigen'));
+  const B = []; if (elev.on) B.push(h('button', { class: 'primary', onclick: () => { closeElev(); closeSheetOnMobile(); } }, '✕ Wandansicht schließen')); if (viewMode !== '3d' && !elev.on && !/link|dim|node/.test(kind)) B.push(h('button', { onclick: () => { closeSheetOnMobile(); setViewMode('3d'); } }, '🧊 In 3D zeigen'));
   const openList = ops => list(ops.map(o => it1(elIcon('opening', o), elName(f, 'opening', o), `${fmt(o.width)} × ${fmt(o.height)} m`, go('opening', o))));
   if (kind === 'wall') {
     const q = wallSec(f, el), run = wallRun(f, el), X = wallFrame(f, el), at = o => { const c = openingFrame(f, o).c; return (c.x - X.A.x) * X.u.x + (c.y - X.A.y) * X.u.y; }, back = q ? secOther(f, el, q) : [];
@@ -7273,7 +7284,7 @@ function bauRoomBox(el) {
     h('button', { class: 'primary', style: 'width:100%', onclick: go }, b.total ? 'Aufgaben ansehen' : '+ Aufgabe für diesen Raum'));
 }
 if (BAU) {
-  document.body.classList.add('embed');
+  document.body.classList.add('embed'); if (new URLSearchParams(location.search).has('safe')) document.body.classList.add('safe');
   window.addEventListener('message', e => {
     if (e.source !== window.parent || !e.data) return;
     if (e.data.type === 'bau-open') { openLast(); return; }
