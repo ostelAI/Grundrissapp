@@ -64,10 +64,15 @@ Weitere Tasten am PC:
 | `Strg+Z` / `Strg+Y` | Rückgängig / Wiederholen |
 | `Strg+S` | Projekt als Datei sichern |
 
-**Am Handy:**
-- Unten ist die Werkzeugleiste. Darüber liegt eine Leiste mit Details zum gewählten Element; zum Aufklappen tippst du sie an.
-- Mit zwei Fingern zoomst und verschiebst du den Plan.
-- Doppeltippen beendet eine Wand.
+**Am Handy** ist der Grundriss zum Ansehen da, gezeichnet wird am Rechner:
+- Wand, Raum, Fenster, Objekt oder Leitung antippen: die Karte unten zeigt die Maße. Bei einer Wand stehen die lichten Längen aller Räume daran.
+- 📏 misst zwischen zwei Punkten (wird nicht gespeichert), 👁 öffnet den Filter.
+- Mit zwei Fingern zoomst und verschiebst du den Plan. Fotos und Notizen gehen auch am Handy.
+- Doch am Handy zeichnen: Menü ⋮ → *Am Handy bearbeiten*. Dann ist die Werkzeugleiste unten wieder da. Tablets haben sie immer.
+
+**Filter** (👁 oder rechts in der Leiste): blendet Objektarten, Leitungen, Bauteile, Maße und Beschriftung aus, in 2D, 3D und in der Wandansicht. Ausgeblendetes lässt sich nicht aus Versehen anklicken. Was du neu setzt, wird automatisch wieder eingeblendet. Der Filter gilt nur auf dem jeweiligen Gerät und ändert das Projekt nicht.
+
+**Rechte Leiste:** Überschrift anklicken klappt einen Abschnitt auf oder zu, der Pfeil am Rand blendet die ganze Leiste aus.
 
 **Jedes Element** kann Fotos (z. B. vom Sicherungskasten), eigene Angaben (Hersteller, Preis, Kaufdatum …) und Notizen bekommen. Angaben mit „Preis“ oder „Kosten“ im Namen werden in der Übersicht zu einer **Kostenübersicht** addiert. Über die **Suche** in der Übersicht findest du jedes Element in allen Stockwerken.
 
@@ -86,7 +91,8 @@ Weitere Tasten am PC:
 
 Mit `?embed=bau` läuft die App als Reiter „Grundriss“ im Bauablaufplan (Repo `ostelAI/Bauablaufplan`).
 Dann öffnet sie direkt das zuletzt benutzte Projekt, färbt Räume nach dem Fortschritt ihrer Aufgaben ein
-und meldet angetippte Räume an den Bauablaufplan. Die Nachrichten (`postMessage`) stehen im Skript unter
+und meldet angetippte Räume an den Bauablaufplan. Solange ein Projekt offen ist, blendet der Bauablaufplan seine
+Reiterleiste unten aus; das Haus-Symbol führt ins Hauptmenü, dort ist sie wieder da. Die Nachrichten (`postMessage`) stehen im Skript unter
 „Einbettung im Bauablaufplan“. Änderungen daran immer in beiden Repos machen.
 
 ## Planvorlage

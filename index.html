@@ -49,6 +49,7 @@ input[type=color]{padding:2px;height:34px;width:52px;cursor:pointer}
 input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
 .spacer{flex:1}
 /* eingebettet im Bauablaufplan */
+body.embed{--safe-b:0px}   /* den Rand am iPhone unten lässt der Bauablaufplan frei */
 body.embed .install-btn{display:none!important}
 .bau-box{margin:14px 0 6px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
 .bau-box b{font-size:15px}
@@ -292,6 +293,52 @@ footer#statusbar span{min-width:0;white-space:nowrap;overflow:hidden;text-overfl
   .modal:has(.mat) .acts,.mat .noprint{display:none!important}
 }
 
+/* ---------- Filter, Klappen, Betrachter ---------- */
+#panel h3.fold{display:flex;align-items:center;gap:8px;margin:0;padding:11px 2px;border-top:1px solid var(--line);cursor:pointer;user-select:none;border-radius:4px}
+#panel h3.fold:hover{color:var(--ink)}
+#panel h3.fold:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#panel h3.fold .fn{min-width:0;flex:1}
+#panel .fs{margin-left:auto;font-size:11.5px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted);white-space:nowrap}
+#panel h3.fold svg{width:16px;height:16px;transition:transform .15s}
+#panel h3.fold.zu svg{transform:rotate(-90deg)}
+#panel .sec{padding-bottom:12px}
+#panel .sec[hidden]{display:none}
+.foldbar{display:flex;justify-content:flex-end;margin:4px 0 2px}
+.foldbar button{padding:4px 8px;font-size:12px;color:var(--muted)}
+details.sub>summary,details.fone>summary{cursor:pointer;display:flex;align-items:center;gap:8px;padding:7px 8px;font-weight:500;list-style:none;border-radius:10px}
+details.sub>summary:hover,details.fone>summary:hover{background:var(--chip)}
+details.sub>summary::-webkit-details-marker,details.fone>summary::-webkit-details-marker{display:none}
+details.sub>summary::before,details.fone>summary::before{content:'›';width:10px;color:var(--muted);transition:transform .15s}
+details.sub[open]>summary::before,details.fone[open]>summary::before{transform:rotate(90deg)}
+details.sub>.list{padding-left:12px}
+details.fone{margin:0 0 10px;font-size:12.5px}
+.fgrp{margin-bottom:10px}
+.fgrp .ft{font-size:12px;color:var(--muted);margin-bottom:5px}
+.fgrp .fc{display:flex;flex-wrap:wrap;gap:5px}
+.fchip,.fpre{padding:5px 9px;font-size:12.5px;border-radius:9px}
+.fchip{background:transparent;border-color:var(--line);color:var(--muted);text-decoration:line-through}
+.fchip i{font-style:normal;font-size:11px;opacity:.75}
+.fchip.on,.fchip.part{background:var(--accent-weak);border-color:transparent;color:var(--accent-ink);text-decoration:none}
+.fchip.part{border:1px dashed var(--accent)}
+.fpre.on{background:var(--accent);color:#fff}
+.fbtn{position:relative}
+.fbtn.on{color:var(--accent-ink)}
+.fbtn[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;right:-5px;top:-4px;min-width:16px;padding:0 4px;border-radius:9px;background:var(--accent);color:#fff;font-size:10px;line-height:16px;font-weight:600;text-align:center}
+#measBtn.on{color:var(--accent-ink);background:var(--accent-weak)}
+#panelTgl{position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:5;padding:14px 1px;border-radius:10px 0 0 10px;background:var(--surface);border:1px solid var(--line);border-right:none;color:var(--muted)}
+#panelTgl svg{width:16px;height:16px}
+#panelTgl:hover{color:var(--ink)}
+body.full3d #panelTgl{display:none}
+body.nopanel main{grid-template-columns:76px 1fr}
+body.nopanel #panel{display:none}
+body.nohelp footer#statusbar{display:none}
+.row.ro{grid-template-columns:130px 1fr;align-items:start;padding:3px 0;margin-bottom:3px}
+.row.ro>div{font-weight:500}
+body:not(.view) .view-only,body.view .edit-only,body:not(.phone) .phone-only{display:none!important}
+body.view #tools,body.view #undoBtn,body.view #redoBtn,body.view #snapBtn,body.view footer#statusbar{display:none!important}
+body.view main{grid-template-columns:1fr 300px}
+body.view.nopanel main{grid-template-columns:1fr}
+
 /* ---------- Handy / schmale Fenster ---------- */
 .only-mobile{display:none}
 @media (max-width:1100px){ main{grid-template-columns:72px 1fr 300px} }
@@ -319,6 +366,14 @@ footer#statusbar span{min-width:0;white-space:nowrap;overflow:hidden;text-overfl
   #panel:not(.collapsed) #panelGrab .chev{transform:rotate(180deg)}
   #panelBody{padding-top:4px}
   #panel h2{display:none}
+  #panelTgl{display:none}
+  body.nopanel #panel{display:flex}
+  body.view main,body.nopanel main{grid-template-columns:1fr}
+  body.view main{padding-bottom:calc(58px + var(--safe-b))}
+  body.view #panel{bottom:0;padding-bottom:var(--safe-b)}
+  body.view #panel:not(.collapsed){height:auto;max-height:56vh}
+  body.view #panel.collapsed{height:calc(58px + var(--safe-b))}
+  body.view #toast{bottom:calc(74px + var(--safe-b))}
   footer#statusbar{display:none}
   .row{grid-template-columns:100px 1fr auto}
   input,select,textarea{font-size:16px}
@@ -360,6 +415,7 @@ footer#statusbar span{min-width:0;white-space:nowrap;overflow:hidden;text-overfl
         <button data-act="export"><span data-icon="download"></span>Projekt sichern (.json)</button>
         <button data-act="import"><span data-icon="upload"></span>Projekt öffnen (.json)</button>
         <hr>
+        <button data-act="phone" class="phone-only"><span data-icon="edit"></span><span id="phoneLbl">Am Handy bearbeiten</span></button>
         <button data-act="mat"><span data-icon="build"></span>Materialliste</button>
         <button data-act="png"><span data-icon="image"></span>Grundriss als Bild (.png)</button>
         <button data-act="glb"><span data-icon="cube"></span>3D-Modell exportieren (.glb)</button>
@@ -380,6 +436,8 @@ footer#statusbar span{min-width:0;white-space:nowrap;overflow:hidden;text-overfl
           <button id="zoomIn" title="Vergrößern" data-icon="plus"></button>
           <button id="zoomOut" title="Verkleinern" data-icon="minus"></button>
           <button id="zoomFit" title="Alles anzeigen" data-icon="fit"></button>
+          <button id="filtBtn" class="fbtn" data-icon="eye"></button>
+          <button id="measBtn" class="view-only" title="Messen: zwei Punkte antippen" data-icon="measure"></button>
           <button id="snapBtn" title="Fang: Ecken, Raster, Ortho">🧲</button>
         </div>
         <div id="snapPop" class="pill" hidden></div>
@@ -395,6 +453,7 @@ footer#statusbar span{min-width:0;white-space:nowrap;overflow:hidden;text-overfl
             </select>
           </label>
           <label><input type="checkbox" id="cut3d"> Schnitt</label>
+          <button id="filt3d" class="icon-btn fbtn" data-icon="eye"></button>
           <button id="reset3d" class="icon-btn" title="Ansicht zurücksetzen" data-icon="fit"></button>
           <button id="walkBtn" title="Durch das Haus laufen"><span data-icon="walk"></span><span class="lbl">Rundgang</span></button>
           <button id="full3d" class="icon-btn" title="Vollbild" data-icon="expand"></button>
@@ -405,6 +464,7 @@ footer#statusbar span{min-width:0;white-space:nowrap;overflow:hidden;text-overfl
         <div id="joy"></div>
         <div id="walkHud"><div class="card" id="walkCard"></div></div>
       </div>
+      <button id="panelTgl" aria-label="Seitenleiste ein- oder ausblenden"></button>
     </section>
     <aside id="panel">
       <div id="panelGrab"><span id="sheetTitle"></span><span class="chev" data-icon="chevup"></span></div>
@@ -420,8 +480,8 @@ footer#statusbar span{min-width:0;white-space:nowrap;overflow:hidden;text-overfl
     <div style="flex:1;min-width:0"><h1>Grundrissplaner</h1><p>Dein Haus eintragen, verknüpfen und in 3D begehen.</p></div>
     <button class="ver app-ver" id="verBtn" title="Was ist neu?"></button>
   </div>
-  <h2>Neues Projekt</h2>
-  <div class="new-grid">
+  <h2 class="edit-only">Neues Projekt</h2>
+  <div class="new-grid edit-only">
     <button class="new-card hl" data-new="rect"><div class="ni" data-icon="house"></div><b>Haus nach Maß</b><span>Rechteckiges Haus mit Außenwänden & Stockwerken – ideal zum Starten.</span></button>
     <button class="new-card" data-new="empty"><div class="ni" data-icon="plus"></div><b>Leeres Projekt</b><span>Alles selbst zeichnen.</span></button>
     <button class="new-card" data-new="sample"><div class="ni" data-icon="sparkle"></div><b>Beispielhaus</b><span>Fertiges Haus mit 2 Etagen zum Ausprobieren.</span></button>
@@ -473,8 +533,12 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.30';
+const APP_VERSION = '1.2.31';
 const CHANGELOG = [
+  { v: '1.2.31', items: ['Filter (👁 am Plan, in 3D und rechts in der Leiste): Objekte, Leitungen, Bauteile, Maße und Beschriftung einzeln ein- und ausblenden. Schnellwahl für Rohbau, Elektro, Sanitär, Heizung, Einrichtung und „Nur Maße“. Gilt auch in 3D und in der Wandansicht und ändert nichts am Projekt',
+    'Rechte Leiste: alle Abschnitte lassen sich zuklappen, die App merkt sich das. Mit dem Pfeil am Rand blendest du die ganze Leiste aus',
+    'Am Handy ist der Grundriss jetzt zum Ansehen da: Wand, Raum, Fenster, Objekt oder Leitung antippen und die Maße ablesen, mit 📏 zwischen zwei Punkten messen, Wände von vorne ansehen. Verstellen kann man dabei nichts. Bearbeiten lässt sich im Menü ⋮ einschalten',
+    'Mehr Platz für den Plan: die Zeile unten erscheint nur noch, solange ein Werkzeug an ist'] },
   { v: '1.2.30', items: ['Neues Werkzeug „Leitung“: Wasser, Heizung, Abwasser, Strom, Netzwerk, Leerrohr und Lüftung im Plan zeichnen. Enden rasten an Waschbecken, Steckdose, Verteiler, Schacht oder einer anderen Leitung ein und wandern mit. Längen mit senkrechten Stücken, auch in 3D und in der Wandansicht',
     'Neues Werkzeug „Schacht“: Versorgungsschacht durch alle Stockwerke. Du legst fest, welche Leitungen hineinkommen, die App zeichnet den Querschnitt und sagt, ob alles mit Dämmung passt. Der Heizkreisverteiler lässt sich direkt an den Schacht setzen',
     'Materialliste mit Rohren, Kabeln, Dämmung, Bögen und Abzweigen: gleiche Rohrgrößen werden zusammengefasst und auf möglichst wenige Ringe und Stangen verteilt'] },
@@ -556,7 +620,8 @@ const ICONS = {
   expand: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
   shrink: '<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>',
   walk: '<circle cx="13" cy="4" r="1.8"/><path d="m9 21 2.5-6.5L14 17v4"/><path d="m7.5 11 2.5-3.5h4l2 3.5 2.5 1"/><path d="m11.5 14.5.5-7"/>',
-  chevup: '<path d="m6 15 6-6 6 6"/>',
+  chevup: '<path d="m6 15 6-6 6 6"/>', chevdown: '<path d="m6 9 6 6 6-6"/>', chevleft: '<path d="m15 6-6 6 6 6"/>', chevright: '<path d="m9 6 6 6-6 6"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
   trash: '<path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M9 7V4h6v3"/>',
   copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
@@ -1653,7 +1718,7 @@ function drawChimneyDims(f, it) {
   const free = ax => { const q = gaps.filter(g => g.ax === ax).sort((a, b) => b.gap - a.gap)[0]; return q ? q.dir : 1; }, fx = free('h'), fy = free('v');
   for (const g of gaps) {
     const H0 = holdOf(it, g.ax), H = H0 && !H0.h.auto ? H0 : null, fixed = H && H.it === it && H.h.dir === g.dir && H.h.w && wallById(f, H.h.w) && wallLineNodes(f, g.w).walls.has(H.h.w);
-    if (!sel && !(fixed && project.settings.dimRoom)) continue; if (g.gap < 0.005 && !fixed) continue; if (g.gap > 12) continue;
+    if (!sel && !(fixed && vopt('dimRoom'))) continue; if (g.gap < 0.005 && !fixed) continue; if (g.gap > 12) continue;
     const a = g.ax === 'h' ? { x: it.x + g.dir * hx, y: it.y + fy * hy } : { x: it.x + fx * hx, y: it.y + g.dir * hy }, off = (g.ax === 'h' ? fy : -fx) * g.dir * 16, b = g.ax === 'h' ? { x: a.x + g.dir * g.gap, y: a.y } : { x: a.x, y: a.y + g.dir * g.gap };
     dimLine(a, b, off, fmt(g.gap), { force: true, ...dimLook(fixed ? 'fix' : H ? 'dep' : 'free'), act: { type: 'chim', id: it.id, ax: g.ax, dir: g.dir } });
   }
@@ -1841,7 +1906,7 @@ function drawPickRef(f) {   // Vorschau, liefert den Hinweistext am Zeiger
 /* Maße der Öffnung im Plan: ausgewählt links, Breite, rechts und der gewählte Bezug; sonst nur das feste Maß */
 let chainFix = new Set();   // feste Maße, die schon in der Außenmaßkette stehen
 function drawOpeningDims(f, o) {
-  const sel = sameRef(selection, 'opening', o.id), fixed = openFixed(o); if (!sel && (!fixed || !project.settings.dimRoom || view.s <= 22 || chainFix.has(o.id))) return;
+  const sel = sameRef(selection, 'opening', o.id), fixed = openFixed(o); if (!sel && (!fixed || !vopt('dimRoom') || view.s <= 22 || chainFix.has(o.id))) return;
   const M = openMeas(f, o); if (!M) return; const { X } = M, sd = openSide(f, o, X), hw = o.width / 2, near = openNear(f, o, X, sd); let shown = false;
   const own = (t, k) => f.dims.some(d => d.op && [['a', 'b'], ['b', 'a']].some(([p, q]) => d.op[p].o === o.id && d.op[p].k === k && Math.abs(refT(f, d.op[q], X) - t) < 0.002));
   const line = (t, m, px, look, act, key) => { if (Math.abs(t - m) < 0.002) return; const a = Math.min(t, m), b = Math.max(t, m); dimLine(X.B(a, sd * X.th), X.B(b, sd * X.th), sd * px, fmtMm(b - a), { force: true, ...dimLook(look), act, mv: { store: o, key, sg: sd, keep: true } }); };
@@ -2027,12 +2092,12 @@ function draw() {
   const f = F(); dimHits = []; chainFix.clear();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = C.paper; ctx.fillRect(0, 0, CW, CH);
-  drawGrid();
-  drawUnderlay(f);
+  if (!fltOff('grid')) drawGrid();
+  if (!fltOff('bg') || /^bg/.test(tool)) drawUnderlay(f);
   const deg = degreeMap(f);
 
   // darunterliegendes Stockwerk als Schatten
-  if (project.settings.showGhost) {
+  if (vopt('showGhost')) {
     const below = sortedFloors().filter(x => x.elevation < f.elevation).pop();
     if (below) {
       const dg = degreeMap(below); ctx.fillStyle = C.ghost;
@@ -2042,13 +2107,13 @@ function draw() {
   // Räume
   for (const r of f.rooms) {
     if (r.points.length < 3) continue;
-    pathPoly(r.points); ctx.fillStyle = roomFill(r); ctx.fill();
+    if (!fltOff('rcolor')) { pathPoly(r.points); ctx.fillStyle = roomFill(r); ctx.fill(); }
   }
   drawAusbau(f);
   // Treppenloch: Treppe von unten, blass und nicht anklickbar
   for (const it of stairsInto(f)) {
     for (const q of stairHole(it)) { pathPoly(q); ctx.fillStyle = C.paper; ctx.fill(); }
-    const q = w2s(it); ctx.save(); ctx.globalAlpha = 0.45; ctx.translate(q.x, q.y); ctx.rotate(it.rot * Math.PI / 180); drawStair(it); ctx.restore();
+    if (itemOff(it)) continue; const q = w2s(it); ctx.save(); ctx.globalAlpha = 0.45; ctx.translate(q.x, q.y); ctx.rotate(it.rot * Math.PI / 180); drawStair(it); ctx.restore();
   }
   // Wände: erst Kontur, dann Füllung → Ecken verschmelzen
   const quads = f.walls.map(w => [w, wallQuad(f, w, deg)]);
@@ -2057,32 +2122,34 @@ function draw() {
   const freeW = dimInfo(f).free;   // noch nicht definierte Wände blau (wie in SolidWorks)
   for (const [w, q] of quads) { ctx.strokeStyle = freeW.has(w.id) ? DIM_COL.free : C.wallEdge; pathPoly(q); ctx.stroke(); }
   for (const [, q] of quads) { pathPoly(q); ctx.fillStyle = C.wallFill; ctx.fill(); }
-  drawWallHatch(quads.filter(([w]) => w.thickness >= 0.3).map(([, q]) => q), 6);   // tragende/dicke Wände dichter
-  drawWallHatch(quads.filter(([w]) => w.thickness < 0.3).map(([, q]) => q), 10);
+  if (!fltOff('hatch')) drawWallHatch(quads.filter(([w]) => w.thickness >= 0.3).map(([, q]) => q), 6);   // tragende/dicke Wände dichter
+  if (!fltOff('hatch')) drawWallHatch(quads.filter(([w]) => w.thickness < 0.3).map(([, q]) => q), 10);
   for (const n of f.nodes) if (n.cut) { const w = f.walls.find(w => w.a === n.id || w.b === n.id); if (!w) continue; const { n: m } = wallFrame(f, w), t = w.thickness / 2; const [p, q] = [t, -t].map(k => w2s({ x: n.x + m.x * k, y: n.y + m.y * k })); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.strokeStyle = C.wallEdge; ctx.lineWidth = 2; ctx.stroke(); }   // Trennstelle
   // Öffnungen
   for (const o of f.openings) drawOpening(f, o);
   // Maße
-  const S = project.settings;
-  if (view.s > 30) for (const w of f.walls) if (S.dimThick || sameRef(selection, 'wall', w.id)) drawWallThickness(f, w);
+  if (view.s > 30) for (const w of f.walls) if (vopt('dimThick') || sameRef(selection, 'wall', w.id)) drawWallThickness(f, w);
   if (f.origin) drawOrigin(f.origin);
-  if (S.dimOuter && view.s > 8) drawOuterDims(f, quads);
+  if (vopt('dimOuter') && view.s > 8) drawOuterDims(f, quads);
   // Objekte
   drawFeeds(f);
-  for (const it of f.items) { ctx.globalAlpha = tool === 'build' && !(it.type === 'hkv' && ausb.tab === 'boden') ? 0.3 : 1; drawItem(it); }
+  for (const it of f.items) { if (itemOff(it)) continue; ctx.globalAlpha = tool === 'build' && !(it.type === 'hkv' && ausb.tab === 'boden') ? 0.3 : 1; drawItem(it); }
   ctx.globalAlpha = 1;
   drawPipes(f);
   // Raumbeschriftung
   for (const r of f.rooms) if (r.points.length >= 3) drawRoomLabel(r);
   drawAusbLabels(f);
   // lichte Maße über den Möbeln, damit nichts verdeckt wird
-  if (view.s > 22) for (const r of f.rooms) if (r.points.length >= 3 && (S.dimRoom || r.shape)) drawRoomDims(r);
-  if (view.s > 22) for (const it of f.items) if (canHold(it)) drawChimneyDims(f, it);
+  const vw = viewOnly() && selection && selection.kind === 'wall' && findEl('wall', selection.id, f); sideEdges = vw ? new Set(wallSides(f, vw).map(q => q.r.id + ':' + q.e.i)) : null;
+  if (view.s > (isMobile() || isPhone() ? 14 : 22)) for (const r of f.rooms) if (r.points.length >= 3 && (vopt('dimRoom') || (r.shape && flt.opt.dimRoom !== false))) drawRoomDims(r);
+  if (vw) drawWallSideDims(f, vw);
+  if (view.s > 22) for (const it of f.items) if (canHold(it) && !itemOff(it)) drawChimneyDims(f, it);
   if (view.s > 8) for (const o of f.openings) drawOpeningDims(f, o);
   // Verknüpfungen
   drawLinks(f);
   // Bemaßungen
-  for (const d of f.dims) drawDim(d, sameRef(selection, 'dim', d.id) ? C.sel : DIM_COL[d.op ? opDimState(f, d) : dimInfo(f).dims.get(d.id)] || C.measure);
+  if (viewDim && tool === 'measure') drawDim(viewDim, C.sel);
+  for (const d of f.dims) if (!fltOff('dims') || sameRef(selection, 'dim', d.id)) drawDim(d, sameRef(selection, 'dim', d.id) ? C.sel : DIM_COL[d.op ? opDimState(f, d) : dimInfo(f).dims.get(d.id)] || C.measure);
   if (ptr.down && ptr.mode === 'drag' && ptr.hit && (ptr.hit.kind === 'dimEnd' || ptr.hit.kind === 'roomVertex' || ptr.hit.kind === 'itemCorner' || ptr.hit.kind === 'pipePt') && ptr.snap) drawSnapMark(ptr.snap);   // Fang beim Ziehen zeigen
   // Eckpunkte nur zeigen, wenn Wände frei gezogen werden dürfen und einer gerade angefasst wird
   if (tool === 'select' && !wallsFixed()) for (const n of f.nodes) if (sameRef(hover, 'node', n.id) || sameRef(selection, 'node', n.id)) {
@@ -2119,6 +2186,7 @@ function drawOpening(f, o) {
   ctx.fillStyle = '#ffffff'; ctx.fill();
   ctx.strokeStyle = C.wallEdge; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(quad[0].x, quad[0].y); ctx.lineTo(quad[3].x, quad[3].y); ctx.moveTo(quad[1].x, quad[1].y); ctx.lineTo(quad[2].x, quad[2].y); ctx.stroke();
+  if (openOff2(o)) return;   // im Filter aus: nur die Öffnung in der Wand bleibt
   if (o.type === 'window') {
     ctx.strokeStyle = '#3b7fc4'; ctx.lineWidth = 1.5; ctx.beginPath();
     for (const k of [-0.3, 0, 0.3]) { const a = P(-hw, t * 2 * k), b = P(hw, t * 2 * k); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
@@ -2180,7 +2248,7 @@ function dimLine(a, b, off, text, o = {}) {   // a, b in Welt-Koordinaten; off =
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = 'rgba(251,251,248,.75)'; ctx.fillRect(-tw / 2 - 1, -5, tw + 2, 10);   // nur leicht freistellen
   ctx.fillStyle = col; ctx.fillText(text, 0, 0);
-  if (o.act) {   // änderbar: dezent unterstreichen und merken
+  if (o.act && !viewOnly()) {   // änderbar: dezent unterstreichen und merken
     ctx.strokeStyle = col; ctx.globalAlpha = 0.45; ctx.lineWidth = 1; ctx.setLineDash([2, 2]);
     ctx.beginPath(); ctx.moveTo(-tw / 2, 6); ctx.lineTo(tw / 2, 6); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
     dimHits.push({ cx: (P.x + Q.x) / 2 + nx * ts * 7.5, cy: (P.y + Q.y) / 2 + ny * ts * 7.5, ang, w: tw + 4, h: 12, act: o.act, mv: mv && { ...mv, a, b, def: def / view.s * mv.sg, P, Q } });
@@ -2196,6 +2264,7 @@ function roomEdges(P) {
   const at = P.map((_, i) => i).filter(i => turn[i]), idx = at.length > 2 ? at : P.map((_, i) => i);
   return idx.map((i, k) => { const a = P[i], b = P[idx[(k + 1) % idx.length]]; return { i, a, b, L: dist(a, b), dx: b.x - a.x, dy: b.y - a.y, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; });
 }
+let sideEdges = null;   // am Handy: Kanten der angetippten Wand, deren Maß schon hervorgehoben dasteht
 function drawRoomDims(r) {
   if (r.shape) { drawShapeDims(r, shapeOf(r)); return; }
   const P = r.points, edges = roomEdges(P), n = edges.length;
@@ -2207,7 +2276,7 @@ function drawRoomDims(r) {
     show = [hz, vt].filter(Boolean); if (show.length < 2) show = edges.slice(0, 2);
   }
   for (const e of show) {
-    if (e.L * view.s < 40) continue;
+    if (e.L * view.s < (isMobile() || isPhone() ? 64 : 40) || (sideEdges && sideEdges.has(r.id + ':' + e.i))) continue;
     // nach innen versetzen: prüfen, auf welcher Seite der Kante der Raum liegt
     const k = 0.04 / e.L, inside = pointInPoly({ x: e.mx - e.dy * k, y: e.my + e.dx * k }, P);
     dimLine(e.a, e.b, (inside ? 1 : -1) * 12, fmt(e.L), { ext: false, ...dimLook((dimInfo(F()).rooms.get(r.id) || [])[e.i]), act: { type: 'room', roomId: r.id, i: e.i },
@@ -2890,9 +2959,11 @@ function drawItem(it) {
 function drawRoomLabel(r) {
   const c = w2s(centroid(r.points)), A = roomArea(F(), r);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = '600 13px system-ui'; ctx.fillStyle = C.text; ctx.fillText(r.name, c.x, c.y - 8);
-  ctx.font = '12px system-ui'; ctx.fillStyle = '#4a5162'; ctx.fillText(fmt(A) + ' m²', c.x, c.y + 8);
-  const b = bauFor(r);   // Bauablaufplan: offene Aufgaben im Raum
+  if (!fltOff('names')) {
+    ctx.font = '600 13px system-ui'; ctx.fillStyle = C.text; ctx.fillText(r.name, c.x, c.y - 8);
+    ctx.font = '12px system-ui'; ctx.fillStyle = '#4a5162'; ctx.fillText(fmt(A) + ' m²', c.x, c.y + 8);
+  }
+  const b = !fltOff('tasks') && bauFor(r);   // Bauablaufplan: offene Aufgaben im Raum
   if (b && b.total) {
     const txt = b.open ? `${b.open} offen` : '✓ fertig';
     ctx.font = '700 11px system-ui'; const w = ctx.measureText(txt).width + 12;
@@ -2916,6 +2987,7 @@ function linkScreen(l, f) {
 }
 function drawLinks(f) {
   for (const l of project.links) {
+    if (fltOff('links') && tool !== 'link' && !sameRef(selection, 'link', l.id)) continue;
     const L = linkScreen(l, f); if (!L) continue;
     const col = l.color || C.link, sel = sameRef(selection, 'link', l.id) || sameRef(hover, 'link', l.id);
     if (L.onA && L.onB) {
@@ -2951,17 +3023,17 @@ function drawHighlight(f, ref, color, lw) {
   if (ref.kind === 'wall') { pathPoly(runQuad(f, el, degreeMap(f))); ctx.stroke(); }
   else if (ref.kind === 'room') {
     pathPoly(el.points); ctx.stroke();
-    if (ref === selection && !el.auto) for (const p of el.points) { const q = w2s(p); ctx.fillStyle = '#fff'; ctx.fillRect(q.x - 4, q.y - 4, 8, 8); ctx.strokeRect(q.x - 4, q.y - 4, 8, 8); }
+    if (ref === selection && !viewOnly() && !el.auto) for (const p of el.points) { const q = w2s(p); ctx.fillStyle = '#fff'; ctx.fillRect(q.x - 4, q.y - 4, 8, 8); ctx.strokeRect(q.x - 4, q.y - 4, 8, 8); }
   } else if (ref.kind === 'item') {
     const q = w2s(el); ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(el.rot * Math.PI / 180);
     const w = Math.max(el.w * view.s, 14) + 6, d = Math.max(el.d * view.s, 14) + 6; ctx.strokeRect(-w / 2, -d / 2, w, d); ctx.restore();
-    if (ref === selection && bigEnough(el)) for (const p of itemCorners(el)) { const c = w2s(p); ctx.beginPath(); ctx.arc(c.x, c.y, 5, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke(); }
+    if (ref === selection && !viewOnly() && bigEnough(el)) for (const p of itemCorners(el)) { const c = w2s(p); ctx.beginPath(); ctx.arc(c.x, c.y, 5, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke(); }
   } else if (ref.kind === 'opening') {
     const fr = openingFrame(f, el); if (!fr) return; const t = fr.w.thickness / 2 + 0.04, hw = el.width / 2;
     pathPoly([[-hw, t], [hw, t], [hw, -t], [-hw, -t]].map(([a, c]) => ({ x: fr.c.x + fr.u.x * a + fr.n.x * c, y: fr.c.y + fr.u.y * a + fr.n.y * c }))); ctx.stroke();
   } else if (ref.kind === 'pipe') {
-    if (medHidden(el.m)) return; ctx.save(); ctx.globalAlpha = ref === selection ? 0.4 : 0.3; ctx.lineWidth = clamp(sizOf(el.m, el.s)[2] / 1000 * view.s, 4, 60) + 8; ctx.lineJoin = ctx.lineCap = 'round'; pipePath(el.pts); ctx.stroke(); ctx.restore();
-    if (ref === selection && tool === 'select') for (const p of el.pts) { const q = w2s(p); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(q.x, q.y, 5, 0, 7); ctx.fill(); ctx.stroke(); }
+    ctx.save(); ctx.globalAlpha = ref === selection ? 0.4 : 0.3; ctx.lineWidth = clamp(sizOf(el.m, el.s)[2] / 1000 * view.s, 4, 60) + 8; ctx.lineJoin = ctx.lineCap = 'round'; pipePath(el.pts); ctx.stroke(); ctx.restore();
+    if (ref === selection && !viewOnly() && tool === 'select') for (const p of el.pts) { const q = w2s(p); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(q.x, q.y, 5, 0, 7); ctx.fill(); ctx.stroke(); }
   } else if (ref.kind === 'node') {
     const q = w2s(el); ctx.beginPath(); ctx.arc(q.x, q.y, 8, 0, Math.PI * 2); ctx.stroke();
   } else if (ref.kind === 'dim' && ref === selection) {
@@ -3213,7 +3285,7 @@ function hitTest(f, p, opt = {}) {
   }
   {   // eigene Maße zuerst, wenn genau getroffen (Maßzahl oder Maßlinie) – sie liegen oft auf Wänden/Fenstern
     const ps = w2s(p);
-    for (let i = f.dims.length - 1; i >= 0; i--) {
+    if (!fltOff('dims')) for (let i = f.dims.length - 1; i >= 0; i--) {
       const d = f.dims[i], g = dimGeom(d), a = w2s(g.P), b = w2s(g.Q), mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       if (dist(ps, mid) < 18 || projOnSeg(ps, a, b).d < 5) return { kind: 'dim', id: d.id };
     }
@@ -3223,25 +3295,26 @@ function hitTest(f, p, opt = {}) {
     if (r && !r.auto) for (let i = 0; i < r.points.length; i++) if (dist(r.points[i], p) < tol) return { kind: 'roomVertex', id: r.id, index: i };
   }
   for (const o of f.openings) {
-    const fr = openingFrame(f, o); if (!fr) continue;
+    const fr = !openOff2(o) && openingFrame(f, o); if (!fr) continue;
     const dx = p.x - fr.c.x, dy = p.y - fr.c.y, al = dx * fr.u.x + dy * fr.u.y, ac = dx * fr.n.x + dy * fr.n.y;
     if (Math.abs(al) <= o.width / 2 && Math.abs(ac) <= Math.max(fr.w.thickness / 2, tol)) return { kind: 'opening', id: o.id };
   }
   for (let i = f.items.length - 1; i >= 0; i--) {
+    if (itemOff(f.items[i])) continue;
     const it = f.items[i], a = -it.rot * Math.PI / 180, dx = p.x - it.x, dy = p.y - it.y;
     const lx = dx * Math.cos(a) - dy * Math.sin(a), ly = dx * Math.sin(a) + dy * Math.cos(a);
     if (Math.abs(lx) <= Math.max(it.w / 2, tol) && Math.abs(ly) <= Math.max(it.d / 2, tol) && (it.type !== 'treppe' || stairPath(it).progress(lx, ly) != null)) return { kind: 'item', id: it.id };
   }
   const sp = selection && selection.kind === 'pipe' && !opt.noVertex && findEl('pipe', selection.id, f); if (sp) { const i = sp.pts.findIndex(q => dist(q, p) < tol); if (i >= 0) return { kind: 'pipePt', id: sp.id, index: i }; }
-  for (let i = f.pipes.length - 1; i >= 0; i--) { const q = f.pipes[i]; if (!medHidden(q.m)) for (let j = 1; j < q.pts.length; j++) if (projOnSeg(p, q.pts[j - 1], q.pts[j]).d < Math.max(tol * 0.8, sizOf(q.m, q.s)[2] / 2000)) return { kind: 'pipe', id: q.id, seg: j }; }
+  for (let i = f.pipes.length - 1; i >= 0; i--) { const q = f.pipes[i]; if (!pipeOff(q)) for (let j = 1; j < q.pts.length; j++) if (projOnSeg(p, q.pts[j - 1], q.pts[j]).d < Math.max(tol * 0.8, sizOf(q.m, q.s)[2] / 2000)) return { kind: 'pipe', id: q.id, seg: j }; }
   if (!opt.noNodes && !wallsFixed()) for (const n of f.nodes) if (dist(n, p) < tol) return { kind: 'node', id: n.id };
   const ps = w2s(p);
-  for (const d of f.dims) {
+  if (!fltOff('dims')) for (const d of f.dims) {
     const g = dimGeom(d), a = w2s(g.P), b = w2s(g.Q), mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     if (projOnSeg(ps, a, b).d < pxTol() || dist(ps, mid) < 22) return { kind: 'dim', id: d.id };
   }
   const w = wallUnder(f, p); if (w) return { kind: 'wall', id: w.id };
-  for (const l of project.links) {
+  if (!fltOff('links')) for (const l of project.links) {
     const L = linkScreen(l, f); if (!L || !(L.onA && L.onB)) continue;
     for (let i = 0; i <= 20; i++) if (dist(bez(L.pa, L.c, L.pb, i / 20), ps) < pxTol()) return { kind: 'link', id: l.id };
   }
@@ -3280,7 +3353,7 @@ cv.addEventListener('pointerdown', e => {
   if (e.button === 2) { ptr.mode = 'rpan'; return; }
   if (e.button === 0) {
     if (OPEN_TOOLS.includes(tool)) { const n = dimHitAt(e.offsetX, e.offsetY); if (n && (n.act.type === 'opgap' || n.act.type === 'opw')) { ptr.mode = 'dimtap'; ptr.dim = n; ptr.onNum = true; return; } }
-    if (tool === 'select') { const n = dimHitAt(e.offsetX, e.offsetY), dh = n || dimLineHitAt(e.offsetX, e.offsetY); if (dh) { ptr.mode = 'dimtap'; ptr.dim = dh; ptr.onNum = !!n; return; } }
+    if (tool === 'select' && !viewOnly()) { const n = dimHitAt(e.offsetX, e.offsetY), dh = n || dimLineHitAt(e.offsetX, e.offsetY); if (dh) { ptr.mode = 'dimtap'; ptr.dim = dh; ptr.onNum = !!n; return; } }
     if (e.pointerType === 'touch' && tool !== 'select' && tool !== 'bgmove') { ptr.mode = 'tap'; return; }  // Ausführung beim Loslassen
     toolDown(p, e);
   }
@@ -3331,6 +3404,7 @@ function pointerEnd(e) {
   else if (m.mode === 'tap' && !m.moved) toolDown(m.start, e);
   else if (m.mode === 'dimdrag') { commit(); renderPanel(); }
   else if (m.mode === 'dimtap' && !m.moved) { if (m.onNum) tapDim(m.dim); else { const hh = hitTest(F(), m.start); selection = hh ? { kind: hh.kind, id: hh.id } : null; renderPanel(); dirty3d = true; } }
+  else if (m.mode === 'clickpan' && !m.moved && viewOnly()) viewTap(m.hit, m.start);
   else if (m.mode === 'clickpan' && !m.moved) { selection = m.hit ? { kind: m.hit.kind, id: m.hit.id } : null; renderPanel(); dirty3d = true; }
   // Doppeltippen erkennen (Touch)
   if (m.type === 'touch' && !m.moved) {
@@ -3345,6 +3419,7 @@ cv.addEventListener('pointercancel', pointerEnd);
 cv.addEventListener('dblclick', e => { if (lastPtrType !== 'touch') onDouble(s2w(e.offsetX, e.offsetY)); });
 function onDouble(p) {
   if (walk.active && tool === 'select') { walkTeleport(p); return; }
+  if (viewOnly()) return;
   if (tool === 'select') { const hh = hitTest(F(), p); if (hh && (hh.kind === 'dim' || hh.kind === 'dimEnd')) { const d = findEl('dim', hh.id, F()); if (d) { editUserDim(d); return; } } }
   if (tool === 'wall') { draft = null; renderToolOpts(); requestDraw(); }
   else if (tool === 'pipe' && draft && draft.pipe) finishPipe();
@@ -3359,6 +3434,7 @@ cv.addEventListener('wheel', e => {
 
 function toolDown(p, e) {
   const f = F();
+  if (viewOnly()) { if (tool === 'measure') viewMeasure(f, p); else { ptr.mode = 'clickpan'; ptr.hit = hitTest(f, p, { noNodes: true }); } return; }
   if (tool === 'bgscale' || tool === 'bgmove') { underlayDown(f, p); return; }
   if (tool === 'opref') { pickRefDown(f, p); return; }
   if (tool === 'select') {
@@ -3393,7 +3469,7 @@ function toolDown(p, e) {
     const ax = insetPoly(out, out.map(() => t / 2)).map(q => ({ x: cl(q.x), y: cl(q.y) }));
     const ids = ax.map(q => resolveSnap(f, snapToGeometry(f, q, 0.003)));
     for (let i = 0; i < ids.length; i++) addWall(f, ids[i], ids[(i + 1) % ids.length], t);
-    project.settings.dimOuter = true; draft = null; wallShape = 'line'; setTool('select'); changed(); zoomFit();
+    delete flt.opt.dimOuter; project.settings.dimOuter = true; draft = null; wallShape = 'line'; setTool('select'); changed(); zoomFit();
     toast('Außenwände stehen, sind aber noch frei (blau). Beide Außenmaße antippen und eingeben, dann sind sie fest.', 5000);
   } else if (tool === 'wall') {
     const s = wallSnap(f);
@@ -3427,29 +3503,29 @@ function toolDown(p, e) {
     cutClick(f, p);
   } else if (tool === 'door' || tool === 'window' || tool === 'passage') {
     const w = wallUnder(f, p); if (!w) { toast('Bitte direkt auf eine Wand tippen/klicken.'); return; }
-    const o = addOpening(f, w, p, tool); selection = { kind: 'opening', id: o.id }; changed();
+    fltShow('o:' + tool); const o = addOpening(f, w, p, tool); selection = { kind: 'opening', id: o.id }; changed();
     if (!tipOpen) { tipOpen = true; toast('Blaues Maß antippen und eingeben, dann ist die Lage fest. Von wo gemessen wird, stellst du in den Details unter „Lage“ ein.', 5500); }
   } else if (tool === 'stair') {
-    const [it, m] = toolItem(f, p); f.items.push(it); autoHold(f, it); autoRail(f, it);
+    const [it, m] = toolItem(f, p); fltShow('t:treppe'); f.items.push(it); autoHold(f, it); autoRail(f, it);
     selection = { kind: 'item', id: it.id }; setTool('select'); changed(); toast(placedText(it, m), 4500);
   } else if (tool === 'chimney') {
-    const [it] = toolItem(f, p);
+    const [it] = toolItem(f, p); fltShow('t:schornstein');
     for (const fl of project.floors) fl.items.push(fl === f ? it : chimCopy(it, fl));
     autoHold(f, it);
     selection = { kind: 'item', id: it.id }; setTool('select'); changed(); toast(`Schornstein gesetzt${project.floors.length > 1 ? ', in allen Stockwerken' : ''}. Blaue Abstände antippen und eingeben, dann ist er fest.`, 4500);
   } else if (tool === 'pipe') {
     pipeClick(f, pipeSnap(f, p));
   } else if (tool === 'shaft') {
-    const [it] = toolItem(f, p); for (const fl of project.floors) fl.items.push(fl === f ? it : chimCopy(it, fl)); autoHold(f, it);
+    const [it] = toolItem(f, p); fltShow('t:schacht'); for (const fl of project.floors) fl.items.push(fl === f ? it : chimCopy(it, fl)); autoHold(f, it);
     selection = { kind: 'item', id: it.id }; setTool('select'); changed(); openSheet(); toast(`Schacht gesetzt${project.floors.length > 1 ? ', in allen Stockwerken' : ''}. ${isMobile() ? 'Unten' : 'Rechts'} festlegen, welche Leitungen hineinkommen.`, 4500);
   } else if (tool === 'build') {
     const r = roomAt(f, p); if (!r) { toast('Hier ist kein Raum. Erst mit „Raum“ in den umschlossenen Bereich tippen.'); return; }
     selection = { kind: 'room', id: r.id }; renderPanel(); openSheet(); showRoom(r); requestDraw();
   } else if (tool === 'riss') {
     const it = rissItem(f, p); if (!it) { toast('Bitte in einen Raum tippen, nahe an die Wand.'); return; }
-    f.items.push(it); autoHold(f, it); selection = { kind: 'item', id: it.id }; setTool('select'); changed(); openSheet(); toast(`Meterriss gesetzt: 1,00 m über Fertigfußboden, ${fmt(1 + buildUp(f, roomAt(f, it)), 3)} m über Rohboden.`, 4500);
+    fltShow('t:meterriss'); f.items.push(it); autoHold(f, it); selection = { kind: 'item', id: it.id }; setTool('select'); changed(); openSheet(); toast(`Meterriss gesetzt: 1,00 m über Fertigfußboden, ${fmt(1 + buildUp(f, roomAt(f, it)), 3)} m über Rohboden.`, 4500);
   } else if (tool === 'item') {
-    const [it, m] = toolItem(f, p), want = placeMode(); f.items.push(it); autoHold(f, it);
+    const [it, m] = toolItem(f, p), want = placeMode(); fltShow('t:' + it.type); f.items.push(it); autoHold(f, it);
     selection = { kind: 'item', id: it.id }; setTool('select'); changed(); if (m || want !== 'free') toast(placedText(it, m), 4000);
   } else if (tool === 'link') {
     const hh = hitTest(f, p, { noNodes: true, noVertex: true }); if (!hh) return;
@@ -3457,7 +3533,7 @@ function toolDown(p, e) {
     if (!draft || !draft.from) { draft = { from: ref }; renderToolOpts(); requestDraw(); return; }
     if (draft.from.kind === ref.kind && draft.from.id === ref.id) return;
     const l = { id: uid(), a: draft.from, b: ref, label: '', color: '#d6487e', notes: '', props: [] };
-    project.links.push(l); draft = null; selection = { kind: 'link', id: l.id }; setTool('select'); changed(); openSheet();
+    fltShow('links'); project.links.push(l); draft = null; selection = { kind: 'link', id: l.id }; setTool('select'); changed(); openSheet();
     setTimeout(() => { const i = document.querySelector('#panel input[data-focus=name]'); if (i && !isTouch()) i.focus(); }, 0);
   } else if (tool === 'measure') {
     const s = snapMeasure(f, p);
@@ -3470,7 +3546,7 @@ function toolDown(p, e) {
     if (dist(a0, s) < 0.005) return;
     const d = { id: uid(), a: { x: r3(a0.x), y: r3(a0.y) }, b: { x: r3(s.x), y: r3(s.y) }, label: '', notes: '', props: [] };
     if (mode) { d.mode = mode; d.origin = true; }
-    linkOpDim(f, d); f.dims.push(d); draft = null; selection = { kind: 'dim', id: d.id }; changed(); renderToolOpts();
+    fltShow('dims'); linkOpDim(f, d); f.dims.push(d); draft = null; selection = { kind: 'dim', id: d.id }; changed(); renderToolOpts();
     toast(`📏 Gemessen: <b>${fmt(dimGeom(d).L)} m</b>${d.op ? '. Zum Festlegen rechts „Maß ändern“ oder das Maß doppelt antippen.' : ' – bleibt als Bemaßung im Plan'}`, d.op ? 4500 : undefined);
   }
 }
@@ -3631,6 +3707,7 @@ window.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd' && !typing) { e.preventDefault(); duplicateItem(); return; }
   if (typing) { if (e.key === 'Escape') document.activeElement.blur(); return; }
   if (navKey(e, true)) return;
+  if (viewOnly() && e.key !== 'Escape') return;
   if (elev.on && elevKey(e)) return;
   if (e.key === ' ') { keys.space = true; e.preventDefault(); return; }
   // exakte Längeneingabe beim Wandzeichnen
@@ -3694,6 +3771,8 @@ function renderTools() {
   });
 }
 function setTool(id) {
+  if (viewOnly() && !/^(select|measure)$/.test(id)) { toast('Am Handy wird nur angesehen. Einschalten: Menü ⋮ → „Am Handy bearbeiten“.', 4000); return; }
+  viewDim = null; if (/^(item|build)$/.test(id)) showPanel(true);
   if (!(tool === 'link' && id === 'link')) draft = null;
   if (elev.on && id !== 'select') closeElev();
   if (tool !== id) toolRot = 0; if ([tool, id].some(t => /^(build|pipe|shaft)$/.test(t))) dirty3d = true;
@@ -3705,6 +3784,10 @@ function renderToolOpts() {
   const t = TOOLS.find(x => x.id === tool), mobile = isTouch() || isMobile();
   const hint = txt => el.append(h('span', { class: 'muted', style: 'font-size:12.5px' }, txt));
   const btn = (label, fn, cls = 'chip') => { const b = h('button', { class: cls, onclick: fn }); b.innerHTML = label; return b; };
+  if (viewOnly()) {
+    if (tool !== 'measure') return; const L = viewDim && dist(viewDim.a, viewDim.b), dx = viewDim && Math.abs(viewDim.b.x - viewDim.a.x), dy = viewDim && Math.abs(viewDim.b.y - viewDim.a.y);
+    if (viewDim) el.append(h('b', { style: 'font-size:16px' }, fmt(L) + ' m')); hint(viewDim ? (Math.min(dx, dy) > 0.01 ? `${fmt(dx)} waagerecht · ${fmt(dy)} senkrecht` : 'Neu messen: nächsten Punkt antippen') : draft && draft.a ? '2. Punkt antippen' : '1. Punkt antippen'); el.append(btn('Fertig', () => setTool('select'), 'chip active')); return;
+  }
   const placeBtns = () => { el.append(...PLACES.map(([v, l, tt]) => { const b = btn(l, () => { placeSel[toolKey()] = v; renderToolOpts(); if (tool === 'item') renderPanel(); requestDraw(); }, placeMode() === v ? 'chip active' : 'chip'); b.title = tt; return b; }), btn(svg('rotate') + '90°', () => rotateItem(90))); };
   const placeHint = () => hint((isTouch() ? 'Tippen' : 'Klicken') + { corner: ': nächste Ecke im Raum', wall: ': nächste Wand im Raum', free: ': genau diese Stelle' }[placeMode()]);
   if (tool === 'bgscale') {
@@ -3935,7 +4018,7 @@ function commonSection(kind, el) {
     ta.addEventListener('input', () => { el.notes = ta.value; }); ta.addEventListener('change', commit);
     out.push(ta);
   }
-  out.push(h('div', { class: 'btns', style: 'margin-top:18px' }, ib('trash', 'Löschen', deleteSelection, 'danger')));
+  out.push(h('div', { class: 'btns', style: 'margin-top:18px', 'data-nofold': 1 }, ib('trash', 'Löschen', deleteSelection, 'danger')));
   return out;
 }
 
@@ -4294,12 +4377,17 @@ function underlaySection(p, f) {
 
 /* ---------- Seitenleiste / Bottom-Sheet ---------- */
 function openSheet() { if (isMobile()) $('#panel').classList.remove('collapsed'); }
-function closeSheetOnMobile() { if (isMobile()) $('#panel').classList.add('collapsed'); }
-$('#panelGrab').addEventListener('click', () => $('#panel').classList.toggle('collapsed'));
+function closeSheetOnMobile() { if (isMobile()) { $('#panel').classList.add('collapsed'); viewBack(); } }
+$('#panelGrab').addEventListener('click', () => { if ($('#panel').classList.toggle('collapsed')) viewBack(); });
 function setSheetTitle(txt) { $('#sheetTitle').textContent = txt; }
 
+let panelKey = '';
 function renderPanel() {
-  const p = $('#panelBody'); p.innerHTML = '';
+  const p = $('#panelBody'), top = p.scrollTop; p.innerHTML = ''; fillPanel(p);
+  const ctx = tool === 'item' ? 'lib' : tool === 'build' ? 'bau' : selection ? selection.kind : tool === 'pipe' ? 'rohr' : 'ov', key = ctx + (selection ? selection.id : '');
+  foldSections(p, ctx); if (key === panelKey) p.scrollTop = top; panelKey = key; applyView();
+}
+function fillPanel(p) {
   const f = F();
   if (tool === 'item') { renderLibrary(p); return; }
   if (tool === 'build') { renderBuild(p, f); return; }
@@ -4312,11 +4400,11 @@ function renderPanel() {
   setSheetTitle(title);
   p.append(h('h2', {}, h('span', { style: 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, title), xb));
   p.append(h('div', { class: 'muted', style: 'margin:-6px 0 12px;font-size:12px' }, KIND_LABEL[kind] + (kind !== 'link' ? ' · ' + f.name : '')));
+  if (viewOnly()) { renderView(p, f, kind, el); return; }
   if (kind === 'wall') {
     const run = wallRun(f, el);
     p.append(textRow('Bezeichnung', () => el.name, v => run.walls.forEach(w => w.name = v), { placeholder: 'z. B. Außenwand Süd', focus: 'name' }));
     p.append(numRow('Länge', () => run.len, v => setWallLength(f, el, v), { min: 0.05 }));
-    if (!elev.on) p.append(h('h3', {}, 'Wandansicht'), h('div', { class: 'btns', style: 'margin-top:4px' }, ['n', 'm'].map(sd => h('button', { class: 'primary', title: 'Diese Seite von vorne zeigen: Schalter, Steckdosen, Türen und Durchgänge setzen', onclick: () => { openWallSide(f, el, sd); closeSheetOnMobile(); } }, '🔲 ' + wallSideName(f, el, sd)))));
     p.append(row('Stärke', h('button', { style: 'width:100%', onclick: () => thickDialog(el) }, cmText(el.thickness) + ' ✏️')));
     p.append(h('div', { class: 'hint' }, dimInfo(f).free.has(el.id) ? '🔵 Diese Wand ist noch frei. Ein Maß im Plan antippen und eingeben, dann ist sie fest.' : '🔒 Diese Wand ist durch feste Maße bestimmt.'));
     p.append(numRow('Höhe', () => el.height, v => run.walls.forEach(w => w.height = v), { allowEmpty: true, placeholder: `Stockwerk (${fmt(f.height)})`, min: 0.1 }));
@@ -4326,6 +4414,7 @@ function renderPanel() {
       h('button', { title: 'Ein Stück aus dieser Wand herausschneiden oder sie trennen', onclick: () => { cutMode = 'gap'; setTool('cut'); closeSheetOnMobile(); } }, '✂ Stück herausschneiden'),
       [run.a, run.b].some(id => N(f, id).cut) ? h('button', { onclick: () => { for (const id of [run.a, run.b]) delete N(f, id).cut; changed(); toast('Wieder eine Wand.'); } }, '🔗 Wieder verbinden') : null,
       run.walls.length > 1 ? h('button', { title: 'Nur das angetippte Stück zwischen den anstoßenden Wänden löschen', onclick: () => { removeWall(f, el.id); cleanupNodes(f); selection = null; changed(); toast('Teilstück gelöscht. Rückgängig mit ↶.'); } }, '✂ Nur dieses Teilstück löschen') : null));
+    if (!elev.on) p.append(h('h3', {}, 'Wandansicht'), h('div', { class: 'btns', style: 'margin-top:4px' }, ['n', 'm'].map(sd => h('button', { class: 'primary', title: 'Diese Seite von vorne zeigen: Schalter, Steckdosen, Türen und Durchgänge setzen', onclick: () => { openWallSide(f, el, sd); closeSheetOnMobile(); } }, '🔲 ' + wallSideName(f, el, sd)))));
     const ops = f.openings.filter(o => run.walls.some(w => w.id === o.wallId));
     if (ops.length) {
       p.append(h('h3', {}, 'Öffnungen in dieser Wand'));
@@ -4359,7 +4448,7 @@ function renderPanel() {
     p.append(h('h3', {}, 'Ausbau'), h('div', { class: 'list' }, [['boden', '🧱', 'Fußbodenaufbau', el.fb ? cm1(fbSum(el)) : 'planen'], ['decke', '⬜', 'Decke abhängen', el.dk ? `${cm1(el.dk.drop)} → ${fmt(ceilZ(f, el))} m` : 'planen']].map(([k, ic, n, t]) => h('div', { class: 'it', onclick: () => openBuild(el, k) }, h('span', {}, ic), h('span', { class: 'grow' }, n), h('span', { class: 'sub' }, t)))),
       el.fb || el.dk ? h('div', { class: 'btns' }, h('button', { onclick: () => matDlg('room') }, '📋 Material für diesen Raum')) : '');
     const its = f.items.filter(it => pointInPoly(it, el.points));
-    if (el.auto) p.append(h('div', { class: 'hint' }, '🔗 An die Wände gekoppelt – verschiebst du Wände, passt sich der Raum automatisch an.',
+    if (el.auto) p.append(foldEnd(), h('div', { class: 'hint' }, '🔗 An die Wände gekoppelt – verschiebst du Wände, passt sich der Raum automatisch an.',
       h('div', { class: 'btns' }, h('button', { onclick: () => { el.auto = null; changed(); } }, 'Entkoppeln (frei bearbeiten)'))));
     else if (el.shape) {
       const sh = shapeOf(el);
@@ -4370,7 +4459,7 @@ function renderPanel() {
       if (lbl[1]) p.append(numRow(lbl[1], () => Math.abs(sh.b), v => { if (v > 0) { sh.b = (Math.sign(sh.b) || 1) * v; upd(); } }, { step: 0.01 }));
       p.append(h('div', { class: 'hint' }, 'Tipp: Maß im Plan antippen und Wert eingeben. Der erste Punkt bleibt stehen. Ziehst du einen Eckpunkt, wird die Form zum freien Polygon.'));
     }
-    else p.append(h('div', { class: 'hint' }, 'Freies Polygon – Eckpunkte im Plan ziehen.'));
+    else p.append(foldEnd(), h('div', { class: 'hint' }, 'Freies Polygon – Eckpunkte im Plan ziehen.'));
     if (its.length) {
       p.append(h('h3', {}, `Im Raum (${its.length})`));
       const list = h('div', { class: 'list' });
@@ -4432,7 +4521,7 @@ function renderPanel() {
       p.append(numRow('Höhe', () => el.h, v => el.h = v, { min: 0.01 }));
       p.append(numRow('Über Boden', () => el.z, v => el.z = v, { min: 0 }));
     }
-    p.append(numRow('Drehung', () => el.rot, v => { el.rot = ((v % 360) + 360) % 360; if (el.rot % 90 && el.hold) el.hold = {}; }, { step: 15, unit: '°' }));
+    p.append(foldEnd(), numRow('Drehung', () => el.rot, v => { el.rot = ((v % 360) + 360) % 360; if (el.rot % 90 && el.hold) el.hold = {}; }, { step: 15, unit: '°' }));
     if (!isChim(el) && !chimGaps(f, el).length) p.append(numRow('Position X', () => el.x, v => el.x = v), numRow('Position Y', () => el.y, v => el.y = v));
     p.append(colorRow('Farbe', () => el.color, v => el.color = v));
     const room = f.rooms.find(r => pointInPoly(el, r.points));
@@ -4524,9 +4613,10 @@ function renderOverview(p, f) {
     }
     if (!n) results.append(h('div', { class: 'muted' }, 'Nichts gefunden.'));
   });
-  p.append(search, results);
+  p.append(search, results, h('div', { class: 'foldbar' }, foldAllBtn()));
+  renderFilter(p, f);
 
-  p.append(h('h3', {}, `Räume · ${f.name}`));
+  p.append(h('h3', {}, `Räume (${f.rooms.length})`));
   const list = h('div', { class: 'list' });
   for (const r of f.rooms) {
     const A = roomArea(f, r);
@@ -4539,20 +4629,22 @@ function renderOverview(p, f) {
 
   if (f.items.length) {
     p.append(h('h3', {}, `Objekte (${f.items.length})`));
-    const il = h('div', { class: 'list' });
+    const il = h('div', { class: 'list' }), G = new Map();   // nach Gruppen zusammengefasst
     for (const it of f.items) {
+      const cat = FLT_BAU[it.type] ? 'Bauteile' : (FLT_CATS.find(c => c[1].includes(it.type)) || ['Sonstiges'])[0]; if (!G.has(cat)) G.set(cat, h('div', { class: 'list' }));
       const room = f.rooms.find(r => pointInPoly(it, r.points));
-      il.append(h('div', { class: 'it', onclick: () => { selection = { kind: 'item', id: it.id }; renderPanel(); requestDraw(); dirty3d = true; } },
+      G.get(cat).append(h('div', { class: 'it', style: fltOff('t:' + it.type) ? 'opacity:.5' : null, onclick: () => { selection = { kind: 'item', id: it.id }; renderPanel(); requestDraw(); dirty3d = true; } },
         h('span', {}, elIcon('item', it)), h('span', { class: 'grow' }, it.name), (it.photos || []).length ? h('span', { class: 'sub' }, '📷') : null, h('span', { class: 'sub' }, room ? room.name : '')));
     }
+    for (const [cat, l] of [...G].sort((a, b) => a[0].localeCompare(b[0], 'de'))) il.append(subFold('ov:obj:' + cat, cat, l.children.length, l));
     p.append(il);
   }
   if (f.dims.length) {
-    p.append(h('h3', {}, `Bemaßungen (${f.dims.length})`));
+    p.append(h('h3', {}, `Eigene Maße (${f.dims.length})`));
     const dl = h('div', { class: 'list' });
     for (const d of f.dims) dl.append(h('div', { class: 'it', onclick: () => { selection = { kind: 'dim', id: d.id }; renderPanel(); requestDraw(); } },
       h('span', {}, '📏'), h('span', { class: 'grow' }, d.label || 'Maß'), h('span', { class: 'sub' }, fmt(dist(d.a, d.b)) + ' m')));
-    p.append(dl, h('div', { class: 'btns' }, h('button', { class: 'ghost danger', onclick: async () => {
+    p.append(dl, viewOnly() ? '' : h('div', { class: 'btns' }, h('button', { class: 'ghost danger', onclick: async () => {
       if (await confirmDlg('Bemaßungen löschen?', `Alle ${f.dims.length} Bemaßungen in „${f.name}“ entfernen?`, 'Löschen', true)) { f.dims.forEach(d => removeLinksTo('dim', d.id)); f.dims = []; changed(); }
     } }, 'Alle Bemaßungen löschen')));
   }
@@ -4576,6 +4668,13 @@ function renderOverview(p, f) {
     p.append(cl, h('div', { class: 'total' }, h('span', {}, 'Summe'), h('span', {}, fmt(sum) + ' €')));
   }
 
+  if (viewOnly()) {
+    const ro = (l, v) => h('div', { class: 'row ro' }, h('label', {}, l), h('div', {}, v)), mt = f.pipes.length || f.rooms.some(r => r.fb || r.dk) || f.items.some(it => it.type === 'schacht');
+    p.append(h('h3', {}, 'Stockwerk'), ro('Höhenlage', fmt(f.elevation) + ' m'), ro('Raumhöhe', fmt(f.height) + ' m'), ro('Deckenstärke', cmText(f.slab)), okffb(f) > 0 ? ro('Rohbauhöhe', fmt(f.height + okffb(f)) + ' m') : '',
+      h('div', { class: 'btns', 'data-nofold': 1 }, mt ? h('button', { onclick: () => matDlg('floor') }, '📋 Materialliste') : null),
+      h('p', { class: 'muted', style: 'font-size:12px;margin-top:12px' }, 'Am Handy siehst du dir alles an, gezeichnet wird am Rechner. Fotos und Notizen gehen auch hier. ', h('span', { class: 'sync-info' }, syncText()), ` · Version ${APP_VERSION}`));
+    return;
+  }
   p.append(h('h3', {}, 'Stockwerk'));
   p.append(textRow('Name', () => f.name, v => { f.name = v; renderTabs(); }));
   p.append(numRow('Höhenlage', () => f.elevation, v => { f.elevation = v; renderTabs(); }, { step: 0.05 }));
@@ -4605,16 +4704,10 @@ function renderOverview(p, f) {
       h('div', { class: 'btns' }, miss.length ? h('button', { onclick: () => { fixAll(f); changed(); toast('Alles ist jetzt so festgelegt, wie es gezeichnet ist.'); } }, '🔒 Alles festlegen') : null,
         f.fix.length ? h('button', { onclick: () => { f.fix = []; changed(); toast('Innenmaße gelöst. Das Außenmaß bleibt, wie es war.'); } }, '🔓 Innenmaße lösen') : null)));
   }
-  p.append(checkRow('Lichte Raummaße', () => project.settings.dimRoom, v => project.settings.dimRoom = v));
-  p.append(checkRow('Außenmaße (Maßketten)', () => project.settings.dimOuter, v => project.settings.dimOuter = v));
-  p.append(checkRow('Wandstärken überall (cm)', () => project.settings.dimThick, v => project.settings.dimThick = v));
-  p.append(h('p', { class: 'muted', style: 'font-size:12px;margin:4px 0 0' }, 'Maß an der Zahl ziehen = verschieben, antippen = ändern oder löschen. Eigene Maße: Werkzeug „Messen“ – fängt an Raumecken und Wandoberflächen.'));
+  p.append(h('p', { class: 'muted', style: 'font-size:12px;margin:4px 0 0' }, 'Maß an der Zahl ziehen = verschieben, antippen = ändern oder löschen. Eigene Maße: Werkzeug „Messen“ – fängt an Raumecken und Wandoberflächen. Ein- und ausblenden: oben unter „Filter“.'));
   if (f.dimHide || f.rooms.some(r => r.dimHide)) p.append(h('div', { class: 'btns' }, h('button', { onclick: () => { delete f.dimHide; f.rooms.forEach(r => delete r.dimHide); changed(); } }, 'Gelöschte Maße wieder anzeigen')));
   if (f.dimOff || f.rooms.some(r => r.dimOff)) p.append(h('div', { class: 'btns' }, h('button', { onclick: () => { delete f.dimOff; f.rooms.forEach(r => delete r.dimOff); changed(); } }, 'Verschobene Maße zurücksetzen')));
-  p.append(checkRow('Etage darunter', () => project.settings.showGhost, v => project.settings.showGhost = v));
-  if (f.rooms.some(r => fbLay(r, 'fbh'))) p.append(checkRow('Heizrohre im Plan', () => project.settings.showFbh, v => project.settings.showFbh = v));
-  if (f.rooms.some(r => r.dk)) p.append(checkRow('Deckenprofile im Plan', () => project.settings.showDk, v => project.settings.showDk = v));
-  p.append(h('p', { class: 'muted', style: 'font-size:12px;margin-top:16px' }, h('span', { class: 'sync-info' }, syncText()), ` · Version ${APP_VERSION}`));
+  p.append(h('p', { class: 'muted', style: 'font-size:12px;margin-top:16px', 'data-nofold': 1 }, h('span', { class: 'sync-info' }, syncText()), ` · Version ${APP_VERSION}`));
 }
 
 /* =====================================================================
@@ -4629,7 +4722,7 @@ function renderTabs() {
         if (walk.active) walkTeleport(bestSpot(f));
       } }, f.name));
   }
-  const add = h('button', { title: 'Stockwerk hinzufügen', onclick: async () => {
+  const add = h('button', { class: 'edit-only', title: 'Stockwerk hinzufügen', onclick: async () => {
     const v = await modal({ title: 'Stockwerk hinzufügen', body: h('p', { class: 'muted', style: 'margin:0' }, 'Das darunterliegende Stockwerk wird grau angezeigt, damit du Wände leicht nachzeichnen kannst.'),
       actions: [{ label: 'Abbrechen', value: null }, { label: 'Keller (unten)', value: 'down' }, { label: 'Aktuelles kopieren', value: 'dup' }, { label: 'Neu oben', value: 'up', primary: true }] });
     if (v) addFloor(v);
@@ -4947,7 +5040,7 @@ async function rawDlg(f) {   // Rohbauhöhe eingeben → lichte Höhe ab Fertigf
 
 /* ---------- Ausbau: Zeichnen im Plan ---------- */
 const FBH_COL = ['#e2574c', '#e08a2e', '#c2408f', '#a8552a', '#8e5bd0', '#d1495b'];
-const ausbShows = k => tool === 'build' ? ausb.tab === k : project.settings[k === 'boden' ? 'showFbh' : 'showDk'];
+const ausbShows = k => tool === 'build' ? ausb.tab === k : vopt(k === 'boden' ? 'showFbh' : 'showDk');
 function drawAusbau(f) {
   if (ausbShows('boden')) for (const r of f.rooms) if (r.points.length > 2 && fbLay(r, 'fbh')) drawFbh(f, r);
   if (ausbShows('decke')) for (const r of f.rooms) if (r.points.length > 2 && r.dk) drawDk(f, r);
@@ -5007,7 +5100,7 @@ function wallLines(f, r, z) {
 }
 /* ---------- Ausbau in 3D ---------- */
 function ausbau3D(f, fg, cur) {
-  if (hasRiss(f)) {
+  if (hasRiss(f) && !fltOff('t:meterriss')) {
     const P = []; for (const r of f.rooms) if (r.points.length > 2) { const c = centroid(r.points); for (const [a, b] of wallLines(f, r, 1)) { const n = { x: -(b.y - a.y), y: b.x - a.x }, l = Math.hypot(n.x, n.y) || 1, m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, k = (pointInPoly({ x: m.x + n.x / l * 0.02, y: m.y + n.y / l * 0.02 }, r.points) ? 0.006 : -0.006) / l; for (const q of [a, b]) P.push(q.x + n.x * k, 1, q.y + n.y * k); } }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); fg.add(new THREE.LineSegments(geo, T3.rissMat = T3.rissMat || new THREE.LineBasicMaterial({ color: '#e11d48' })));
   }
@@ -5073,7 +5166,7 @@ function buildFloor(p, f, r) {
     h('div', { class: 'hint' }, `${c.hk ? `Angeschlossen an „${c.hk.name}“.` : 'Verteiler setzen, dann rechne ich mit dem echten Weg.'} Ein Kreis darf höchstens ${c.max} m lang sein. Die Schlangen im Plan sind ein Schema.`, c.hk ? null : h('div', { class: 'btns' }, h('button', { onclick: () => { libKey = 'hkv'; setTool('item'); closeSheetOnMobile(); } }, '♨️ Verteiler setzen'))));
   p.append(h('h3', {}, 'Höhen'), h('div', { class: 'hint' }, `Lichte Höhe ab Fertigfußboden: ${fmt(f.height)} m. Vom Rohboden sind das ${fmt(f.height + okffb(f))} m.`, h('div', { class: 'btns' }, h('button', { onclick: () => rawDlg(f) }, 'Rohbauhöhe eingeben …'))),
     h('div', { class: 'muted', style: 'font-size:12.5px;margin:8px 0 2px' }, 'Vom Meterriss nach unten messen:'), rissTable(f, r));
-  p.append(h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => matDlg('room') }, '📋 Material'), h('button', { onclick: () => copyDlg(f, r, 'fb') }, 'Für andere Räume übernehmen …'), h('button', { class: 'ghost danger', onclick: () => upd(() => delete r.fb) }, 'Aufbau entfernen')));
+  p.append(foldEnd(), h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => matDlg('room') }, '📋 Material'), h('button', { onclick: () => copyDlg(f, r, 'fb') }, 'Für andere Räume übernehmen …'), h('button', { class: 'ghost danger', onclick: () => upd(() => delete r.fb) }, 'Aufbau entfernen')));
 }
 function buildCeil(p, f, r) {
   if (!r.dk) { p.append(h('div', { class: 'hint' }, 'Abgehängte Decke mit CD-Profilen und Gipskarton. Ich plane Profile, Abhänger und Platten und zeige sie im Plan.'), h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => setDk(f, r, () => { const n = f.rooms.find(q => q !== r && q.dk); r.dk = n ? clone(n.dk) : newCeil(); r.dk.board = GKP.map(b => [b[0], ceilCalc(r, r.dk, b[0]).cost]).sort((a, b) => a[1] - b[1])[0][0]; }) }, '⬜ Decke abhängen'))); return; }
@@ -5091,7 +5184,7 @@ function buildCeil(p, f, r) {
     h('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, '★ = am wenigsten Material. Dieselbe Nummer im Plan = aus einer Platte geschnitten.'));
   p.append(h('h3', {}, 'So wird gebaut'), h('div', { class: 'list bau' }, [['Tragprofile (grün)', `alle ${cm1(c.step)}`], c.grund.length ? ['Grundprofile (blau)', `alle ${cm1(c.c)}, erstes ${cm1(c.c)} von der Wand`] : null, c.hang.length ? ['Abhänger (rot)', `höchstens alle ${cm1(c.a)}`] : null, ['UD-Profil an der Wand', 'Dübel alle 62,5 cm'], ['Platten', `quer zu den grünen Profilen, Stöße mind. 40 cm versetzt`], ['Schrauben', `alle ${c.W < 0.7 ? 15 : 17} cm`]].filter(Boolean).map(([a, b]) => h('div', { class: 'it', style: 'cursor:default' }, h('span', { class: 'grow' }, a), h('span', { class: 'sub', style: 'white-space:normal;text-align:right' }, b)))),
     h('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, 'Abstände nach Knauf D112 ohne Brandschutz. Für Brandschutz und schwere Lasten gelten engere Abstände, dann bitte die Unterlagen des Herstellers nehmen.'));
-  p.append(h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => matDlg('room') }, '📋 Material'), h('button', { onclick: () => copyDlg(f, r, 'dk') }, 'Für andere Räume übernehmen …'), h('button', { class: 'ghost danger', onclick: () => upd(() => delete r.dk) }, 'Decke entfernen')));
+  p.append(foldEnd(), h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => matDlg('room') }, '📋 Material'), h('button', { onclick: () => copyDlg(f, r, 'dk') }, 'Für andere Räume übernehmen …'), h('button', { class: 'ghost danger', onclick: () => upd(() => delete r.dk) }, 'Decke entfernen')));
 }
 async function copyDlg(f, r, key) {
   const rows = sortedFloors().reverse().map(fl => [fl, fl.rooms.filter(q => q !== r && q.points.length > 2).map(q => [q, h('input', { type: 'checkbox', checked: fl === f })])]).filter(q => q[1].length);
@@ -5186,7 +5279,7 @@ const LAGE = [['boden', 'im Fußboden'], ['wand', 'in der Wand'], ['decke', 'unt
 const pipeSet = { m: 'kw', s: {}, lage: {}, z: 0.3 };
 const LAGE_STD = { el: 'decke', nw: 'decke', lr: 'decke', lu: 'decke' };
 const curSize = () => pipeSet.s[pipeSet.m] || MED[pipeSet.m].std, curLage = () => pipeSet.lage[pipeSet.m] || LAGE_STD[pipeSet.m] || 'boden';
-const medHidden = m => !!(project.settings.medHide || {})[MED[m].g];
+const pipeOff = p => fltOff('m:' + p.m) && !sameRef(selection, 'pipe', p.id);
 // Anschlusshöhen über Fertigfußboden: [Wasser / Heizung, Abwasser]
 const CONN = { waschbecken: [0.55, 0.5], wc: [1.0, 0.2], bidet: [0.2, 0.1], dusche: [1.1, -0.05], badewanne: [0.7, 0.05], kueche: [0.5, 0.45], insel: [0.3, 0.3], spuele: [0.5, 0.45], geschirrspueler: [0.5, 0.45], waschmaschine: [0.75, 0.6], trockner: [0.75, 0.6], therme: [1.2, 0.5], speicher: [0.8, 0.1], hkv: [0.45, 0.45], heizung: [0.15, 0.15], waermepumpe: [0.4, 0] };
 const runZ = (f, p) => p.lage === 'wand' ? p.z ?? 0.3 : p.lage === 'decke' ? r3(f.height - 0.05) : -r3(Math.max(0.04, okffb(f) - 0.03));
@@ -5237,10 +5330,10 @@ function inItem(it, p, tol = 0) { const a = -it.rot * Math.PI / 180, dx = p.x - 
 const PIPE_OBJ = new Set(LIB.filter(c => /Küche|Bad|Elektro|Heizung/.test(c.cat)).flatMap(c => c.items.map(i => i.as || i.key)).filter(k => !/^(meterriss|duschglas|wannenglas|haengeschrank|hochschrank)$/.test(k)));
 function pipeSnap(f, p, skip) {   // Objekt, vorhandene Leitung, sonst Ecken / Wände / Raster
   const prev = draft && draft.pipe && draft.pipe[draft.pipe.length - 1], tol = pxTol() / view.s, ortho = project.settings.ortho !== false;
-  const its = f.items.filter(it => PIPE_OBJ.has(it.type) && inItem(it, p, Math.min(tol * 0.7, 0.15))).sort((a, b) => a.w * a.d - b.w * b.d);
+  const its = f.items.filter(it => PIPE_OBJ.has(it.type) && !itemOff(it) && inItem(it, p, Math.min(tol * 0.7, 0.15))).sort((a, b) => a.w * a.d - b.w * b.d);
   if (its.length) { const it = its[0]; return { ...connPt(it, skip ? skip.m : pipeSet.m, f), end: { k: 'item', id: it.id }, corner: true, name: it.name }; }
   let best = null;
-  for (const q of f.pipes) if (q !== skip && !medHidden(q.m)) for (let i = 1; i < q.pts.length; i++) {
+  for (const q of f.pipes) if (q !== skip && !pipeOff(q)) for (let i = 1; i < q.pts.length; i++) {
     const a = q.pts[i - 1], b = q.pts[i]; let r = projOnSeg(p, a, b); if (r.d > tol) continue; let c = r.q;
     for (const e of [a, b]) if (dist(e, p) < tol) c = e;
     if (c === r.q && prev && ortho) { if (Math.abs(a.x - b.x) < 2e-3 && prev.y > Math.min(a.y, b.y) && prev.y < Math.max(a.y, b.y) && Math.abs(p.x - prev.x) > Math.abs(p.y - prev.y)) c = { x: a.x, y: prev.y }; else if (Math.abs(a.y - b.y) < 2e-3 && prev.x > Math.min(a.x, b.x) && prev.x < Math.max(a.x, b.x) && Math.abs(p.y - prev.y) > Math.abs(p.x - prev.x)) c = { x: prev.x, y: a.y }; }
@@ -5260,7 +5353,7 @@ function finishPipe(e2 = null) {
   const f = F(), d = draft; if (!d || !d.pipe || d.pipe.length < 2) { cancelDraft(); return; }
   const P = tidyPts(d.pipe); if (P.length < 2) { cancelDraft(); return; }
   const p = { id: uid(), m: pipeSet.m, s: curSize(), pts: P, lage: curLage(), ...(curLage() === 'wand' ? { z: pipeSet.z } : {}), e1: d.e1, e2, name: '', notes: '', props: [] };
-  f.pipes.push(p); draft = null; selection = { kind: 'pipe', id: p.id }; changed(); renderToolOpts(); const L = pipeLen(f, p);
+  fltShow('m:' + p.m); f.pipes.push(p); draft = null; selection = { kind: 'pipe', id: p.id }; changed(); renderToolOpts(); const L = pipeLen(f, p);
   toast(`${medName(p.m, p.s)}: <b>${fmt(L.sum)} m</b>${L.v > 0.005 ? `, davon ${fmt(L.v)} m senkrecht` : ''}`, 3500);
 }
 const pipeBack = () => { if (draft && draft.pipe && draft.pipe.length > 1) { draft.pipe.pop(); renderToolOpts(); requestDraw(); } else cancelDraft(); };
@@ -5273,7 +5366,7 @@ function pipeStroke(pts, m, s, lage) {
 }
 function drawPipes(f) {
   for (const p of f.pipes) {
-    if (medHidden(p.m)) continue; ctx.save(); if (tool === 'build') ctx.globalAlpha = 0.35;
+    if (pipeOff(p)) continue; ctx.save(); if (tool === 'build') ctx.globalAlpha = 0.35;
     pipeStroke(p.pts, p.m, p.s, p.lage);
     for (const [i, e] of [[0, p.e1], [p.pts.length - 1, p.e2]]) { const q = w2s(p.pts[i]); ctx.beginPath(); ctx.arc(q.x, q.y, e && e.k === 'pipe' ? 3.2 : 4.2, 0, 7); ctx.fillStyle = e && e.k === 'pipe' ? MED[p.m].c : '#fff'; ctx.fill(); ctx.strokeStyle = MED[p.m].c; ctx.lineWidth = 1.8; ctx.stroke(); }
     const T = MED[p.m].t ? MED[p.m].t + ' ' + sizOf(p.m, p.s)[0].replace('x', '×') : sizOf(p.m, p.s)[1].replace('NYM-J ', '').replace(/ /g, ''); let b = null; for (let i = 1; i < p.pts.length; i++) { const l = dist(p.pts[i - 1], p.pts[i]); if (!b || l > b.l) b = { l, a: p.pts[i - 1], b: p.pts[i] }; }
@@ -5366,10 +5459,10 @@ function shaftMesh(f, it, cut) {
 
 /* ---------- Leitungen in 3D und in der Wandansicht ---------- */
 function pipes3D(f, fg) {
-  if (project.settings.pipes3D === false && tool !== 'pipe') return;
+  if (vopt('pipes3D') === false && tool !== 'pipe') return;
   const V = (a, b, c) => new THREE.Vector3(a, b, c), xray = tool === 'pipe';
   for (const p of f.pipes) {
-    if (medHidden(p.m)) continue; const g = new THREE.Group(), z0 = p.lage === 'boden' ? 0.015 : runZ(f, p), a = endInfo(f, p, p.e1), b = endInfo(f, p, p.e2), parts = medParts(p.m), od = sizOf(p.m, p.s)[2] / 1000; g.userData.ref = refOf('pipe', p.id, f.id);
+    if (pipeOff(p)) continue; const g = new THREE.Group(), z0 = p.lage === 'boden' ? 0.015 : runZ(f, p), a = endInfo(f, p, p.e1), b = endInfo(f, p, p.e2), parts = medParts(p.m), od = sizOf(p.m, p.s)[2] / 1000; g.userData.ref = refOf('pipe', p.id, f.id);
     parts.forEach((m, i) => {
       const r = Math.max(0.009, od / 2), o = parts.length > 1 ? (i ? 1 : -1) * Math.max(0.025, r + 0.006) : 0, mm = mat(MED[m].c, { roughness: 0.5, ...(xray ? { depthTest: false, transparent: true, opacity: 0.85 } : {}) }), P = p.pts.map(q => V(q.x + o, z0 + r, q.y + o)); if (a.v > 0.01) P.unshift(V(P[0].x, a.z, P[0].z)); if (b.v > 0.01) P.push(V(P[P.length - 1].x, b.z, P[P.length - 1].z));
       for (let j = 1; j < P.length; j++) { const d = P[j].clone().sub(P[j - 1]), l = d.length(); if (l < 1e-3) continue; const me = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 12), mm); me.position.copy(P[j - 1]).addScaledVector(d, 0.5); me.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); if (xray) me.renderOrder = 5; g.add(me); const s = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), mm); s.position.copy(P[j]); if (xray) s.renderOrder = 5; g.add(s); }
@@ -5381,7 +5474,7 @@ function elevPipes(c, g, rect, px, pz, s) {   // Leitungen in oder an dieser Wan
   const near = q => { const d = ((q.x - g.A.x) * g.n.x + (q.y - g.A.y) * g.n.y) * g.k - g.t / 2; return d > -g.t - 0.06 && d < 0.2; };
   c.save(); c.beginPath(); c.rect(px(0) - 14, pz(g.H), g.L * s + 28, g.H * s + 22); c.clip(); c.lineCap = 'round'; c.lineJoin = 'round';
   for (const p of g.f.pipes) {
-    if (medHidden(p.m)) continue; const z = runZ(g.f, p), S = []; for (let i = 1; i < p.pts.length; i++) if (near(p.pts[i - 1]) && near(p.pts[i])) S.push([g.at(p.pts[i - 1]), z, g.at(p.pts[i]), z]);
+    if (pipeOff(p)) continue; const z = runZ(g.f, p), S = []; for (let i = 1; i < p.pts.length; i++) if (near(p.pts[i - 1]) && near(p.pts[i])) S.push([g.at(p.pts[i - 1]), z, g.at(p.pts[i]), z]);
     for (const [i, e] of [[0, p.e1], [p.pts.length - 1, p.e2]]) if (near(p.pts[i])) { const q = endInfo(g.f, p, e); if (q.v > 0.01) S.push([g.at(p.pts[i]), z, g.at(p.pts[i]), q.z]); }
     medParts(p.m).forEach((m, i, L) => { const o = L.length > 1 ? (i ? 3 : -3) : 0; c.strokeStyle = MED[m].c; c.lineWidth = clamp(sizOf(m, p.s)[2] / 1000 * s, 2, 14); c.globalAlpha = 0.75; for (const [x0, z0, x1, z1] of S) { if (Math.max(x0, x1) < 0 || Math.min(x0, x1) > g.L) continue; c.beginPath(); c.moveTo(px(x0) + o, pz(z0) + o); c.lineTo(px(x1) + o, pz(z1) + o); c.stroke(); } });
   }
@@ -5404,12 +5497,12 @@ function pipePanel(p, f, el) {
 function pipeSection(p, f) {
   if (!f.pipes.length) return; p.append(h('h3', {}, `Leitungen (${f.pipes.length})`)); const G = {};
   for (const q of f.pipes) { const k = q.m + '|' + q.s, e = G[k] = G[k] || { m: q.m, s: q.s, n: 0, l: 0 }; e.n++; e.l += pipeLen(f, q).sum; }
-  p.append(h('div', { class: 'list' }, Object.values(G).map(e => h('div', { class: 'it', style: 'cursor:default' + (medHidden(e.m) ? ';opacity:.5' : '') }, h('span', { class: 'swatch', style: `background:${MED[e.m].c}` }), h('span', { class: 'grow' }, medName(e.m, e.s)), h('span', { class: 'sub' }, `${e.n} × · ${fmt(e.l, 1)} m`)))));
-  p.append(h('div', { class: 'muted', style: 'font-size:12px;margin:6px 0 2px' }, 'Im Plan zeigen:'), h('div', { class: 'btns', style: 'margin-top:2px' }, [...new Set(f.pipes.map(q => MED[q.m].g))].map(g => { const H = project.settings.medHide = project.settings.medHide || {}; return h('button', { class: H[g] ? '' : 'primary', onclick: () => { if (H[g]) delete H[g]; else H[g] = true; changed(); } }, (H[g] ? '' : '✓ ') + g); })), checkRow('Auch in 3D zeigen', () => project.settings.pipes3D !== false, v => project.settings.pipes3D = v));
+  p.append(h('div', { class: 'list' }, Object.values(G).map(e => h('div', { class: 'it', style: 'cursor:default' + (fltOff('m:' + e.m) ? ';opacity:.5' : '') }, h('span', { class: 'swatch', style: `background:${MED[e.m].c}` }), h('span', { class: 'grow' }, medName(e.m, e.s)), h('span', { class: 'sub' }, `${e.n} × · ${fmt(e.l, 1)} m`)))));
 }
 function renderPipes(p, f) {
   setSheetTitle('〰️ Leitungen'); p.append(h('h2', {}, '〰️ Leitungen'), h('div', { class: 'hint' }, h('b', {}, 'So geht’s: '), `Oben Medium und Größe wählen. Dann den Anfang ${isTouch() ? 'antippen' : 'anklicken'}, Ecken setzen und am Ziel aufhören: Waschbecken, Steckdose, Verteiler, Schacht oder eine vorhandene Leitung (Abzweig). Senkrechte Stücke rechne ich dazu.`));
-  pipeSection(p, f); if (f.pipes.length) p.append(h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => matDlg('floor') }, '📋 Materialliste')));
+  pipeSection(p, f); if (f.pipes.length) p.append(h('div', { class: 'muted', style: 'font-size:12px;margin:6px 0 4px' }, 'Im Plan zeigen:'), h('div', { class: 'fgrp' }, h('div', { class: 'fc' }, [...new Set(f.pipes.map(q => q.m))].map(m => { const k = 'm:' + m, on = !fltOff(k);
+    return h('button', { class: 'fchip' + (on ? ' on' : ''), onclick: () => { if (on) flt.off[k] = 1; else delete flt.off[k]; flt.pre = ''; fltChanged(); } }, MED[m].n); }))), h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => matDlg('floor') }, '📋 Materialliste')));
 }
 
 /* ---------- Leitungen und Schacht in der Materialliste ---------- */
@@ -5537,7 +5630,7 @@ function build3D() {
       const wg = new THREE.Group(); wg.position.set(A.x, 0, A.y); wg.rotation.y = -Math.atan2(u.y, u.x);
       wg.userData.ref = refOf('wall', w.id, f.id);
       const wm = mat(t >= 0.3 ? '#efe9df' : '#f5f2ec');
-      const views = w.views ? Object.entries(w.views).filter(([, id]) => id) : [], fullH = wallHeight(f, w);
+      const views = w.views && !fltOff('wphoto') ? Object.entries(w.views).filter(([, id]) => id) : [], fullH = wallHeight(f, w);
       const piece = (x0, x1, y0, y1) => {
         if (x1 - x0 < 1e-4 || y1 - y0 < 1e-4) return;
         const m = box(x1 - x0, y1 - y0, t, wm); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0); wg.add(m);
@@ -5552,7 +5645,7 @@ function build3D() {
         piece(os, oe, o.sill + o.height, H);
         x = Math.max(x, oe);
         const og = new THREE.Group(); og.userData.ref = refOf('opening', o.id, f.id); wg.add(og);
-        if (o.sill + o.height <= H + 1e-6 || !cut) {
+        if (!openOff2(o) && (o.sill + o.height <= H + 1e-6 || !cut)) {
           if (o.type === 'door') {
             const lh = Math.min(o.height, H) - 0.01;
             const fr = mat('#f4f2ec'), fw = 0.06, top = lh + 0.01, hs = o.flip ? 1 : -1, sd = o.side ? -1 : 1, metal = mat('#c4cad0', { roughness: 0.25, metalness: 0.75 });
@@ -5604,6 +5697,7 @@ function build3D() {
     ausbau3D(f, fg, cur); pipes3D(f, fg);
     // Objekte
     for (const it of f.items) {
+      if (itemOff(it)) continue;
       if (isChim(it)) { const ig = (it.type === 'schacht' ? shaftMesh : chimneyMesh)(f, it, cut); ig.userData.ref = refOf('item', it.id, f.id); fg.add(ig); continue; }
       const ig = itemMesh(it); ig.position.set(it.x, it.z, it.y); ig.rotation.y = -it.rot * Math.PI / 180;
       ig.userData.ref = refOf('item', it.id, f.id); fg.add(ig);
@@ -6213,7 +6307,7 @@ function elevOpenings(g) {
 function elevItems(g) {   // Objekte an dieser Wandfläche; back = auf der Rückseite der Wand
   const out = [];
   for (const it of g.f.items) {
-    if (it.type === 'treppe' || it.type === 'meterriss' || isChim(it)) continue;
+    if (it.type === 'treppe' || it.type === 'meterriss' || isChim(it) || itemOff(it)) continue;
     const Q = itemCorners(it), d = Q.map(p => ((p.x - g.A.x) * g.n.x + (p.y - g.A.y) * g.n.y) * g.k - g.t / 2), X = Q.map(g.at), c = g.at(it); if (c < 0 || c > g.L) continue;
     const near = Math.min(...d), far = Math.max(...d), back = -far - g.t; const e = { o: it, kind: 'item', id: it.id, c, a: Math.min(...X), b: Math.max(...X), z0: it.z, z1: it.z + it.h, mount: isMount(it) };
     if (near > -0.06 && near < 0.13) out.push(e); else if (e.mount && back > -0.06 && back < 0.13) out.push({ ...e, back: true });
@@ -6268,6 +6362,7 @@ function renderElevBar() {
   el.append(h('div', { class: 'erow' }, btn(svg('x') + (elevMobile() ? '' : 'Fertig'), () => closeElev(), false, 'Wandansicht schließen (Esc)'),
     h('div', { class: 'enav' }, g.room ? btn('◀', () => elevTurn(-1), false, 'Wand links davon') : null, h('b', { class: 'ettl' }, `${wallSideName(g.f, g.w, sd).replace(/[„“]/g, '')} · ${fmt(g.L)} m`), g.room ? btn('▶', () => elevTurn(1), false, 'Wand rechts davon') : null),
     btn('⇄' + (elevMobile() ? '' : ' Rückseite'), elevFlip, false, 'Andere Seite dieser Wand zeigen'), btn('⚡' + (elevMobile() ? '' : ' Leitungszonen'), () => { elev.zones = !elev.zones; renderElevBar(); requestDraw(); }, elev.zones, 'Übliche Installationszonen einblenden')));
+  if (viewOnly()) { elev.tool = null; $('#elevOpts').innerHTML = ''; return; }
   const pick = k => { elev.tool = elev.tool === k ? null : k; if (elev.tool) { selection = { kind: 'wall', id: g.w.id }; renderPanel(); closeSheetOnMobile(); } renderElevBar(); requestDraw(); };
   const more = h('select', { title: 'Weitere Objekte an die Wand setzen' }, h('option', { value: '' }, '+ mehr …'), LIB.map(c => h('optgroup', { label: c.cat }, c.items.filter(i => i.z !== 'ceil' && !/treppe|schornstein|auto|baum/.test(i.key)).map(i => h('option', { value: i.key }, i.ic + ' ' + i.name)))));
   const std = ELEV_TOOLS.some(([k]) => k === elev.tool); more.value = elev.tool && !std ? elev.tool : ''; more.onchange = () => { elev.tool = more.value || null; renderElevBar(); requestDraw(); };
@@ -6311,7 +6406,7 @@ function elevLevels(c, g, ops, rect, px, pz, s) {   // abgehängte Decke und Met
   const tag = (t, x, y, col, al) => { c.font = '700 11px Inter, system-ui'; c.textBaseline = 'middle'; c.textAlign = al; const w = c.measureText(t).width; c.fillStyle = 'rgba(255,255,255,.88)'; c.fillRect(al === 'left' ? x - 3 : x - w - 3, y - 7, w + 6, 14); c.fillStyle = col; c.fillText(t, x, y + 0.5); };
   c.save(); const z = g.room && g.room.dk ? ceilZ(g.f, g.room) : null;
   if (z != null && z < g.H) { c.fillStyle = 'rgba(120,130,145,.22)'; c.fillRect(px(0), pz(g.H), g.L * s, pz(z) - pz(g.H)); c.fillStyle = '#e7dfc9'; const t = Math.max(2, 0.0125 * g.room.dk.lay * s); c.fillRect(px(0), pz(z) - t, g.L * s, t); c.strokeStyle = '#2b5cb8'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(px(0), pz(z)); c.lineTo(px(g.L), pz(z)); c.stroke(); tag(`Decke ${fmt(z)}`, px(g.L) - 8, pz(z) + 10, '#2b5cb8', 'right'); }
-  if (hasRiss(g.f)) { c.save(); c.beginPath(); c.rect(...rect(0, 0, g.L, g.H)); for (const q of ops) c.rect(...rect(q.a, q.z0, q.b, q.z1)); c.clip('evenodd'); c.strokeStyle = '#e11d48'; c.lineWidth = 1.2; c.setLineDash([10, 4]); c.beginPath(); c.moveTo(px(0), pz(1)); c.lineTo(px(g.L), pz(1)); c.stroke(); c.restore(); tag(`Meterriss +1,00 (über Rohboden ${fmt(1 + buildUp(g.f, g.room), 3)})`, px(0) + 8, pz(1) - 10, '#e11d48', 'left'); }
+  if (hasRiss(g.f) && !fltOff('t:meterriss')) { c.save(); c.beginPath(); c.rect(...rect(0, 0, g.L, g.H)); for (const q of ops) c.rect(...rect(q.a, q.z0, q.b, q.z1)); c.clip('evenodd'); c.strokeStyle = '#e11d48'; c.lineWidth = 1.2; c.setLineDash([10, 4]); c.beginPath(); c.moveTo(px(0), pz(1)); c.lineTo(px(g.L), pz(1)); c.stroke(); c.restore(); tag(`Meterriss +1,00 (über Rohboden ${fmt(1 + buildUp(g.f, g.room), 3)})`, px(0) + 8, pz(1) - 10, '#e11d48', 'left'); }
   c.restore();
 }
 function elevZones(c, g, ops, rect) {   // waagerechte und senkrechte Vorzugszonen nach DIN 18015-3
@@ -6395,7 +6490,7 @@ function elevGhost(c, g, ops, items, rect, px, pz, s) {
   elevDim(c, px(R.left), y, px(R.a), y, fmt(R.a - R.left), '#2f6fec', {}); elevDim(c, px(R.b), y, px(R.right), y, fmt(R.right - R.b), '#2f6fec', {}); if (q.mount) elevDim(c, px(q.c), pz(0), px(q.c), pz((z0 + z1) / 2), fmt((z0 + z1) / 2), '#2f6fec', {}); elev.hits = [];
 }
 function elevPlace(g, X, Z) {
-  const k = elev.tool, ops = elevOpenings(g); let moved = false;
+  fltShow('t:' + elev.tool, 'o:' + elev.tool); const k = elev.tool, ops = elevOpenings(g); let moved = false;
   if (isOpeningTool(k)) {
     const [w, hh, si] = ELEV_OP[k], x = clamp(Math.round(X * 100) / 100, w / 2, Math.max(w / 2, g.L - w / 2)); if (ops.some(q => q.a < x + w / 2 && q.b > x - w / 2)) { toast('Hier ist schon eine Öffnung.'); return; } if (w > g.L) { toast('Die Wand ist dafür zu kurz.'); return; }
     const p = g.P(x), seg = g.walls.map(w => ({ w, d: projOnSeg(p, N(g.f, w.a), N(g.f, w.b)).d })).sort((a, b) => a.d - b.d)[0].w, o = addOpening(g.f, seg, p, k); o.height = Math.min(hh, g.H - si); o.width = w; if (!elevMoveOpening(g, o, x) && (moved = true)) toast('Dort stößt eine Wand an oder die Wand ist getrennt. Deshalb etwas verschoben.', 4500); selection = { kind: 'opening', id: o.id };
@@ -6441,8 +6536,8 @@ function initElevInput() {
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: dist(a, b), z: elev.zoom }; elev.drag = null; return; }
     const g = elevGeom(); if (!g) return; const d = elev.drag = { x: e.offsetX, y: e.offsetY, px: elev.px, py: elev.py, moved: false };
-    if (elev.tool) return; const dim = elev.hits.find(q => e.offsetX > q.x && e.offsetX < q.x + q.w && e.offsetY > q.y && e.offsetY < q.y + q.h); if (dim) d.dim = dim.act;
-    const q = hitAt(e, g); if (q && (!dim || (q.kind === dim.act.kind && q.id === dim.act.id))) { const m = pos(e); d.q = q; d.gx = m.X - q.c; d.gz = m.Z - (q.z0 + q.z1) / 2; selection = { kind: q.kind, id: q.id }; renderPanel(); closeSheetOnMobile(); dirty3d = true; requestDraw(); }
+    if (elev.tool) return; const dim = elev.hits.find(q => e.offsetX > q.x && e.offsetX < q.x + q.w && e.offsetY > q.y && e.offsetY < q.y + q.h); if (dim && !viewOnly()) d.dim = dim.act;
+    const q = hitAt(e, g); if (q && (!dim || viewOnly() || (q.kind === dim.act.kind && q.id === dim.act.id))) { const m = pos(e); d.q = q; d.gx = m.X - q.c; d.gz = m.Z - (q.z0 + q.z1) / 2; selection = { kind: q.kind, id: q.id }; renderPanel(); closeSheetOnMobile(); dirty3d = true; requestDraw(); }
   });
   ecv.addEventListener('pointermove', e => {
     if (!elev.T) return; if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
@@ -6450,7 +6545,7 @@ function initElevInput() {
     elev.mouse = pos(e); const d = elev.drag;
     if (!d) { const g = !elev.tool && elevGeom(); ecv.style.cursor = elev.tool ? 'crosshair' : elev.hits.some(q => e.offsetX > q.x && e.offsetX < q.x + q.w && e.offsetY > q.y && e.offsetY < q.y + q.h) ? 'pointer' : g && hitAt(e, g) ? 'move' : 'default'; if (elev.tool) requestDraw(); return; }
     if (Math.hypot(e.offsetX - d.x, e.offsetY - d.y) > (e.pointerType === 'touch' ? 8 : 3)) d.moved = true; if (!d.moved) return;
-    if (!d.q) { if (elev.zoom > 1) elev.px = d.px + e.offsetX - d.x; elev.zoom > 1 && (elev.py = d.py + e.offsetY - d.y); requestDraw(); return; }
+    if (!d.q || viewOnly()) { if (elev.zoom > 1) elev.px = d.px + e.offsetX - d.x; elev.zoom > 1 && (elev.py = d.py + e.offsetY - d.y); requestDraw(); return; }
     const g = elevGeom(); if (!g) return; const items = elevItems(g), ops = elevOpenings(g), q = [...items, ...ops].find(o => o.kind === d.q.kind && o.id === d.q.id); if (!q) return; const half = (q.b - q.a) / 2, hh = q.z1 - q.z0, m = elev.mouse;
     let [X, Z] = elevSnap(g, m.X - d.gx, m.Z - d.gz, q.o, ops, items, q.mount ? q.o.type : null); X = clamp(X, Math.min(half, g.L / 2), Math.max(g.L - half, g.L / 2));
     if (q.kind === 'opening') { if (!openFixed(q.o)) elevMoveOpening(g, q.o, X); else if (!d.told && Math.abs(X - q.c) > 0.05) { d.told = true; toast(OPEN_FIXED, 3500); } if (q.o.type === 'window') q.o.sill = r3(clamp(Z - hh / 2, 0, Math.max(0, g.H - hh))); else elev.guides = elev.guides.filter(v => v.x != null); }
@@ -6459,8 +6554,8 @@ function initElevInput() {
   });
   const end = e => {
     pts.delete(e.pointerId); if (pinch) { if (pts.size < 2) pinch = null; elev.drag = null; return; } const d = elev.drag; elev.drag = null; if (!d || e.type === 'pointercancel') { elev.guides = []; requestDraw(); return; } const g = elevGeom(); if (!g) return;
-    if (!d.moved) { if (d.dim) elevEdit(d.dim); else if (elev.tool) { const m = pos(e); if (m.X > -0.1 && m.X < g.L + 0.1 && m.Z > -0.1 && m.Z < g.H + 0.1) elevPlace(g, m.X, m.Z); else toast('Bitte auf die Wand tippen/klicken.'); } else if (!d.q) { selection = { kind: 'wall', id: g.w.id }; renderPanel(); closeSheetOnMobile(); dirty3d = true; } }
-    else if (d.q) { if (d.q.kind === 'item') autoHold(g.f, d.q.o); changed(); const q = elevSel(g, [...elevItems(g), ...elevOpenings(g)]); if (q) elevCam(g, q.c); } elev.guides = []; requestDraw();
+    if (!d.moved) { if (viewOnly()) { if (!d.q) { selection = { kind: 'wall', id: g.w.id }; renderPanel(); } openSheet(); } else if (d.dim) elevEdit(d.dim); else if (elev.tool) { const m = pos(e); if (m.X > -0.1 && m.X < g.L + 0.1 && m.Z > -0.1 && m.Z < g.H + 0.1) elevPlace(g, m.X, m.Z); else toast('Bitte auf die Wand tippen/klicken.'); } else if (!d.q) { selection = { kind: 'wall', id: g.w.id }; renderPanel(); closeSheetOnMobile(); dirty3d = true; } }
+    else if (d.q && !viewOnly()) { if (d.q.kind === 'item') autoHold(g.f, d.q.o); changed(); const q = elevSel(g, [...elevItems(g), ...elevOpenings(g)]); if (q) elevCam(g, q.c); } elev.guides = []; requestDraw();
   };
   ecv.addEventListener('pointerup', end); ecv.addEventListener('pointercancel', end); ecv.addEventListener('pointerleave', () => { elev.mouse = null; requestDraw(); });
   ecv.addEventListener('wheel', e => { e.preventDefault(); elevZoom(clamp(elev.zoom * Math.exp(-e.deltaY * 0.0015), 1, 12), e.offsetX, e.offsetY); }, { passive: false });
@@ -6496,7 +6591,7 @@ function updateNav(dt) {
 function pick3D(ref, pt, o) {
   const f = floorById(ref.floorId); if (!f) return;
   if (ref.kind === 'wall') { const w = wallById(f, ref.id); if (w) { const { A, u, n } = wallFrame(f, w), c = (pt.x - A.x) * n.x + (pt.z - A.y) * n.y, cam = (T3.cam.position.x - pt.x) * n.x + (T3.cam.position.z - pt.z) * n.y, k = Math.abs(c) > w.thickness / 2 - 0.004 ? Math.sign(c) : Math.sign(cam) || 1, s = (pt.x - A.x) * u.x + (pt.z - A.y) * u.y; openElev(f, w, { x: n.x * k, y: n.y * k }, { x: A.x + u.x * s + n.x * k * w.thickness / 2, y: A.y + u.y * s + n.y * k * w.thickness / 2 }); return; } }
-  selectRef(ref);
+  selectRef(ref); if (viewOnly()) openSheet();
 }
 
 /* =====================================================================
@@ -6517,7 +6612,7 @@ function zoomFit() {
   if (!pts.length) { view.s = 50; view.ox = CW / 2 - 5 * 50; view.oy = CH / 2 - 4 * 50; requestDraw(); return; }
   const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const pad = project.settings.dimOuter && f.walls.length ? 220 : 120;   // Platz für die Maßketten außen
+  const outer = vopt('dimOuter') && f.walls.length, pad = isMobile() || isPhone() ? outer ? 132 : 44 : outer ? 220 : 120;   // Platz für die Maßketten außen
   view.s = clamp(Math.min((CW - pad) / Math.max(x1 - x0, 1), (CH - pad) / Math.max(y1 - y0, 1)), 5, 300);
   view.ox = CW / 2 - (x0 + x1) / 2 * view.s; view.oy = CH / 2 - (y0 + y1) / 2 * view.s; requestDraw();
 }
@@ -6568,7 +6663,7 @@ async function enterProject(p) {
   if (elev.on) closeElev(false);
   project = normalize(p); projectOpen = true; currentFloorId = sortedFloors()[0].id;
   try { localStorage.setItem('grundrissplaner.last', project.id); } catch (e) { }
-  selection = null; draft = null; tool = 'select'; hover = null; document.body.classList.remove('build');
+  selection = null; draft = null; tool = 'select'; hover = null; viewDim = null; document.body.classList.remove('build'); loadFilter();
   undoStack = []; redoStack = []; lastState = JSON.stringify(project); updateUndoBtns();
   if (T3.r) T3.fitted = false; dirty3d = true;
   if (isMobile()) $('#panel').classList.add('collapsed');
@@ -6576,6 +6671,10 @@ async function enterProject(p) {
   document.title = project.name + ' – Grundrissplaner';
   requestAnimationFrame(() => { resize2D(); resize3D(); zoomFit(); });
   bauSendRooms(true);
+}
+async function openLast() {   // zuletzt benutztes Projekt
+  if (projectOpen) return true; const last = localStorage.getItem('grundrissplaner.last'), recs = await Store.all('projects');
+  const r = recs.find(x => x.id === last) || recs.sort((a, b) => b.updated - a.updated)[0]; if (r) openProject(r.id); return !!r;
 }
 async function route() {
   const m = location.hash.match(/^#\/p\/([\w-]+)/);
@@ -6586,18 +6685,16 @@ async function route() {
       if (!rec) { toast('Projekt nicht gefunden.'); goHome(); return; }
       await enterProject(rec.data);
     }
-    $('#home').classList.remove('show');
+    $('#home').classList.remove('show'); bauPost({ type: 'grundriss-nav', hide: true });
   } else {
     if (BAU && !route.started) {   // eingebettet: gleich das zuletzt benutzte Projekt öffnen
       route.started = true;
-      const last = localStorage.getItem('grundrissplaner.last'), recs = await Store.all('projects');
-      const r = recs.find(x => x.id === last) || recs.sort((a, b) => b.updated - a.updated)[0];
-      if (r) { openProject(r.id); return; }
+      if (await openLast()) return;
     }
     route.started = true;
     if (projectOpen) { if (walk.active) stopWalk(); await saveNow(); projectOpen = false; }
     if (elev.on) closeElev(false);
-    $('#home').classList.add('show'); document.title = 'Grundrissplaner';
+    $('#home').classList.add('show'); document.title = 'Grundrissplaner'; bauPost({ type: 'grundriss-nav', hide: false });
     renderHome();
   }
 }
@@ -6612,7 +6709,7 @@ async function renderHome() {
   const recs = (await Store.all('projects')).sort((a, b) => b.updated - a.updated);
   $('#projCount').textContent = recs.length || '';
   const g = $('#projGrid'); g.innerHTML = '';
-  if (!recs.length) g.append(h('div', { class: 'empty' }, 'Noch keine Projekte. Starte oben mit „Haus nach Maß“ – oder schau dir das Beispielhaus an.'));
+  if (!recs.length) g.append(h('div', { class: 'empty' }, viewOnly() ? 'Noch kein Projekt auf diesem Gerät. Zeichne deinen Grundriss am Rechner, nach dem Abgleich steht er hier.' : 'Noch keine Projekte. Starte oben mit „Haus nach Maß“ – oder schau dir das Beispielhaus an.'));
   for (const r of recs) {
     const more = h('button', { class: 'icon-btn', title: 'Optionen', onclick: e => { e.stopPropagation(); projectMenu(r); } }); more.innerHTML = svg('more');
     const st = r.stats ? ` · ${fmt(r.stats.area, 0)} m² · ${r.stats.rooms} ${r.stats.rooms === 1 ? 'Raum' : 'Räume'}` : '';
@@ -6723,6 +6820,10 @@ $('#snapBtn').onclick = e => { e.stopPropagation(); const pop = $('#snapPop'); p
 document.addEventListener('pointerdown', e => { const pop = $('#snapPop'); if (!pop.hidden && !pop.contains(e.target) && e.target.id !== 'snapBtn') pop.hidden = true; });
 $('#zoomIn').onclick = () => zoomBy(1.25); $('#zoomOut').onclick = () => zoomBy(0.8); $('#zoomFit').onclick = zoomFit;
 $('#homeBtn').onclick = goHome;
+$('#filtBtn').onclick = $('#filt3d').onclick = openFilter;
+$('#measBtn').onclick = () => { closeSheetOnMobile(); setTool(tool === 'measure' ? 'select' : 'measure'); };
+$('#panelTgl').onclick = () => showPanel(panelHidden);
+window.addEventListener('resize', () => applyView());
 $('#projName').addEventListener('input', e => { project.name = e.target.value; });
 $('#projName').addEventListener('change', () => { commit(); renderPanel(); document.title = project.name + ' – Grundrissplaner'; });
 $('#fileBtn').onclick = e => { e.stopPropagation(); $('#fileMenu').classList.toggle('open'); };
@@ -6739,6 +6840,7 @@ $('#fileMenu').addEventListener('click', e => {
     build3D();
     new GLTFExporter().parse(T3.group, res => download(safeName() + '.glb', new Blob([res], { type: 'model/gltf-binary' })), err => toast('Export fehlgeschlagen: ' + err), { binary: true });
   }
+  if (a === 'phone') togglePhoneEdit();
   if (a === 'install') doInstall();
   if (a === 'about') showChangelog();
 });
@@ -6860,11 +6962,216 @@ function buildSample() {
 }
 function wallUnder2(f, p) { let best = null, bd = 0.3; for (const w of f.walls) { const d = projOnSeg(p, N(f, w.a), N(f, w.b)).d; if (d < bd) { bd = d; best = w; } } return best; }
 
+/* =====================================================================
+   Anzeige: Filter, zuklappbare Abschnitte, Betrachter am Handy
+   ---------------------------------------------------------------------
+   Alles hier gilt nur auf diesem Gerät (localStorage) und ändert das Projekt nicht.
+   flt.off = ausgeblendete Schlüssel: 't:steckdose' Objektart, 'm:kw' Medium, 'o:door' Öffnungsart, sonst 'names', 'links', 'dims' …
+   flt.opt = eigene Wahl für Maße usw.; ohne eigene Wahl gilt die Projekteinstellung.
+   ===================================================================== */
+const lsRead = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+const lsWrite = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+let flt = { off: {}, opt: {}, pre: '' };
+function loadFilter() {
+  const s = lsRead('grundrissplaner.filter.' + project.id, null), H = project.settings.medHide || {};
+  flt = s ? { off: s.off || {}, opt: s.opt || {}, pre: s.pre || '' } : { off: Object.fromEntries(Object.keys(MED).filter(m => H[MED[m].g]).map(m => ['m:' + m, 1])), opt: {}, pre: '' };
+}
+function fltChanged() { lsWrite('grundrissplaner.filter.' + project.id, flt); if (hover) hover = null; requestDraw(); dirty3d = true; applyView(); renderPanel(); }
+const fltOff = k => !!flt.off[k];
+const vopt = k => flt.opt[k] ?? project.settings[k];
+const itemOff = it => fltOff('t:' + it.type) && !sameRef(selection, 'item', it.id);
+const openOff2 = o => fltOff('o:' + o.type) && !sameRef(selection, 'opening', o.id);
+function fltShow(...keys) {   // neu Gesetztes darf nicht sofort im Filter verschwinden
+  const k = keys.filter(fltOff); if (!k.length) return; k.forEach(q => delete flt.off[q]); flt.pre = ''; lsWrite('grundrissplaner.filter.' + project.id, flt); dirty3d = true;
+}
+const FLT_BAU = { treppe: 'Treppen', schornstein: 'Schornsteine', schacht: 'Schächte', meterriss: 'Meterriss' };   // Objektarten, die zum Bau gehören
+const FLT_CATS = LIB.map(c => [c.cat, [...new Set(c.items.map(i => i.as || i.key))].filter(t => !FLT_BAU[t])]);
+const FLT_PRE = [
+  ['all', 'Alles zeigen'],
+  ['roh', '🧱 Rohbau', { t: [], m: [] }],
+  ['el', '⚡ Elektro', { t: ['Elektro & Licht'], m: ['Strom & Netzwerk'], links: true }],
+  ['san', '🚿 Sanitär', { t: ['Bad'], x: ['spuele', 'geschirrspueler', 'speicher', 'therme'], m: ['Wasser', 'Abwasser'] }],
+  ['hz', '♨️ Heizung', { t: ['Heizung & Technik'], x: ['handtuchheizung', 'thermostat'], m: ['Heizung'], fbh: true }],
+  ['mob', '🛋️ Einrichtung', { t: ['Möbel', 'Schlafen & Arbeiten', 'Küche', 'Bad', 'Sonstiges'], m: [] }],
+  ['mass', '📏 Nur Maße', { t: [], m: [], dims: true }],
+];
+function fltPreset(id) {
+  const P = (FLT_PRE.find(p => p[0] === id) || [])[2]; flt = { off: {}, opt: {}, pre: id === 'all' ? '' : id };
+  if (P) {
+    const keep = new Set([...FLT_CATS.filter(c => P.t.includes(c[0])).flatMap(c => c[1]), ...(P.x || [])]);
+    for (const [, ts] of FLT_CATS) for (const t of ts) if (!keep.has(t)) flt.off['t:' + t] = 1;
+    for (const m in MED) if (!P.m.includes(MED[m].g)) flt.off['m:' + m] = 1;
+    if (!P.links) flt.off.links = 1;
+    flt.opt.showFbh = !!P.fbh; flt.opt.showDk = false;
+    if (P.dims) { Object.assign(flt.opt, { dimRoom: true, dimOuter: true, dimThick: true }); flt.off.rcolor = 1; flt.off['t:meterriss'] = 1; }
+  }
+  fltChanged();
+}
+function fltHidden(f = F()) { return f.items.filter(it => fltOff('t:' + it.type)).length + f.pipes.filter(p => fltOff('m:' + p.m)).length + f.openings.filter(o => fltOff('o:' + o.type)).length; }
+const fltActive = () => Object.keys(flt.off).length > 0;
+function renderFilter(p, f) {
+  const n = fltHidden(f), all = project.floors, count = (L, fn) => L.filter(fn).length;
+  const chip = (label, on, fn, num, title) => h('button', { class: 'fchip' + (on === true ? ' on' : on ? ' part' : ''), title: title || (on ? 'Ausblenden' : 'Einblenden'), 'aria-pressed': on ? 'true' : 'false', onclick: fn }, label, num != null ? h('i', {}, String(num)) : null);
+  const keys = (label, ks, num, see = ks) => { const on = see.filter(k => !fltOff(k)).length, st = on === see.length ? true : on ? 'part' : false; return chip(label, st, () => { ks.forEach(k => { if (st === true) flt.off[k] = 1; else delete flt.off[k]; }); flt.pre = ''; fltChanged(); }, num); };
+  const opt = (label, k, def) => { const on = !!(vopt(k) ?? def); return chip(label, on, () => { flt.opt[k] = !on; flt.pre = ''; fltChanged(); }); };
+  const grp = (title, L) => { L = L.filter(Boolean); return L.length ? h('div', { class: 'fgrp' }, h('div', { class: 'ft' }, title), h('div', { class: 'fc' }, L)) : ''; };
+  p.append(h('h3', { 'data-sub': n ? `${n} ausgeblendet` : fltActive() ? 'aktiv' : '' }, 'Filter'));
+  p.append(h('div', { class: 'fgrp' }, h('div', { class: 'fc' }, FLT_PRE.map(([id, l]) => h('button', { class: 'fpre' + (flt.pre === id ? ' on' : ''), onclick: () => fltPreset(id) }, l)))));
+  const top = p; p = h('div', {});   // die einzelnen Schalter stecken in einem Klappteil
+  const has = t => all.some(q => q.items.some(it => it.type === t)), num = t => count(f.items, it => it.type === t), hasO = t => all.some(q => q.openings.some(o => o.type === t));
+  const cats = FLT_CATS.map(([c, ts]) => [c, ts, ts.filter(has)]).filter(q => q[2].length);
+  p.append(grp('Objekte', cats.map(([c, ts, pr]) => keys(c, ts.map(t => 't:' + t), pr.reduce((s, t) => s + num(t), 0), pr.map(t => 't:' + t)))));
+  if (cats.length) p.append(h('details', { class: 'fone', ...(ui.fone ? { open: true } : {}), ontoggle: e => { ui.fone = e.target.open; } }, h('summary', {}, 'Einzelne Objekte wählen'),
+    cats.map(([c, , pr]) => grp(c, pr.map(t => keys((LIBMAP[t] || LIBMAP.box).name, ['t:' + t], num(t)))))));
+  const med = Object.keys(MED).filter(m => all.some(q => q.pipes.some(x => x.m === m)));
+  p.append(grp('Leitungen', [...med.map(m => keys(MED[m].n, ['m:' + m], count(f.pipes, x => x.m === m))), med.length ? opt('auch in 3D', 'pipes3D', true) : null]));
+  p.append(grp('Bauteile', [...[['door', 'Türflügel'], ['window', 'Fenster']].map(([t, l]) => hasO(t) ? keys(l, ['o:' + t], count(f.openings, o => o.type === t)) : null),
+    ...Object.entries(FLT_BAU).map(([t, l]) => has(t) ? keys(l, ['t:' + t], num(t)) : null),
+    all.some(q => q.rooms.some(r => fbLay(r, 'fbh'))) ? opt('Heizrohre im Boden', 'showFbh') : null, all.some(q => q.rooms.some(r => r.dk)) ? opt('Deckenprofile', 'showDk') : null,
+    all.some(q => q.walls.some(w => w.views && Object.values(w.views).some(Boolean))) ? keys('Wandfotos in 3D', ['wphoto']) : null]));
+  p.append(grp('Maße und Text', [opt('Raummaße', 'dimRoom'), opt('Außenmaße', 'dimOuter'), opt('Wandstärken', 'dimThick'), all.some(q => q.dims.length) ? keys('Eigene Maße', ['dims'], f.dims.length) : null,
+    keys('Raumnamen', ['names']), BAU ? keys('Offene Aufgaben', ['tasks']) : null, project.links.length ? keys('Verknüpfungen', ['links'], project.links.length) : null]));
+  p.append(grp('Darstellung', [keys('Raumfarben', ['rcolor']), keys('Schraffur', ['hatch']), keys('Raster', ['grid']), all.length > 1 ? opt('Stockwerk darunter', 'showGhost') : null, f.underlay && f.underlay.show !== false ? keys('Planvorlage', ['bg']) : null,
+    isMobile() || viewOnly() ? null : keys('Hilfe zum Werkzeug unten', ['help'])]));
+  top.append(h('details', { class: 'fone', ...(folds['ov:flt'] ? { open: true } : {}), ontoggle: e => { if (!!folds['ov:flt'] !== e.target.open) { folds['ov:flt'] = e.target.open; saveFolds(); } } }, h('summary', {}, 'Einzeln ein- und ausblenden'), p));
+}
+// 👁-Knopf im Plan und in 3D: Filter in der Seitenleiste öffnen
+function openFilter() {
+  if (elev.on) closeElev(); if (tool !== 'select') setTool('select'); selection = null; folds['ov:Filter'] = folds['ov:flt'] = true; showPanel(true); renderPanel(); openSheet(); requestDraw(); dirty3d = true;
+  const ys = F().nodes.map(q => q.y); if (viewOnly() && viewMode === '2d' && ys.length) viewLift((Math.min(...ys) + Math.max(...ys)) / 2 * view.s + view.oy);
+  const t = document.querySelector('#panelBody h3[data-key="ov:Filter"]'); if (t) $('#panelBody').scrollTop = t.offsetTop - $('#panelBody').offsetTop - 6;
+}
+
+/* ---------- Abschnitte zuklappen ----------
+   Jede Überschrift (h3) direkt in der Seitenleiste wird zum Schalter; der Inhalt bis zur nächsten Überschrift wandert in eine Hülle. */
+const folds = lsRead('grundrissplaner.klappen', {});
+const saveFolds = () => lsWrite('grundrissplaner.klappen', folds);
+const foldEnd = () => h('div', { 'data-nofold': 1 });   // ab hier gehört der Inhalt nicht mehr zum Abschnitt darüber
+const foldName = h3 => h3.dataset.name || h3.textContent.replace(/\s*\([^)]*\)\s*$/, '').replace(/\s*·.*$/, '').trim();
+const FOLD_OPEN = new Set(['ov:Filter', 'ov:Räume']);   // in der Übersicht sind sonst alle Abschnitte zu
+function foldSections(p, ctx) {
+  for (const h3 of [...p.children].filter(e => e.tagName === 'H3')) {
+    const key = ctx + ':' + foldName(h3), box = h('div', { class: 'sec' }); let n = h3.nextSibling;
+    while (n && n.tagName !== 'H3' && !(n.dataset && n.dataset.nofold)) { const q = n.nextSibling; box.append(n); n = q; }
+    h3.after(box); h3.dataset.key = key; const open = folds[key] ?? (ctx !== 'ov' || FOLD_OPEN.has(key));
+    const m = h3.textContent.match(/^(.*?)\s*\(([^)]*)\)$/), sub = h3.dataset.sub || (m ? m[2] : ''), name = m ? m[1] : h3.textContent;
+    h3.innerHTML = ''; h3.append(h('span', { class: 'fn' }, name), sub ? h('span', { class: 'fs' }, sub) : ''); h3.insertAdjacentHTML('beforeend', svg('chevdown'));
+    const set = o => { box.hidden = !o; h3.classList.toggle('zu', !o); h3.setAttribute('aria-expanded', o); };
+    h3.classList.add('fold'); h3.tabIndex = 0; h3.setAttribute('role', 'button'); set(open);
+    const flip = () => { const o = box.hidden; set(o); folds[key] = o; saveFolds(); const a = p.querySelector('.foldall'); if (a) a.textContent = foldAllText(p); };
+    h3.addEventListener('click', flip); h3.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); flip(); } });
+  }
+  const a = p.querySelector('.foldall'); if (a) a.textContent = foldAllText(p);
+}
+const foldAllText = p => p.querySelector('h3.fold:not(.zu)') ? 'Alles zuklappen' : 'Alles aufklappen';
+const foldAllBtn = () => h('button', { class: 'ghost foldall', onclick: () => { const p = $('#panelBody'), o = !p.querySelector('h3.fold:not(.zu)'); p.querySelectorAll('h3.fold').forEach(e => { folds[e.dataset.key] = o; }); saveFolds(); renderPanel(); } }, 'Alles zuklappen');
+function subFold(key, title, n, body) {   // Untergruppe in einer Liste, anfangs zu
+  return h('details', { class: 'sub', ...(folds[key] ? { open: true } : {}), ontoggle: e => { if (!!folds[key] !== e.target.open) { folds[key] = e.target.open; saveFolds(); } } }, h('summary', {}, title, h('span', { class: 'fs' }, String(n))), body);
+}
+// ganze Seitenleiste am Rechner ein- und ausblenden
+let panelHidden = lsRead('grundrissplaner.leisteZu', false);
+function showPanel(on, save = true) { if (panelHidden === !on) return; panelHidden = !on; if (save) lsWrite('grundrissplaner.leisteZu', panelHidden); applyView(); }
+
+/* ---------- Betrachter am Handy ----------
+   Am Telefon wird nur angesehen: antippen zeigt Maße, gezeichnet wird am Rechner. Fotos und Notizen gehen weiterhin.
+   Umschalten: Menü ⋮ → „Am Handy bearbeiten“. */
+const isPhone = () => isTouch() && Math.min(screen.width, screen.height) < 600;
+let phoneEdit = lsRead('grundrissplaner.handyBearbeiten', false), viewDim = null;
+const viewOnly = () => isPhone() && !phoneEdit;
+function applyView() {
+  const v = viewOnly(), b = document.body.classList; b.toggle('view', v); b.toggle('phone', isPhone()); b.toggle('nopanel', panelHidden); b.toggle('nohelp', projectOpen && (fltOff('help') || (tool === 'select' && !elev.on)));   // Hilfezeile nur, solange ein Werkzeug an ist
+  $('#projName').readOnly = v; const t = $('#phoneLbl'); if (t) t.textContent = phoneEdit ? 'Am Handy nur ansehen' : 'Am Handy bearbeiten';
+  const n = projectOpen ? fltHidden() : 0, act = projectOpen && fltActive(); for (const id of ['#filtBtn', '#filt3d']) { const e = $(id); e.classList.toggle('on', act); e.dataset.n = n || ''; e.title = act ? `Filter aktiv${n ? `: ${n} ausgeblendet` : ''}` : 'Filter: Objekte, Leitungen und Maße ein- und ausblenden'; }
+  const m = $('#measBtn'); m.classList.toggle('on', tool === 'measure'); const pt = $('#panelTgl'); pt.innerHTML = svg(panelHidden ? 'chevleft' : 'chevright'); pt.title = panelHidden ? 'Seitenleiste zeigen' : 'Seitenleiste ausblenden';
+}
+function togglePhoneEdit() {
+  phoneEdit = !phoneEdit; lsWrite('grundrissplaner.handyBearbeiten', phoneEdit); viewDim = null; draft = null; tool = 'select'; applyView(); if (elev.on) renderElevBar();
+  refreshAll(); renderHome(); requestAnimationFrame(() => { resize2D(); requestDraw(); }); toast(phoneEdit ? 'Bearbeiten ist an. Die Werkzeuge stehen unten.' : 'Nur ansehen: Antippen zeigt die Maße.');
+}
+function viewMeasure(f, p) {   // Messen ohne zu speichern
+  const s = snapMeasure(f, p); if (!draft || !draft.a) { viewDim = null; draft = { a: s }; renderToolOpts(); requestDraw(); return; }
+  if (dist(draft.a, s) < 0.005) return; viewDim = { a: { x: draft.a.x, y: draft.a.y }, b: { x: s.x, y: s.y }, off: 0 }; draft = null; renderToolOpts(); requestDraw();
+}
+function viewLift(y) {   // Bildschirmhöhe y soll über der offenen Karte liegen
+  if (!isMobile()) return; const free = CH + 58 - $('#panel').offsetHeight; if (y <= free - 50) return;
+  const d = y - Math.max(70, free * 0.55); view.oy -= d; viewUp = { d: (viewUp && viewUp.oy === view.oy + d ? viewUp.d : 0) + d, oy: view.oy, s: view.s }; requestDraw();
+}
+function viewTap(hh, p) {   // Antippen im Plan: auswählen, Karte zeigen, Stelle sichtbar halten
+  const k = hh && ({ roomVertex: 'room', dimEnd: 'dim', itemCorner: 'item', pipePt: 'pipe', node: null }[hh.kind] ?? hh.kind);
+  selection = k ? { kind: k, id: hh.id } : null; renderPanel(); dirty3d = true; if (!selection) { closeSheetOnMobile(); return; }
+  showPanel(true); openSheet(); viewLift(p.y * view.s + view.oy);
+}
+let viewUp = null;   // so weit hat viewTap den Plan hochgeschoben; geht die Karte zu, rutscht er zurück
+function viewBack() { const v = viewUp; viewUp = null; if (v && v.oy === view.oy && v.s === view.s) { view.oy += v.d; requestDraw(); } }
+// Räume links und rechts der Wand mit ihrem lichten Maß an dieser Wand
+function wallSides(f, w) {
+  const { A, u, n } = wallFrame(f, w), run = wallRun(f, w), out = [];
+  for (const r of f.rooms) if (r.points.length > 2) for (const e of roomEdges(r.points)) {
+    if (e.L < 0.05 || Math.abs(e.dx * n.x + e.dy * n.y) > 0.02 * e.L) continue; const c = (e.mx - A.x) * n.x + (e.my - A.y) * n.y; if (Math.abs(Math.abs(c) - w.thickness / 2) > 0.03) continue;
+    const t = [e.a, e.b].map(q => (q.x - A.x) * u.x + (q.y - A.y) * u.y), a = Math.min(...t), b = Math.max(...t); if (Math.min(b, run.to) - Math.max(a, run.from) > 0.05) out.push({ r, e, sd: c > 0 ? 'n' : 'm', a, L: e.L });
+  }
+  return out.sort((p, q) => p.sd === q.sd ? p.a - q.a : p.sd < q.sd ? 1 : -1);
+}
+function drawWallSideDims(f, w) {   // ausgewählte Wand: lichte Maße auf beiden Seiten, außen die ganze Länge
+  const { A, u, n } = wallFrame(f, w), S = wallSides(f, w), run = wallRun(f, w), xs = f.nodes.map(q => q.x), ys = f.nodes.map(q => q.y), look = { force: true, color: C.sel, font: '700 13px Inter, system-ui' };
+  for (const sd of ['n', 'm']) {
+    const k = sd === 'n' ? 1 : -1, L = S.filter(q => q.sd === sd), at = t => ({ x: A.x + u.x * t + n.x * k * w.thickness / 2, y: A.y + u.y * t + n.y * k * w.thickness / 2 });
+    const put = (a, b, off) => dimLine(a, b, (((b.x - a.x) * n.y - (b.y - a.y) * n.x) * k > 0 ? 1 : -1) * off, fmt(dist(a, b)), look);
+    if (L.length) for (const q of L) put(q.e.a, q.e.b, 15); else {   // außen steht das Maß schon in der Maßkette
+      const a = at(run.from), b = at(run.to), m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, rim = Math.min(Math.abs(n.x) > 0.9 ? Math.min(m.x - Math.min(...xs), Math.max(...xs) - m.x) : 9, Math.abs(n.y) > 0.9 ? Math.min(m.y - Math.min(...ys), Math.max(...ys) - m.y) : 9) < 0;
+      if (!(rim && vopt('dimOuter'))) put(a, b, 24);
+    }
+  }
+}
+function renderView(p, f, kind, el) {
+  const ro = (l, v) => v == null || v === '' ? '' : h('div', { class: 'row ro' }, h('label', {}, l), h('div', {}, v)), stat = L => h('div', { class: 'stat' }, L.filter(Boolean).map(([v, l]) => h('div', {}, h('b', {}, v), h('span', {}, l))));
+  const go = (k, e) => () => { selection = { kind: k, id: e.id }; renderPanel(); requestDraw(); dirty3d = true; }, list = L => h('div', { class: 'list' }, L), it1 = (ic, t, s, fn) => h('div', { class: 'it', onclick: fn }, h('span', {}, ic), h('span', { class: 'grow' }, t), h('span', { class: 'sub' }, s));
+  const B = []; if (viewMode !== '3d' && !elev.on && !/link|dim|node/.test(kind)) B.push(h('button', { onclick: () => { closeSheetOnMobile(); setViewMode('3d'); } }, '🧊 In 3D zeigen'));
+  const openList = ops => list(ops.map(o => it1(elIcon('opening', o), elName(f, 'opening', o), `${fmt(o.width)} × ${fmt(o.height)} m`, go('opening', o))));
+  if (kind === 'wall') {
+    const run = wallRun(f, el), S = wallSides(f, el); p.append(stat([[fmt(run.len) + ' m', 'ganze Länge'], [cmText(el.thickness), 'Stärke'], [fmt(wallHeight(f, el)) + ' m', 'Höhe']]));
+    if (S.length) p.append(h('h3', {}, 'Lichte Länge im Raum'), list(S.map(q => it1('⬚', q.r.name || 'Raum', fmt(q.L) + ' m', go('room', q.r)))));
+    if (!elev.on) p.append(h('h3', {}, 'Wand von vorne ansehen'), h('div', { class: 'btns', style: 'margin-top:2px' }, ['n', 'm'].map(sd => h('button', { class: 'primary', onclick: () => { openWallSide(f, el, sd); closeSheetOnMobile(); } }, wallSideName(f, el, sd).replace(/[„“]/g, '')))));
+    const ops = f.openings.filter(o => run.walls.some(w => w.id === o.wallId)); if (ops.length) p.append(h('h3', {}, `Fenster und Türen (${ops.length})`), openList(ops));
+  } else if (kind === 'opening') {
+    p.append(stat([[fmt(el.width) + ' m', 'Breite'], [fmt(el.height) + ' m', 'Höhe'], el.type === 'window' ? [fmt(el.sill) + ' m', 'Brüstung'] : null]), ro('Oberkante', fmt(el.sill + el.height) + ' m über Boden'));
+    const X = openAxis(f, el); if (X) { const W = openWords(X), N2 = openNear(f, el, X, openSide(f, el, X)); N2.forEach((q, i) => { if (q) p.append(ro('Abstand ' + W.side(i ? 1 : -1), fmt(Math.abs(q.t - X.c) - el.width / 2) + ' m')); }); }
+    const w = wallById(f, el.wallId); if (w) p.append(ro('Wand', h('a', { href: '#', onclick: e => { e.preventDefault(); go('wall', w)(); } }, elName(f, 'wall', w))));
+  } else if (kind === 'room') {
+    const E = roomEdges(el.points), xs = el.points.map(q => q.x), ys = el.points.map(q => q.y), A = roomArea(f, el); if (BAU) p.append(bauRoomBox(el));
+    p.append(stat([[fmt(A) + ' m²', 'Fläche'], [fmt(ceilZ(f, el)) + ' m', 'Raumhöhe'], [fmt(polyPerimeter(el.points), 1) + ' m', 'Umfang']]));
+    if (E.length === 4) p.append(ro('Breite × Tiefe', `${fmt(Math.max(...xs) - Math.min(...xs))} × ${fmt(Math.max(...ys) - Math.min(...ys))} m`)); else if (!el.shape || el.shape.type !== 'circle') p.append(ro('Wandlängen', E.map(e => fmt(e.L)).join(' · ') + ' m'));
+    p.append(ro('Bodenbelag', el.floorMaterial), ro('Fußbodenaufbau', el.fb && el.fb.layers.length ? cm1(fbSum(el)) : ''), ro('Decke', el.dk ? `${cm1(el.dk.drop)} abgehängt` : ''));
+    if (el.fb && el.fb.layers.length) p.append(h('h3', {}, 'Schichten im Boden'), list(el.fb.layers.map(l => h('div', { class: 'it', style: 'cursor:default' }, h('span', { class: 'swatch', style: `background:${FL[l.k].c}` }), h('span', { class: 'grow' }, FL[l.k].n), h('span', { class: 'sub' }, l.d ? fmt(l.d, l.d % 1 ? 1 : 0) + ' mm' : '')))));
+    if (el.fb || el.dk) B.push(h('button', { onclick: () => matDlg('room') }, '📋 Material'));
+    const its = f.items.filter(q => pointInPoly(q, el.points)); if (its.length) p.append(h('h3', {}, `Im Raum (${its.length})`), list(its.map(q => it1(elIcon('item', q), q.name, '', go('item', q)))));
+  } else if (kind === 'item') {
+    const m = v => fmt(v) + ' m', mount = isMount(el) && el.type !== 'meterriss'; p.append(stat([[m(el.w), 'Breite'], [m(el.d), 'Tiefe'], [m(el.h), 'Höhe']]));
+    if (mount) p.append(ro('Höhe Mitte', m(el.z + el.h / 2) + ' über Boden')); else if (el.z > 0.005 && el.type !== 'meterriss') p.append(ro('Unterkante', m(el.z) + ' über Boden'));
+    if (el.type === 'meterriss') p.append(ro('Höhe', `1,00 m über Fertigfußboden, ${fmt(1 + buildUp(f, roomAt(f, el)), 3)} m über Rohboden`));
+    if (GANGS.has(el.type) && (el.gang || 1) > 1) p.append(ro('Im Rahmen', el.gang + '-fach')); for (const [k, l, opts] of OBJ_OPTS[el.type] ? OBJ_OPTS[el.type](el) : []) p.append(ro(l, (opts.find(q => q[0] === optVal(el, k)) || [])[1]));
+    if (el.type === 'treppe') { const n = stairSteps(el); p.append(ro('Stufen', `${n} Steigungen, je ${fmt(el.h / n * 100, 1)} cm hoch, Auftritt ${fmt(stairPath(el).going * 100, 1)} cm`)); }
+    if (el.type === 'schacht') { p.append(h('h3', {}, `Leitungen im Schacht (${(el.media || []).reduce((s, q) => s + (q.n || 1), 0)})`), shaftSvg(f, el), list((el.media || []).map(q => h('div', { class: 'it', style: 'cursor:default' }, h('span', { class: 'swatch', style: `background:${MED[q.m].c}` }), h('span', { class: 'grow' }, medName(q.m, q.s)), h('span', { class: 'sub' }, (q.n || 1) + ' ×'))))); }
+    const W = { h: { '-1': 'links', 1: 'rechts' }, v: { '-1': 'oben', 1: 'unten' } }, g = chimGaps(f, el).filter(q => q.gap > 0.004 && q.gap < 12), r = f.rooms.find(q => pointInPoly(el, q.points));
+    if (g.length) p.append(h('h3', {}, 'Abstand zur Wand'), h('div', {}, g.map(q => ro(W[q.ax][q.dir], m(q.gap))))); if (r) p.append(ro('Raum', h('a', { href: '#', onclick: e => { e.preventDefault(); go('room', r)(); } }, r.name)));
+  } else if (kind === 'pipe') {
+    const L = pipeLen(f, el); p.append(stat([[fmt(L.sum) + ' m', medParts(el.m).length > 1 ? 'Länge je Rohr' : 'Länge'], [fmt(L.run) + ' m', 'waagerecht'], [fmt(L.v) + ' m', 'senkrecht']]), ro('Größe', sizOf(el.m, el.s)[1]), ro('Verlegung', (LAGE.find(q => q[0] === el.lage) || [])[1] + (el.lage === 'wand' ? `, ${fmt(el.z ?? 0.3)} m hoch` : '')), ro('Von', L.a.name), ro('Nach', L.b.name));
+  } else if (kind === 'dim') p.append(stat([[fmt(dimGeom(el).L) + ' m', 'Maß'], [fmt(Math.abs(el.b.x - el.a.x)) + ' m', 'waagerecht'], [fmt(Math.abs(el.b.y - el.a.y)) + ' m', 'senkrecht']]));
+  else if (kind === 'link') for (const [l, q] of [['Von', el.a], ['Nach', el.b]]) p.append(ro(l, h('a', { href: '#', onclick: e => { e.preventDefault(); selectRef(q); } }, refName(q))));
+  if (B.length) p.append(h('div', { class: 'btns', 'data-nofold': 1 }, B));
+  const ls = kind === 'link' ? [] : linksOf(kind, el.id); if (ls.length) p.append(h('h3', {}, `Verknüpfungen (${ls.length})`), list(ls.map(l => { const o = l.a.kind === kind && l.a.id === el.id ? l.b : l.a, q = resolveRef(o); return it1(q ? elIcon(o.kind, q.el) : '🔗', refName(o), l.label || '', () => selectRef(o)); })));
+  const pr = (el.props || []).filter(q => q.k || q.v); if (pr.length) p.append(h('h3', {}, 'Angaben'), h('div', {}, pr.map(q => ro(q.k, q.v))));
+  if (kind === 'link') { if (el.notes) p.append(h('h3', {}, 'Notizen'), h('div', {}, el.notes)); return; }
+  p.append(h('h3', {}, `Fotos${(el.photos || []).length ? ` (${el.photos.length})` : ''}`), photosSection(el)); const ta = h('textarea', { placeholder: 'Freitext …' }); ta.value = el.notes || ''; ta.addEventListener('input', () => { el.notes = ta.value; }); ta.addEventListener('change', commit); p.append(h('h3', {}, 'Notizen'), ta);
+}
+
 /* ---------- Einbettung im Bauablaufplan (?embed=bau) ----------
    Der Bauablaufplan zeigt diese App im Reiter „Grundriss“ (iframe) und redet per postMessage mit ihr:
    ← bau-progress { rooms: { 'küche': { open, done, total } } }  Aufgaben je Raumname (klein geschrieben)
    → grundriss-rooms { rooms: ['Küche', …] }                     Raumnamen für die Raumauswahl im Aufgabenformular
    → grundriss-room  { name }                                    Raum antippen → Aufgaben im Bauablaufplan zeigen/anlegen
+   → grundriss-nav   { hide }                                    Projekt offen → Reiterleiste unten ausblenden, Hauptmenü → zeigen
+   ← bau-open                                                    Reiter „Grundriss“ angetippt → zuletzt benutztes Projekt öffnen
    Nachrichten werden nur vom bzw. an das Elternfenster angenommen. */
 const BAU = new URLSearchParams(location.search).get('embed') === 'bau' && window.parent !== window;
 let bauProgress = null;
@@ -6899,7 +7206,9 @@ function bauRoomBox(el) {
 if (BAU) {
   document.body.classList.add('embed');
   window.addEventListener('message', e => {
-    if (e.source !== window.parent || !e.data || e.data.type !== 'bau-progress') return;
+    if (e.source !== window.parent || !e.data) return;
+    if (e.data.type === 'bau-open') { openLast(); return; }
+    if (e.data.type !== 'bau-progress') return;
     bauProgress = e.data.rooms || {};
     requestDraw(); if (selection && selection.kind === 'room') renderPanelSoon();
   });
@@ -6912,7 +7221,7 @@ document.querySelectorAll('.app-ver').forEach(e => e.textContent = 'v' + APP_VER
 init3D();
 initWalkInput();
 new ResizeObserver(resize2D).observe($('#wrap2d'));
-setViewMode(viewMode);
+applyView(); setViewMode(viewMode);
 refreshAll(); updateUndoBtns(); updateInstallButtons();
 (async () => {
   await Store.init();
