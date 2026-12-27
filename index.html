@@ -603,8 +603,12 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.38';
+const APP_VERSION = '1.2.39';
 const CHANGELOG = [
+  { v: '1.2.39', items: ['Raummaße am Handy eintragen: blaue Zahl im Plan antippen, gemessenes Maß eingeben, fertig. Außenmaß bleibt, Wandstärken gleichen sich an',
+    'Geht auch über die Karte von Raum oder Wand und in der Wandansicht: in 3D auf die Wand tippen, dann unten auf die Länge',
+    'In kleinen Räumen zeigt der erste Tipp die Raumkarte, der zweite Tipp auf die Zahl öffnet das Maß',
+    'Auch am Rechner lässt sich die Wandlänge jetzt direkt in der Wandansicht eintragen'] },
   { v: '1.2.38', items: ['Außenmaß und gemessenes Innenmaß gelten jetzt beide: Tippe das lichte Maß eines Raumes an und trage ein, was du gemessen hast. Das Außenmaß bleibt, die Wandstärken gleichen sich an',
     'Du kannst wählen, ob sich alle beteiligten Wände gleichmäßig angleichen oder nur eine bestimmte. Danach siehst du, welche Wand jetzt wie dick ist',
     'Ist eine Wandstärke wirklich gemessen, setzt du bei der Wandstärke den Haken „Stärke ist gemessen“. Dann bleibt sie, und die anderen Wände gleichen sich an',
@@ -2485,6 +2489,7 @@ function dimDots(pts, col, r = 2.6) {
   for (const p of pts) { ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fill(); ctx.stroke(); }
   ctx.restore();
 }
+const dimTap = act => !!act && (!viewOnly() || (act.type === 'room' && !!roomDimState(F(), F().rooms.find(r => r.id === act.roomId), act.i)));   // am Handy nur die lichten Raummaße
 function dimLine(a, b, off, text, o = {}) {   // a, b in Welt-Koordinaten; off = Abstand in Bildschirm-Pixeln (Vorzeichen = Seite)
   const A = w2s(a), B = w2s(b), dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy); if (L < 4) return;
   const ux = dx / L, uy = dy / L, nx = -uy, ny = ux, mv = o.mv, def = off;
@@ -2507,7 +2512,7 @@ function dimLine(a, b, off, text, o = {}) {   // a, b in Welt-Koordinaten; off =
   let ang = Math.atan2(uy, ux); if (ang > Math.PI / 2 + 1e-3 || ang < -Math.PI / 2 - 1e-3) ang += Math.PI;
   ctx.font = o.font || '500 11.5px Inter, system-ui'; const tw = ctx.measureText(text).width;
   if (tw + 6 > L && !o.force) {   // Zahl passt nicht: die kurze Linie selbst bleibt antippbar
-    if (o.act) dimHits.push({ cx: (P.x + Q.x) / 2, cy: (P.y + Q.y) / 2, ang, w: L, h: 8, act: o.act, mv: mv && { ...mv, a, b, def: def / view.s * mv.sg, P, Q } });
+    if (dimTap(o.act)) dimHits.push({ cx: (P.x + Q.x) / 2, cy: (P.y + Q.y) / 2, ang, w: L, h: 8, act: o.act, mv: mv && { ...mv, a, b, def: def / view.s * mv.sg, P, Q } });
     ctx.restore(); return;
   }
   const ts = Math.sign(off) || 1;   // Zahl auf der von der Kante abgewandten Seite der Maßlinie
@@ -2515,7 +2520,7 @@ function dimLine(a, b, off, text, o = {}) {   // a, b in Welt-Koordinaten; off =
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = 'rgba(251,251,248,.75)'; ctx.fillRect(-tw / 2 - 1, -5, tw + 2, 10);   // nur leicht freistellen
   ctx.fillStyle = col; ctx.fillText(text, 0, 0);
-  if (o.act && !viewOnly()) {   // änderbar: dezent unterstreichen und merken
+  if (dimTap(o.act)) {   // änderbar: dezent unterstreichen und merken
     ctx.strokeStyle = col; ctx.globalAlpha = 0.45; ctx.lineWidth = 1; ctx.setLineDash([2, 2]);
     ctx.beginPath(); ctx.moveTo(-tw / 2, 6); ctx.lineTo(tw / 2, 6); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
     dimHits.push({ cx: (P.x + Q.x) / 2 + nx * ts * 7.5, cy: (P.y + Q.y) / 2 + ny * ts * 7.5, ang, w: tw + 4, h: 12, act: o.act, mv: mv && { ...mv, a, b, def: def / view.s * mv.sg, P, Q } });
@@ -2532,9 +2537,8 @@ function roomEdges(P) {
   return idx.map((i, k) => { const a = P[i], b = P[idx[(k + 1) % idx.length]]; return { i, a, b, L: dist(a, b), dx: b.x - a.x, dy: b.y - a.y, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; });
 }
 let sideEdges = null;   // am Handy: Kanten der angetippten Wand, deren Maß schon hervorgehoben dasteht
-function drawRoomDims(r) {
-  if (r.shape) { drawShapeDims(r, shapeOf(r)); return; }
-  const P = r.points, edges = roomEdges(P), n = edges.length;
+function dimEdges(P) {
+  const edges = roomEdges(P), n = edges.length;
   let show = edges;
   const rect = n === 4 && edges.every((e, i) => { const g = edges[(i + 1) % 4]; return Math.abs(e.dx * g.dx + e.dy * g.dy) < 1e-3 * e.L * g.L + 1e-6; });
   if (rect) {   // Rechteck: nur oben und links bemaßen
@@ -2542,6 +2546,13 @@ function drawRoomDims(r) {
     const vt = edges.filter(e => Math.abs(e.dy) > Math.abs(e.dx)).sort((p, q) => p.mx - q.mx)[0];
     show = [hz, vt].filter(Boolean); if (show.length < 2) show = edges.slice(0, 2);
   }
+  return { rect, show };
+}
+// Zustand eines lichten Maßes ('fix', 'dep', 'free'); null = hängt nicht an zwei Wänden, nicht änderbar
+const roomDimState = (f, r, i) => r.shape ? null : (dimInfo(f).rooms.get(r.id) || [])[i] || null;
+function drawRoomDims(r) {
+  if (r.shape) { drawShapeDims(r, shapeOf(r)); return; }
+  const P = r.points, { rect, show } = dimEdges(P);
   for (const e of show) {
     if (e.L * view.s < (isMobile() || isPhone() ? 64 : 40) || (sideEdges && sideEdges.has(r.id + ':' + e.i))) continue;
     // nach innen versetzen: prüfen, auf welcher Seite der Kante der Raum liegt
@@ -3151,7 +3162,7 @@ async function dependentDlg(f, path, ax, S, A) {
   const why = path.fixes.length ? `Es ergibt sich aus den festen Maßen ${vals}${path.ground ? ' und dem festen Außenmaß' : ''}${tf.length ? ' sowie den fest eingetragenen Wandstärken' : ''}.` : `Es liegt zwischen zwei Außenwänden, und das Außenmaß ist fest${tf.length ? ', ebenso die Wandstärken' : ''}.`;
   const acts = [{ label: 'OK', value: null, primary: true }];
   if (dimEditing) acts.unshift({ label: 'Maß löschen', value: 'del', danger: true });
-  if (path.ground && ax) acts.unshift({ label: '🔓 Außenmaß lösen', value: 'def' });
+  if (path.ground && ax && !viewOnly()) acts.unshift({ label: '🔓 Außenmaß lösen', value: 'def' });
   if (path.fixes.length) acts.unshift({ label: '🔓 Diese Maße lösen', value: 'fix' });
   if (tf.length) acts.unshift({ label: '🔓 Wandstärken lösen', value: 'thick' });
   const mv = dimEditing;
@@ -3890,7 +3901,7 @@ function pointerEnd(e) {
   else if (m.mode === 'tap' && !m.moved) toolDown(m.start, e);
   else if (m.mode === 'dimdrag') { commit(); renderPanel(); }
   else if (m.mode === 'dimtap' && !m.moved) { if (m.onNum) tapDim(m.dim); else { const hh = hitTest(F(), m.start); selection = hh ? { kind: hh.kind, id: hh.id } : null; renderPanel(); dirty3d = true; } }
-  else if (m.mode === 'clickpan' && !m.moved && viewOnly()) viewTap(m.hit, m.start);
+  else if (m.mode === 'clickpan' && !m.moved && viewOnly()) { const d = tool === 'select' && !walk.active && dimHitAt(m.sx, m.sy); if (d) viewDimTap(d.act, m.start); else viewTap(m.hit, m.start); }
   else if (m.mode === 'clickpan' && !m.moved) { selection = m.hit ? { kind: m.hit.kind, id: m.hit.id } : null; renderPanel(); dirty3d = true; }
   // Doppeltippen erkennen (Touch)
   if (m.type === 'touch' && !m.moved) {
@@ -5194,7 +5205,7 @@ function renderOverview(p, f) {
     const ro = (l, v) => h('div', { class: 'row ro' }, h('label', {}, l), h('div', {}, v)), mt = f.pipes.length || f.rooms.some(r => r.fb || r.dk) || f.items.some(it => it.type === 'schacht');
     p.append(h('h3', {}, 'Stockwerk'), ro('Höhenlage', fmt(f.elevation) + ' m'), ro('Raumhöhe', fmt(f.height) + ' m'), ro('Deckenstärke', cmText(f.slab)), okffb(f) > 0 ? ro('Rohbauhöhe', fmt(f.height + okffb(f)) + ' m') : '',
       h('div', { class: 'btns', 'data-nofold': 1 }, mt ? h('button', { onclick: () => matDlg('floor') }, '📋 Materialliste') : null),
-      h('p', { class: 'muted', style: 'font-size:12px;margin-top:12px' }, 'Am Handy siehst du dir alles an und änderst Maße von Fenstern, Türen und Objekten. Gezeichnet wird am Rechner. ', h('span', { class: 'sync-info' }, syncText()), ` · Version ${APP_VERSION}`));
+      h('p', { class: 'muted', style: 'font-size:12px;margin-top:12px' }, 'Am Handy siehst du dir alles an, trägst nachgemessene Raummaße ein und änderst Maße von Fenstern, Türen und Objekten. Gezeichnet wird am Rechner. ', h('span', { class: 'sync-info' }, syncText()), ` · Version ${APP_VERSION}`));
     return;
   }
   p.append(h('h3', {}, 'Stockwerk'));
@@ -7840,14 +7851,15 @@ function elevFlip() {
 
 /* ---------- Werkzeugleiste ---------- */
 function elevHint() {   // am Handy: was gerade antippbar ist
-  const on = selection && /^(item|opening)$/.test(selection.kind), o = $('#elevOpts'); o.innerHTML = ''; o.append(h('div', { class: 'erow muted' }, on ? '✏️ Unterstrichenes Maß antippen zum Ändern' : 'Fenster, Tür oder Dose antippen'));
+  const on = selection && /^(item|opening)$/.test(selection.kind), o = $('#elevOpts'); o.innerHTML = ''; o.append(h('div', { class: 'erow muted' }, on ? '✏️ Unterstrichenes Maß antippen zum Ändern' : 'Fenster, Tür, Dose oder unterstrichenes Maß antippen'));
 }
+const elevTitle = g => `${viewOnly() ? (g.room ? g.room.name || 'Raum' : 'Außen') : wallSideName(g.f, g.w, g.k > 0 ? 'n' : 'm').replace(/[„“]/g, '')} · ${fmt(g.L)} m`;
 function renderElevBar() {
   const el = $('#elevBar'), g = elevGeom(); el.innerHTML = ''; if (!g) return;
   const btn = (l, fn, on, tt) => { const b = h('button', { class: 'chip' + (on ? ' active' : ''), title: tt, onclick: fn }); b.innerHTML = l; return b; };
   const sd = g.k > 0 ? 'n' : 'm', turn = g.room || elevOuter(g).length > 1;
   el.append(h('div', { class: 'erow' }, btn(svg('x') + (elevMobile() ? '' : 'Fertig'), () => closeElev(), false, 'Wandansicht schließen (Esc)'),
-    h('div', { class: 'enav' }, turn ? btn('◀', () => elevTurn(-1), false, 'Wand links davon') : null, h('b', { class: 'ettl' }, `${viewOnly() ? (g.room ? g.room.name || 'Raum' : 'Außen') : wallSideName(g.f, g.w, sd).replace(/[„“]/g, '')} · ${fmt(g.L)} m`), turn ? btn('▶', () => elevTurn(1), false, 'Wand rechts davon') : null),
+    h('div', { class: 'enav' }, turn ? btn('◀', () => elevTurn(-1), false, 'Wand links davon') : null, h('b', { class: 'ettl' }, elevTitle(g)), turn ? btn('▶', () => elevTurn(1), false, 'Wand rechts davon') : null),
     btn('⇄' + (elevMobile() ? '' : ' Rückseite'), elevFlip, false, 'Andere Seite dieser Wand zeigen'), btn('⚡' + (elevMobile() ? '' : ' Leitungszonen'), () => { elev.zones = !elev.zones; renderElevBar(); requestDraw(); }, elev.zones, 'Übliche Installationszonen einblenden')));
   if (viewOnly()) { elev.tool = null; elevHint(); return; }
   const pick = k => { elev.tool = elev.tool === k ? null : k; if (elev.tool) { selection = { kind: 'wall', id: g.w.id }; renderPanel(); closeSheetOnMobile(); } renderElevBar(); requestDraw(); };
@@ -7883,7 +7895,8 @@ function drawElev() {
   const cuts = [0, g.L]; for (const q of ops) cuts.push(clamp(q.a, 0, g.L), clamp(q.b, 0, g.L)); for (const q of items) if (q.mount && !q.back) cuts.push(q.c);
   const ch = [...new Set(cuts.map(r3))].sort((a, b) => a - b).filter((v, i, l) => !i || v - l[i - 1] > 0.004), y1 = pz(0) + 28, y2 = pz(0) + (ch.length > 2 ? 54 : 28);
   if (ch.length > 2) for (let i = 1; i < ch.length; i++) elevDim(c, px(ch[i - 1]), y1, px(ch[i]), y1, fmt(ch[i] - ch[i - 1]), '#6b7280', null, pz(0) + 6);
-  elevDim(c, px(0), y2, px(g.L), y2, fmt(g.L), C.text, null, pz(0) + 6); elevDim(c, px(0) - 26, pz(0), px(0) - 26, pz(g.H), fmt(g.H), C.text, null, px(0) - 4);
+  const rs = g.room && roomDimState(g.f, g.room, g.edges[g.edge].i); elevDim(c, px(0), y2, px(g.L), y2, fmt(g.L), rs === 'free' ? '#2f6fec' : C.text, rs ? { k: 'room', roomId: g.room.id, i: g.edges[g.edge].i } : null, pz(0) + 6); elevDim(c, px(0) - 26, pz(0), px(0) - 26, pz(g.H), fmt(g.H), C.text, null, px(0) - 4);
+  const tt = $('#elevBar .ettl'); if (tt && tt.textContent !== elevTitle(g)) tt.textContent = elevTitle(g);   // Länge geändert oder rückgängig gemacht
   // ausgewähltes Element: Rahmen und antippbare Maße
   if (sel) { const [x, y, w, hh] = rect(sel.a, sel.z0, sel.b, sel.z1); c.strokeStyle = C.sel; c.lineWidth = 2; c.strokeRect(x - 3, y - 3, w + 6, hh + 6); elevSelDims(c, g, sel, ops, px, pz); }
   if (elev.tool && elev.mouse && !isTouch()) elevGhost(c, g, ops, items, rect, px, pz, s);
@@ -7994,6 +8007,7 @@ function elevMoveOpening(g, o, X) {   // true = genau dort; sonst verhindert ein
   const s = project.settings.snapGrid; project.settings.snapGrid = false; placeOpening(g.f, o, g.P(X), g.walls); project.settings.snapGrid = s; return Math.abs(g.at(openingFrame(g.f, o).c) - X) < 0.004;
 }
 async function elevEdit(act) {
+  if (act.k === 'room') { await editDim({ type: 'room', roomId: act.roomId, i: act.i }); return; }
   const g = elevGeom(); if (!g || !act.k) return; const ops = elevOpenings(g), q = [...elevItems(g), ...ops].find(e => e.kind === act.kind && e.id === act.id); if (!q) return; const o = q.o;
   if (q.kind === 'opening' && (act.k === 'hold' || act.k === 'left' || act.k === 'right')) {   // Abstand zu Ecke oder Nachbaröffnung: eingeben = fest
     const M = elevOpenMeas(g, o); if (act.k === 'hold') { if (M) await openGapDlg(g.f, M.r, { o: o.id, k: M.k }, o.id); return; }
@@ -8603,6 +8617,10 @@ function viewLift(y) {   // Bildschirmhöhe y soll über der offenen Karte liege
   if (!isMobile()) return; const free = CH + 58 - $('#panel').offsetHeight; if (y <= free - 50) return;
   const d = y - Math.max(70, free * 0.55); view.oy -= d; viewUp = { d: (viewUp && viewUp.oy === view.oy + d ? viewUp.d : 0) + d, oy: view.oy, s: view.s }; requestDraw();
 }
+function viewDimTap(act, p) {   // Maßzahl angetippt; im kleinen Raum verdeckt sie fast alles, dort zeigt der erste Tipp die Karte
+  const r = F().rooms.find(q => q.id === act.roomId), side = k => { const v = r.points.map(q => q[k]); return (Math.max(...v) - Math.min(...v)) * view.s; };
+  if (r && !(selection && (selection.kind === 'wall' || selection.id === r.id)) && Math.min(side('x'), side('y')) < 70) viewTap({ kind: 'room', id: r.id }, p); else editDim(act);
+}
 function viewTap(hh, p) {   // Antippen im Plan: auswählen, Karte zeigen, Stelle sichtbar halten
   const k = hh && ({ roomVertex: 'room', dimEnd: 'dim', itemCorner: 'item', pipePt: 'pipe', node: null }[hh.kind] ?? hh.kind);
   selection = k ? { kind: k, id: hh.id } : null; if (k === 'wall') secAt = { id: hh.id, p: { x: p.x, y: p.y } }; renderPanel(); dirty3d = true; if (!selection) { closeSheetOnMobile(); return; }
@@ -8643,7 +8661,7 @@ function openSec(f, w, q, sd = q.sd) { const { n } = wallFrame(f, w), k = sd ===
 function drawWallSideDims(f, w) {   // ausgewählte Wand: lichtes Maß des Abschnitts, ohne Raum daran die ganze Länge
   const { A, u, n } = wallFrame(f, w), q = wallSec(f, w), run = wallRun(f, w), k = q && q.sd === 'm' ? -1 : 1, at = t => ({ x: A.x + u.x * t + n.x * k * w.thickness / 2, y: A.y + u.y * t + n.y * k * w.thickness / 2 });
   const a = q ? q.e.a : at(run.from), b = q ? q.e.b : at(run.to);
-  dimLine(a, b, (((b.x - a.x) * n.y - (b.y - a.y) * n.x) * k > 0 ? 1 : -1) * (q ? 15 : 24), fmt(dist(a, b)), { force: true, color: C.sel, font: '700 13px Inter, system-ui' });
+  dimLine(a, b, (((b.x - a.x) * n.y - (b.y - a.y) * n.x) * k > 0 ? 1 : -1) * (q ? 15 : 24), fmt(dist(a, b)), { force: true, color: C.sel, font: '700 13px Inter, system-ui', act: q && viewOnly() ? { type: 'room', roomId: q.r.id, i: q.e.i } : null });
 }
 /* ---------- Maße am Handy ändern ----------
    Gezeichnet wird am Rechner, aber vorhandene Fenster, Türen, Dosen und Objekte lassen sich vor Ort nachmessen und eintragen. */
@@ -8670,16 +8688,22 @@ async function viewEdit(f, kind, el, k) {   // Maß aus der Karte ändern
   if (z < -0.001 || ((k !== 'w' && k !== 'd') && z + hh > H + 0.001)) { toast('Das passt nicht in die Wandhöhe.'); return; } if (/^[hwd]$/.test(k) && v < 0.02) { toast('Das Maß ist zu klein.'); return; }
   if (k === 'h') el[O ? 'height' : 'h'] = v; else if (k === 'zc') el.z = Math.max(0, z); else el[k] = v; changed();
 }
+function roomSides(f, r, E) {   // Raumkanten mit Namen: welche Wand, bei mehreren auf einer Seite mit dem Raum dahinter
+  const L = E.filter(e => e.L > 0.1).map(e => { const m = { x: -e.dy / e.L, y: e.dx / e.L }, inn = pointInPoly({ x: e.mx + m.x * 0.03, y: e.my + m.y * 0.03 }, r.points), o = inn ? { x: -m.x, y: -m.y } : m;
+    return { e, o, l: 'Wand ' + (Math.abs(o.x) > Math.abs(o.y) ? (o.x > 0 ? 'rechts' : 'links') : o.y > 0 ? 'unten' : 'oben') }; }), many = k => L.filter(q => q.l === k).length > 1;
+  for (const q of L.filter(q => many(q.l)).map(q => [q, sideRoomName(f, { x: q.e.mx, y: q.e.my }, q.o)])) q[0].l += q[1] === 'außen' ? ' (außen)' : ' zu ' + q[1];
+  const n = {}; return L.map(q => { const k = n[q.l] = (n[q.l] || 0) + 1; return [q.l + (k > 1 ? ' ' + k : ''), q.e]; });
+}
 function renderView(p, f, kind, el) {
   const ro = (l, v) => v == null || v === '' ? '' : h('div', { class: 'row ro' }, h('label', {}, l), h('div', {}, v)), stat = L => h('div', { class: 'stat' }, L.filter(Boolean).map(([v, l, fn]) => h('div', fn ? { class: 'ed', role: 'button', tabindex: 0, title: l + ' ändern', onclick: fn } : {}, h('b', {}, v), h('span', {}, l)))), roE = (l, v, fn) => h('div', { class: 'row ro' }, h('label', {}, l), h('div', {}, h('span', { class: 'ed', role: 'button', tabindex: 0, onclick: fn }, v)));
-  const edt = k => () => viewEdit(f, kind, el, k), note = () => h('div', { class: 'muted', style: 'font-size:12px;margin:2px 0 8px' }, '✏️ Unterstrichene Maße antippen zum Ändern.'), atWall = () => h('button', { class: 'primary', onclick: () => { closeSheetOnMobile(); elevShow(f, kind, el); } }, '🔲 An der Wand zeigen');
+  const edt = k => () => viewEdit(f, kind, el, k), note = () => h('div', { class: 'muted', style: 'font-size:12px;margin:2px 0 8px' }, '✏️ Unterstrichene Maße antippen zum Ändern.'), dimNote = () => h('div', { class: 'muted', style: 'font-size:12px;margin:2px 0 8px' }, '✏️ Nachgemessen? Unterstrichenes Maß antippen und eintragen. 🔒 = fest.'), atWall = () => h('button', { class: 'primary', onclick: () => { closeSheetOnMobile(); elevShow(f, kind, el); } }, '🔲 An der Wand zeigen');
   const go = (k, e) => () => { selection = { kind: k, id: e.id }; renderPanel(); requestDraw(); dirty3d = true; }, list = L => h('div', { class: 'list' }, L), it1 = (ic, t, s, fn) => h('div', { class: 'it', onclick: fn }, h('span', {}, ic), h('span', { class: 'grow' }, t), h('span', { class: 'sub' }, s));
   const B = []; if (elev.on) B.push(h('button', { class: 'primary', onclick: () => { closeElev(); closeSheetOnMobile(); } }, '✕ Wandansicht schließen')); if (viewMode !== '3d' && !elev.on && !/link|dim|node/.test(kind)) B.push(h('button', { onclick: () => { closeSheetOnMobile(); setViewMode('3d'); } }, '🧊 In 3D zeigen'));
   const openList = ops => list(ops.map(o => it1(elIcon('opening', o), elName(f, 'opening', o), `${fmt(o.width)} × ${fmt(o.height)} m`, go('opening', o))));
   if (kind === 'dorm') { dormView(p, f, el, { ro, roE, stat, note, B }); return; }
   if (kind === 'wall') {
     const q = wallSec(f, el), run = wallRun(f, el), X = wallFrame(f, el), at = o => { const c = openingFrame(f, o).c; return (c.x - X.A.x) * X.u.x + (c.y - X.A.y) * X.u.y; }, back = q ? secOther(f, el, q) : [];
-    p.append(stat([[fmt(q ? q.L : run.len) + ' m', 'Länge'], [cmText(el.thickness), 'Stärke'], [fmt(wallHeight(f, el)) + ' m', 'Höhe']])); if (q) p.append(ro('Raum', h('a', { href: '#', onclick: e => { e.preventDefault(); go('room', q.r)(); } }, q.r.name || 'Raum')));
+    const ls = q && roomDimState(f, q.r, q.e.i); p.append(stat([[fmt(q ? q.L : run.len) + ' m', 'Länge' + (ls === 'fix' ? ' 🔒' : ''), ls && (() => editDim({ type: 'room', roomId: q.r.id, i: q.e.i }))], [cmText(el.thickness), 'Stärke'], [fmt(wallHeight(f, el)) + ' m', 'Höhe']])); if (ls) p.append(dimNote()); if (q) p.append(ro('Raum', h('a', { href: '#', onclick: e => { e.preventDefault(); go('room', q.r)(); } }, q.r.name || 'Raum')));
     if (back.length) p.append(h('h3', {}, 'Andere Seite'), list(back.map(o => it1('⬚', o.r.name || 'Raum', fmt(o.L) + ' m', () => { secAt = { id: el.id, p: secPt(f, el, o) }; go('wall', el)(); }))));
     if (!elev.on) p.append(h('h3', {}, 'Wand von vorne ansehen'), h('div', { class: 'btns', style: 'margin-top:2px' }, (q ? [[q.r.name || 'Raum', () => openSec(f, el, q)], ...(back.length ? back.map(o => [o.r.name || 'Raum', () => openSec(f, el, o)]) : [['Außen', () => openSec(f, el, q, q.sd === 'n' ? 'm' : 'n')]])] : ['n', 'm'].map(sd => [wallSideName(f, el, sd).replace(/[„“]/g, ''), () => openWallSide(f, el, sd)])).map(([l, fn]) => h('button', { class: 'primary', onclick: () => { fn(); closeSheetOnMobile(); } }, l))));
     const ops = f.openings.filter(o => run.walls.some(w => w.id === o.wallId) && (!q || secGap(q, at(o)) < 0.03)); if (ops.length) p.append(h('h3', {}, `Fenster und Türen (${ops.length})`), openList(ops));
@@ -8688,9 +8712,10 @@ function renderView(p, f, kind, el) {
     const X = openAxis(f, el); if (X) { const W = openWords(X), N2 = openNear(f, el, X, openSide(f, el, X)); N2.forEach((q, i) => { if (q) p.append(roE('Abstand ' + W.side(i ? 1 : -1), fmt(Math.abs(q.t - X.c) - el.width / 2) + ' m', () => editDim({ type: 'opgap', id: el.id, r: q.r, k: i ? 1 : -1 }))); }); } if (!elev.on) B.unshift(atWall());
     const w = wallById(f, el.wallId); if (w) p.append(ro('Wand', h('a', { href: '#', onclick: e => { e.preventDefault(); secAt = { id: w.id, p: openingFrame(f, el).c }; go('wall', w)(); } }, 'ansehen')));
   } else if (kind === 'room') {
-    const E = roomEdges(el.points), xs = el.points.map(q => q.x), ys = el.points.map(q => q.y), A = roomArea(f, el); if (BAU) p.append(bauRoomBox(el));
-    const wfl = f.roof && f.roof.type !== 'flach' ? livingArea(f, el) : null; p.append(stat([[fmt(A) + ' m²', 'Fläche'], [fmt(ceilZ(f, el)) + ' m', 'Raumhöhe'], wfl != null ? [fmt(wfl) + ' m²', 'Wohnfläche'] : [fmt(polyPerimeter(el.points), 1) + ' m', 'Umfang']]));
-    if (E.length === 4) p.append(ro('Breite × Tiefe', `${fmt(Math.max(...xs) - Math.min(...xs))} × ${fmt(Math.max(...ys) - Math.min(...ys))} m`)); else if (!el.shape || el.shape.type !== 'circle') p.append(ro('Wandlängen', E.map(e => fmt(e.L)).join(' · ') + ' m'));
+    const E = roomEdges(el.points), xs = el.points.map(q => q.x), ys = el.points.map(q => q.y), A = roomArea(f, el), D = dimEdges(el.points), ds = e => roomDimState(f, el, e.i), lk = e => ds(e) === 'fix' ? ' 🔒' : '', edE = e => ds(e) && (() => editDim({ type: 'room', roomId: el.id, i: e.i })), two = D.rect && D.show.length === 2 && D.show.every(ds), any = !two && E.some(ds); if (BAU) p.append(bauRoomBox(el));
+    const wfl = f.roof && f.roof.type !== 'flach' ? livingArea(f, el) : null; p.append(stat([...(two ? D.show.map((e, i) => [fmt(e.L) + ' m', (i ? 'Tiefe' : 'Breite') + lk(e), edE(e)]) : []), [fmt(A) + ' m²', 'Fläche'], [fmt(ceilZ(f, el)) + ' m', 'Raumhöhe'], wfl != null ? [fmt(wfl) + ' m²', 'Wohnfläche'] : [fmt(polyPerimeter(el.points), 1) + ' m', 'Umfang']]));
+    if (two) p.append(dimNote()); else if (any) p.append(h('h3', {}, 'Lichte Maße'), dimNote(), h('div', {}, roomSides(f, el, E).map(([l, e]) => edE(e) ? roE(l, fmt(e.L) + ' m' + lk(e), edE(e)) : ro(l, fmt(e.L) + ' m'))));
+    else if (E.length === 4) p.append(ro('Breite × Tiefe', `${fmt(Math.max(...xs) - Math.min(...xs))} × ${fmt(Math.max(...ys) - Math.min(...ys))} m`)); else if (!el.shape || el.shape.type !== 'circle') p.append(ro('Wandlängen', E.map(e => fmt(e.L)).join(' · ') + ' m'));
     p.append(ro('Bodenbelag', el.floorMaterial), ro('Fußbodenaufbau', el.fb && el.fb.layers.length ? cm1(fbSum(el)) : ''), ro('Decke', el.dk ? `${cm1(el.dk.drop)} abgehängt` : ''));
     if (el.fb && el.fb.layers.length) p.append(h('h3', {}, 'Schichten im Boden'), list(el.fb.layers.map(l => h('div', { class: 'it', style: 'cursor:default' }, h('span', { class: 'swatch', style: `background:${FL[l.k].c}` }), h('span', { class: 'grow' }, FL[l.k].n), h('span', { class: 'sub' }, l.d ? fmt(l.d, l.d % 1 ? 1 : 0) + ' mm' : '')))));
     if (el.fb || el.dk) B.push(h('button', { onclick: () => matDlg('room') }, '📋 Material'));

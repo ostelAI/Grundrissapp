@@ -66,6 +66,7 @@ Weitere Tasten am PC:
 
 **Am Handy** ist der Grundriss zum Ansehen und Nachmessen da, gezeichnet wird am Rechner:
 - Wand, Raum, Fenster, Objekt oder Leitung antippen: die Karte unten zeigt die Maße. Als Wand zählt nur der angetippte Abschnitt zwischen zwei Querwänden, nicht die ganze Hauslänge.
+- **Raummaße eintragen** (1.2.39): blaue Zahl im Plan antippen und das gemessene lichte Maß eingeben. Geht auch in der Karte von Raum oder Wand und in der Wandansicht unten an der Länge. In kleinen Räumen zeigt der erste Tipp die Karte, der zweite öffnet das Maß. Das Außenmaß lässt sich am Handy nicht ändern.
 - **Maße ändern:** in 3D auf Fenster, Tür oder Dose tippen, die Wand erscheint von vorne. Dann das unterstrichene Maß antippen und den neuen Wert eingeben. Dasselbe geht in der Karte, auch bei Möbeln. ↶ nimmt die Änderung zurück. Neu einzeichnen, verschieben mit dem Finger und löschen geht dort nicht.
 - In der Wandansicht blättern ◀ ▶ zur nächsten Wand im Raum, außen zum nächsten Abschnitt. Zurück geht es mit ✕ oben oder in der Karte unten mit *Wandansicht schließen*, auch im Vollbild.
 - 📏 misst zwischen zwei Punkten (wird nicht gespeichert), 👁 öffnet den Filter.
