@@ -37,7 +37,7 @@ Beim Öffnen erscheint das Hauptmenü mit allen deinen Projekten als Vorschaubil
 | Wand | `W` | Punkte setzen. Für eine exakte Länge die Zahl tippen + Enter, oder oben Länge eingeben und Richtung (→ ↓ ← ↑) wählen |
 | Raum | `R` | In einen umschlossenen Bereich klicken; der Raum wird erkannt (Alt+Klick = frei zeichnen) |
 | Tür / Fenster / Durchgang | `T` / `F` / `G` | Auf eine Wand klicken |
-| Objekt | `O` | Möbel, Küche, Bad, Elektro (Steckdose, Schalter, Lampe, Sicherungskasten …), Treppe |
+| Objekt | `O` | Möbel, Küche, Bad, Elektro (Steckdose, Schalter, Lampe, Zählerschrank, Unterverteiler …), Treppe |
 | Ausbau | `B` | Fußbodenaufbau und abgehängte Decke je Raum planen, mit Materialliste |
 | Meterriss | `H` | Höhenmarke 1,00 m über dem Fertigfußboden an die Wand setzen |
 | Leitung | `P` | Wasser, Heizung, Abwasser, Strom, Netzwerk oder Lüftung zeichnen |
@@ -76,6 +76,15 @@ Weitere Tasten am PC:
 **Filter** (👁 oder rechts in der Leiste): blendet Objektarten, Leitungen, Bauteile, Maße und Beschriftung aus, in 2D, 3D und in der Wandansicht. Ausgeblendetes lässt sich nicht aus Versehen anklicken. Was du neu setzt, wird automatisch wieder eingeblendet. Der Filter gilt nur auf dem jeweiligen Gerät und ändert das Projekt nicht.
 
 **Rechte Leiste:** Überschrift anklicken klappt einen Abschnitt auf oder zu, der Pfeil am Rand blendet die ganze Leiste aus.
+
+**Zwischenebene** (1.2.40): Raum anklicken → *Bodenhöhe*, oder ＋ neben den Stockwerken → *Zwischenebene*. Stufenzahl und Stufenhöhe eingeben, der Raum liegt dann tiefer oder höher, z. B. der Vorraum zum Hauseingang.
+- Die Stufen setzt die App auf Wunsch gleich vor die Tür zum Nachbarraum. Diese Tür sitzt auf dem oberen Boden, umstellbar an der Tür unter *Sitzt auf*.
+- Haustür, Fenster und Objekte im Raum gehen mit. Brüstung und *Über Boden* zählen ab dem Boden dieses Raums, auch in der Wandansicht.
+- Kellertreppe: im Keller unter den Raum setzen, sie endet von selbst auf der richtigen Höhe. *Führt hinauf zu* wählt ein anderes Ziel.
+
+**Zählerschrank und Unterverteiler** (1.2.40): Werkzeug „Objekt“ → *Elektro & Licht*. Größe rechts wählen, *Tür in 3D* öffnet den Schrank. Kabel lassen sich direkt anschließen. Die Größen sind gängige Richtwerte, die Auslegung macht der Elektriker.
+
+**Leitungen im Bogen** (1.2.40): In der Leiste oben oder an der Leitung unter *Ecken* einen Radius wählen oder *frei geschwungen*. Freie Kurven formst du über die Punkte: dazwischen ziehen setzt einen neuen, Doppelklick entfernt ihn. Abwasser- und Lüftungsrohre bekommen weiter Formstücke.
 
 **Treppenloch:** Im Stockwerk über der Treppe auf das Loch klicken (oder Treppe anklicken → *Kanten im Plan ziehen*). Kanten ziehen oder Maß anklicken. *Erste Stufen zudecken* lässt 2 m Kopfhöhe frei. Das *Treppenauge* der U-Form stellst du bei der Treppe ein.
 
