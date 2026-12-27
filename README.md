@@ -82,6 +82,16 @@ Weitere Tasten am PC:
 - Haustür, Fenster und Objekte im Raum gehen mit. Brüstung und *Über Boden* zählen ab dem Boden dieses Raums, auch in der Wandansicht.
 - Kellertreppe: im Keller unter den Raum setzen, sie endet von selbst auf der richtigen Höhe. *Führt hinauf zu* wählt ein anderes Ziel.
 
+**Zwischengeschoss** (1.2.42): Liegt ein Bereich mindestens 40 cm tiefer oder höher, steht er oben als eigener Reiter zwischen den Stockwerken. Anklicken zeigt nur diesen Bereich, der Rest ist blass (hineintippen = zurück). Noch ein Klick auf den Reiter: *Umbenennen*, *Höhe ändern*, *Bereich dazu zeichnen*, *Entfernen*.
+- Anlegen über ＋ → *Zwischengeschoss*: mit einer Treppe nach unten, als Teil eines Raums (ohne Trennwand, zwei Ecken anklicken) oder als ganzer Raum.
+
+**Treppe nach unten** (1.2.42): Werkzeug „Treppe“ → *Hinunter*, dann *ins Zwischengeschoss* oder *in den Keller* wählen und in den Raum klicken, von dem es hinuntergeht. `Q`/`E` dreht.
+- Ins Zwischengeschoss: Stufen und Stufenhöhe eingeben und sagen, was unten liegt: der Teil davor (ohne Wand) oder der Raum hinter der Wand.
+- In den Keller: Höhe und Loch im Boden kommen von selbst, auch vom Zwischengeschoss aus.
+- *▼ runter* und *▲ hoch* im Plan zeigen die Richtung.
+
+**Dosen in der Laibung** (1.2.42): Mit Steckdose, Schalter, Netzwerk- oder TV-Dose ins Fenster klicken (Plan oder Wandansicht), sie sitzt dann an der näheren Seite. Oder Fenster anklicken → *Dosen in der Laibung* → *Links*/*Rechts*. Geht auch in Durchgängen. Die Dose geht mit dem Fenster mit, die Laibung muss 8 cm tief sein.
+
 **Zählerschrank und Unterverteiler** (1.2.40): Werkzeug „Objekt“ → *Elektro & Licht*. Größe rechts wählen, *Tür in 3D* öffnet den Schrank. Kabel lassen sich direkt anschließen. Die Größen sind gängige Richtwerte, die Auslegung macht der Elektriker.
 
 **Leitungen im Bogen** (1.2.40): In der Leiste oben oder an der Leitung unter *Ecken* einen Radius wählen oder *frei geschwungen*. Freie Kurven formst du über die Punkte: dazwischen ziehen setzt einen neuen, Doppelklick entfernt ihn. Abwasser- und Lüftungsrohre bekommen weiter Formstücke.
@@ -268,7 +278,17 @@ Objekt `type: 'podest'` (`h` = Oberkante über dem Boden, `build`, `rail`). Eine
 
 Form (`stair`): gerade, gerade mit Podest (`sland`, Podestlänge `landL`), U-/L-Form mit Podest (`uland`, `lland`; `landN` = Stufen bis zum Podest), viertel-/halbgewendelt, Spindeltreppe (`spiral`).
 Bauart (`build`): `beton`, `massiv`, `stahl` (Stahlwangen), `holz` (Holzwangen), `holm` (Mittelholm), `krag` (nur an der Wand befestigt).
-Dazu Setzstufen (`riser`) und Geländer (`rail`; `railAuto` wählt die freie Seite). 3D: `stairMesh`. Alte Treppen ohne `build` sind `massiv`.
+Dazu Setzstufen (`riser`) und Geländer (`rail`; `railAuto` wählt die freie Seite). 3D: `stairMesh`. Treppen ohne `build` sind über ein ganzes Stockwerk `beton` (unten offen), sonst `massiv` (`stairBuildOf`); alte massive Treppen stellt `normalize` einmal um (`settings.stairV2`).
+
+## Zwischengeschoss und Treppe nach unten (Technik)
+
+`it.ab` = Bodenhöhe am Fuß einer Treppe, die im selben Stockwerk hinunterführt (`isDown`). `pits` leitet daraus die tiefe Grundfläche unter der Treppe ab,
+`footZone` findet, was unten anschließt, `syncDown` gleicht Höhe und die Fläche davor ab. Räume mit `sub` liegen in einem anderen Raum (ohne eigene Wände),
+mit `st` folgen sie der Treppe. `levelsOf`/`allLevels` liefern die Reiter, `zg` ist der gewählte. Kellertreppen stehen im Stockwerk darunter (`downItem` mit Ziel `kg`).
+
+## Dosen in der Laibung (Technik)
+
+`it.lb` = `{ o, s, k, q }`: Öffnung, Seite entlang der Wand, Raumseite, Abstand Raumkante bis Mitte. `lbSet` rechnet Lage und Drehung aus dem Fenster, `syncLb` hält sie nach und löscht sie mit dem Fenster.
 
 ## Dach (Technik)
 

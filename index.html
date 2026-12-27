@@ -603,8 +603,14 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.41';
+const APP_VERSION = '1.2.42';
 const CHANGELOG = [
+  { v: '1.2.42', items: ['Treppe nach unten: Werkzeug „Treppe“, oben „Hinunter“ wählen. Sie führt ins Zwischengeschoss oder in den Keller, auch neben einer Treppe nach oben',
+    'Zwischengeschoss steht als eigener Reiter neben Keller, Erdgeschoss und Obergeschoss. Anklicken: umbenennen, Höhe ändern, Bereich dazu zeichnen, entfernen',
+    'Zwischengeschoss geht auch ohne Trennwand, z. B. nur der vordere Teil vom Treppenhaus',
+    'Kein Klotz mehr unter der Treppe: Treppen über ein ganzes Stockwerk sind unten offen. Wer es gefüllt will, wählt die Bauart „Massiv, unten geschlossen“',
+    'Steckdosen, Schalter und andere Dosen in der Fensterlaibung: im Plan oder in der Wandansicht ins Fenster klicken, oder Fenster anklicken und unter „Dosen in der Laibung“ links oder rechts wählen',
+    'Behoben: „Abbrechen“ hat in einigen Fenstern trotzdem übernommen, z. B. beim Einfügen von Stockwerk, Keller oder Dach'] },
   { v: '1.2.41', items: ['Treppen und Objekte aufziehen: anklicken und an einer Ecke oder Kante ziehen, die andere Seite bleibt stehen. Breite und Länge stehen dran und lassen sich antippen',
     'Wände am Ende länger oder kürzer ziehen. Ecken zwischen Innenwänden gehen parallel mit. Was durch feste Maße bestimmt ist, bleibt stehen, z. B. die Außenwände',
     'Zwischenpodest: Treppe anklicken, dann „Zwischenpodest einfügen“, oder das Podest einzeln setzen. Mit zwei Knöpfen kommen die Treppe vom Boden und die Treppe weiter nach oben dran',
@@ -770,7 +776,7 @@ function modal({ title, body, actions = [], wide = false, focus = true }) {
     bg.addEventListener('pointerdown', e => { if (e.target === bg) close(null); });
     if (title) box.append(h('h3', {}, title));
     if (body) box.append(typeof body === 'function' ? body(close) : body);
-    box.append(h('div', { class: 'acts' }, actions.map(a => h('button', { class: a.primary ? 'primary' : a.danger ? 'danger' : '', onclick: () => close(a.value ?? true) }, a.label))));
+    box.append(h('div', { class: 'acts' }, actions.map(a => h('button', { class: a.primary ? 'primary' : a.danger ? 'danger' : '', onclick: () => close('value' in a ? a.value : true) }, a.label))));
     bg.append(box); document.body.append(bg);
     if (focus) setTimeout(() => { const f = box.querySelector('input,select,textarea'); if (f) { f.focus(); if (f.select) f.select(); } }, 30);
   });
@@ -937,6 +943,8 @@ function normalize(p) {
   if (!p.floors || !p.floors.length) p.floors = [newFloor('Erdgeschoss')];
   for (const f of p.floors) { if (f.roof) { if (ROOFS[f.roof.type]) f.roof = { ...newRoof(f.roof.type), ...f.roof }; else delete f.roof; } if (f.joist) f.joist = { ...newJoist(), ...f.joist }; }
   for (const f of p.floors) for (const k of ['nodes', 'walls', 'openings', 'rooms', 'items', 'dims', 'pipes', 'fix']) f[k] = f[k] || [];
+  // 1.2.42: Geschosstreppen waren ohne eigene Wahl bis zum Boden ausgefüllt. Einmalig auf unten offen stellen, danach gilt die Wahl unter „Bauart“
+  if (!p.settings.stairV2) { for (const f of p.floors) for (const it of f.items) if (it.type === 'treppe' && (it.build || 'massiv') === 'massiv' && it.h > 1.6) it.build = 'beton'; p.settings.stairV2 = true; }
   for (const f of p.floors) for (const r of f.rooms) if ('lvl' in r && !(Number.isFinite(r.lvl) && Math.abs(r.lvl) > 5e-4)) delete r.lvl;
   // 1.2.23: vorhandene Häuser gelten außen als definiert (Außenwände rücken nicht mehr durch Innenmaße)
   for (const f of p.floors) if (!f.def) f.def = { h: f.walls.length > 2, v: f.walls.length > 2, all: f.walls.length > 2 };
@@ -1064,7 +1072,7 @@ function undo() { if (!undoStack.length) return; redoStack.push(lastState); rest
 function redo() { if (!redoStack.length) return; undoStack.push(lastState); restore(redoStack.pop()); updateUndoBtns(); }
 function updateUndoBtns() { $('#undoBtn').disabled = !undoStack.length; $('#redoBtn').disabled = !redoStack.length; }
 function changed(rerender = true) {
-  healWalls(F()); tidyFixes(F()); syncChimneys(); project.floors.forEach(syncDocks); syncDorms(); syncPipes(); syncOpenings(); autoRooms(F()); refreshRooms(F()); commit(); if (toolsRoof !== hasRoof()) renderTools(); requestDraw(); dirty3d = true; if (rerender) renderPanel();
+  healWalls(F()); tidyFixes(F()); syncChimneys(); project.floors.forEach(syncDocks); syncDorms(); syncPipes(); syncOpenings(); if (project.floors.map(syncLb).some(Boolean)) syncPipes(); autoRooms(F()); refreshRooms(F()); project.floors.forEach(syncDown); commit(); if (toolsRoof !== hasRoof()) renderTools(); if (zgShown !== zgKey()) renderTabs(); requestDraw(); dirty3d = true; if (rerender) renderPanel();
   bauSendRooms();
 }
 
@@ -1493,8 +1501,8 @@ function autoRooms(f) {
   for (const fc of inner) {   // 3. neue Flächen
     if (taken.has(fc)) continue;
     const c = interiorPoint(fc.pts);
-    if (f.rooms.some(r => !r.auto && r.points.length > 2 && pointInPoly(c, r.points))) continue;
-    const from = f.rooms.find(r => r.lvl && r.points.length > 2 && pointInPoly(c, r.points)), nr = addRoomFromNodes(f, fc.ids); if (from && nr !== from) nr.lvl = from.lvl;   // geteilter Raum: gleiche Bodenhöhe
+    if (f.rooms.some(r => !r.auto && !r.sub && r.points.length > 2 && pointInPoly(c, r.points))) continue;
+    const from = f.rooms.find(r => r.lvl && !r.sub && r.points.length > 2 && pointInPoly(c, r.points)), Z = curZg(), nr = addRoomFromNodes(f, fc.ids); if (from && nr !== from) nr.lvl = from.lvl; else if (!from && Z && f === Z.f) nr.lvl = Z.lv;   // geteilter Raum: gleiche Bodenhöhe; auf dem Reiter Zwischengeschoss gezeichnet: gehört dazu
   }
 }
 function addRoomFromNodes(f, ids) {
@@ -1546,7 +1554,7 @@ const BUILDS = [['beton', 'Beton (Treppenhaus)'], ['massiv', 'Massiv, unten gesc
 const SPIRAL_BUILDS = [['stahl', 'Stahl mit Holzstufen'], ['holz', 'Holz'], ['beton', 'Beton']];
 const BUILD_COL = { beton: '#b9b6ae', massiv: '#9c8468', stahl: '#b98a5a', holz: '#b98a5a', holm: '#b98a5a', krag: '#a9794b' };
 const buildsFor = k => k === 'spiral' ? SPIRAL_BUILDS : BUILDS;
-const stairBuildOf = it => it.build || 'massiv';
+const stairBuildOf = it => it.build || (it.h > 1.6 ? 'beton' : 'massiv');
 const hasRiser = it => it.riser != null ? it.riser : stairBuildOf(it) === 'holz' && stairType(it) !== 'spiral';
 let stairKind = 'straight', stairTurn = 'r', stairBuild = 'holz';
 const stairType = it => it.stair || 'straight', isRun = it => /^(straight|sland)$/.test(stairType(it));   // isRun = gerader Lauf
@@ -1642,7 +1650,7 @@ function stairsTo(f) {   // nur die Treppen, die hier wirklich ankommen
 const stairTop = (f, it) => f.elevation + lvAt(f, it) + it.z + it.h;
 function stairExit(it) { const st = stairPath(it), W = holeWorld({ ...it, turn: 'r' }), at = t => { const c = st.mid(t); return W(c.x, c.y); }, e = at(st.L), q = at(st.L - 0.05), l = dist(e, q) || 1; return { x: e.x + (e.x - q.x) / l * 0.3, y: e.y + (e.y - q.y) / l * 0.3 }; }   // ein Schritt hinter der letzten Stufe
 function stairEndLv(f, it, top) {   // Bodenhöhe in f, auf der diese Treppe ankommt (bei mehreren Räumen die nächstliegende)
-  if (!hasLvl(f)) return 0; const L = [stairExit(it), it].map(p => roomAt(f, p)).filter(Boolean).map(lvR); return L.sort((a, b) => Math.abs(f.elevation + a - top) - Math.abs(f.elevation + b - top))[0] || 0;
+  if (!hasLvl(f)) return 0; const L = [stairExit(it), it].map(p => zoneAt(f, p)).filter(Boolean).map(lvR); return L.sort((a, b) => Math.abs(f.elevation + a - top) - Math.abs(f.elevation + b - top))[0] || 0;
 }
 // Mögliche Ziele dieser Treppe: andere Bodenhöhen im selben Stockwerk und der Boden darüber → [[Höhe, Text]]
 function stairGoals(f, it) {
@@ -1654,7 +1662,7 @@ function stairGoals(f, it) {
 const runLen = it => { const n = stairSteps(it); return r3(stairType(it) === 'sland' ? (n - 1) * 0.27 + (it.landL || 1) : n * 0.27); };   // bequeme Lauflänge einer geraden Treppe
 function setStairH(it, v) { it.h = r3(v); if (isRun(it)) { const g = stairPath(it).going; if (g > 0.34 || g < 0.24) {   // Lauflänge mitnehmen: Der Austritt oben bleibt stehen. Passt sie nicht in den Raum, bleibt sie wie sie ist
     const o = [it.d, it.x, it.y], f = holeFloors(it).f, r = f && roomAt(f, it), inn = () => !r || itemCorners({ ...it, w: it.w - 0.02, d: it.d - 0.02 }).every(c => pointInPoly(c, r.points)), was = inn() && !it.an, d = runLen(it), a = it.rot * Math.PI / 180, k = (d - it.d) / 2;
-    it.d = d; it.x = r3(it.x - Math.sin(a) * k); it.y = r3(it.y + Math.cos(a) * k); if (was && !inn()) [it.d, it.x, it.y] = o; } } }
+    it.d = d; it.x = r3(it.x - Math.sin(a) * k); it.y = r3(it.y + Math.cos(a) * k); if (was && !inn() && isDown(it)) { it.x = r3(o[1] + Math.sin(a) * k); it.y = r3(o[2] - Math.cos(a) * k); } if (was && !inn()) [it.d, it.x, it.y] = o; } } }
 /* Form und Kanten des Treppenlochs.
    it.holeForm: 'rect' (Vorgabe, samt Treppenauge) | 'stair' (L-Form, folgt der Treppe); Spindeltreppe: rund, außer 'rect'.
    it.holeOff = { l, r, t, b, xi, yi, o }: Verschiebung je Kante in m, plus = Loch größer. Gerechnet wird in Treppenkoordinaten vor Drehung und
@@ -1836,7 +1844,18 @@ function cutConvex(poly, hole) {
   return res;
 }
 // Raumfläche als THREE-Formen, Treppenlöcher ausgeschnitten
-const lowIn = (f, r) => hasLvl(f) ? f.rooms.filter(q => q !== r && q.points.length > 2 && lvR(q) < lvR(r) - 1e-3 && Math.abs(polyArea(q.points)) < Math.abs(polyArea(r.points)) && pointInPoly(interiorPoint(q.points), r.points)) : [];   // vertiefte Flächen mitten im Raum
+const lowIn = (f, r) => hasLvl(f) ? zones(f).filter(q => q !== r && q.points.length > 2 && lvR(q) < lvR(r) - 1e-3 && (q.pit ? q.up === r : areaOf(q) < areaOf(r) && pointInPoly(interiorPoint(q.points), r.points))) : [];   // vertiefte Flächen mitten im Raum
+// Kanten, an denen der Boden von r ohne Wand abfällt: { a, b, L, n (zur tiefen Seite), hh, lo, q (tiefere Fläche) }
+function dropEdges(f, r) {
+  const out = []; if (!hasLvl(f) || r.points.length < 3) return out; const inner = lowIn(f, r);
+  for (const q of zones(f)) if (q !== r && lvR(q) < lvR(r) - 1e-3 && q.points.length > 2) for (const [e, inn] of [...(q.pit && q.up === r ? [] : roomEdges(r.points).map(e => [e, false])), ...(inner.includes(q) ? roomEdges(q.points).map(e => [e, true]) : [])]) {
+    if (e.L < 0.02) continue; const n0 = { x: -e.dy / e.L, y: e.dx / e.L }, k = pointInPoly({ x: e.mx + n0.x * 0.01, y: e.my + n0.y * 0.01 }, inn ? q.points : r.points) === inn ? 1 : -1, n = { x: n0.x * k, y: n0.y * k }, off = d => [e.a, e.b].map(p => ({ x: p.x + n.x * d, y: p.y + n.y * d }));
+    let S = inPolyParts(inn ? r.points : q.points, ...off(inn ? -0.03 : 0.03));   // innen: nur wo oben wirklich Boden von r anstößt, nicht an Wänden oder an einer Fläche auf derselben Höhe
+    if (inn) for (const o of inner) if (o !== q) for (const [c0, c1] of inPolyParts(o.points, ...off(-0.03))) S = S.flatMap(([s0, s1]) => [[s0, Math.min(s1, c0)], [Math.max(s0, c1), s1]].filter(p => p[1] - p[0] > 0.005));
+    for (const [s0, s1] of S) { const P = t => ({ x: e.a.x + e.dx * t / e.L, y: e.a.y + e.dy * t / e.L }); out.push({ a: P(s0), b: P(s1), L: s1 - s0, n, hh: lvR(r) - lvR(q), lo: lvR(q), q }); }
+  }
+  return out;
+}
 const triParts = P => THREE.ShapeUtils.triangulateShape(P.map(p => new THREE.Vector2(p.x, p.y)), []).map(t => t.map(i => P[i]));
 function roomShapes(pts, stairs, low = []) {
   const toShape = q => new THREE.Shape(q.map(p => new THREE.Vector2(p.x, -p.y)));
@@ -2004,7 +2023,7 @@ const PLACE_DEF = { treppe: 'corner', podest: 'corner', schornstein: 'corner', s
   tisch: 'free', stuhl: 'free', sessel: 'free', insel: 'free', lampe: 'free', rauchmelder: 'free', pflanze: 'free', teppich: 'free', box: 'free' };
 const placeSel = {};
 let toolRot = 0;
-const toolKey = () => tool === 'stair' ? 'treppe' : tool === 'chimney' ? 'schornstein' : tool === 'shaft' ? 'schacht' : libKey;
+const toolKey = () => tool === 'stair' ? (stairDir === 'down' ? 'treppeab' : 'treppe') : tool === 'chimney' ? 'schornstein' : tool === 'shaft' ? 'schacht' : libKey;
 const placeMode = () => placeSel[toolKey()] || PLACE_DEF[toolKey()] || 'wall';
 const canHold = it => !!it;
 const tooBig = (f, it) => chimGaps(f, it).some(g => g.gap < -0.01);
@@ -2027,7 +2046,7 @@ function roomCorners(rooms) {   // Innenecken der Räume mit Richtung ins Raumin
    o.extra = zusätzliche Drehung, o.back = Rückseite zur Wand drehen. Liefert die Marke für den Plan oder null. */
 function placeItem(f, it, p, mode, o = {}) {
   if (mode === 'free') return null;
-  const inside = f.rooms.filter(r => r.points.length > 2 && pointInPoly(p, r.points)).sort((a, b) => Math.abs(polyArea(a.points)) - Math.abs(polyArea(b.points)))[0];
+  const inside = o.room || f.rooms.filter(r => r.points.length > 2 && pointInPoly(p, r.points)).sort((a, b) => Math.abs(polyArea(a.points)) - Math.abs(polyArea(b.points)))[0];
   const rooms = inside ? [inside] : f.rooms, reach = inside ? Infinity : 1, back = o.back ?? backToWall(it), extra = o.extra || 0, norm = a => ((a % 360) + 360) % 360, rot0 = it.rot, x0 = it.x, y0 = it.y;
   let best = null;
   const offer = (score, mark) => { if (!best || score < best.score - 1e-9) best = { score, x: it.x, y: it.y, rot: it.rot, mark }; };
@@ -2059,17 +2078,100 @@ function placeItem(f, it, p, mode, o = {}) {
   it.x = best.x; it.y = best.y; it.rot = best.rot; autoMir(f, it); return best.mark;
 }
 // Objekt mit dem aktuellen Werkzeug setzen (auch für die Vorschau)
+/* ---------- Treppe nach unten ----------
+   stairGoal 'zg' = ein paar Stufen im selben Stockwerk (it.ab), 'kg' = die Treppe steht im Stockwerk darunter und kommt hier an. */
+let stairDir = 'up', stairGoal = 'zg';
+const lowerOf = f => floorsBelow(f).pop() || null;
+function downSize(it) {
+  if (isRun(it)) { it.d = runLen(it); return; } if (it.h > 1.5 || stairType(it) === 'spiral') return;
+  const flat = /land$/.test(stairType(it)), n = stairSteps(it), sw = it.sw = Math.min(it.sw || 1, 1), arc = flat ? 0 : sw * Math.PI / 4, L = (flat ? n - 1 : n) * 0.27, U = isUStair(it);
+  it.d = r3(sw + Math.max(0.15, (L - (U ? 2 : 1) * arc) / 2)); it.w = U ? r3(2 * sw + 0.1) : it.d;
+}
+function freeDepth(r, W, s, block = []) {   // freier Platz im Raum r vor einem Treppenende, block = Grundflächen anderer Treppen
+  if (!r) return 0; const a = { x: W.x + W.d.x * s * 0.01, y: W.y + W.d.y * s * 0.01 }, b = { x: a.x + W.d.x * s * 30, y: a.y + W.d.y * s * 30 }; if (!pointInPoly(a, r.points)) return 0;
+  return Math.min(30, ...[r.points, ...block].flatMap(P => P.map((p, i) => { const q = segIntersect(a, b, p, P[(i + 1) % P.length]); return q && q.t > 0 && q.t <= 1 && q.u >= 0 && q.u <= 1 ? q.t * 30 : 30; })));
+}
+const endRoom = (f, W, s, d = 0.05) => f && roomAt(f, { x: W.x + W.d.x * s * d, y: W.y + W.d.y * s * d });   // Raum direkt vor einem Treppenende
+function downScore(f, it, kg, U) {   // welche der beiden Richtungen passt: unten etwas Tieferes, oben Platz zum Hintreten, sonst mehr Platz unten
+  const up = roomAt(f, it), F0 = stairEndW(it, 'von'), T0 = stairEndW(it, 'nach'), q = !kg && footZone(f, it, up), rt = endRoom(f, T0, 1), low = kg ? endRoom(kg, F0, -1) : up, other = (kg || f).items.filter(o => isStair(o) && o.id !== it.id).map(itemCorners);
+  return (q && lvR(q.r) < lvR(up) - 0.05 ? 100 : 0) + (rt && Math.abs(lvR(rt) - U) < 0.05 ? (kg ? 20 : 0) + (freeDepth(rt, T0, 1) >= 0.6 ? 10 : 0) : 0) + (low ? Math.min(8, freeDepth(low, F0, -1, other)) : 0);
+}
+function snapEdge(f, it, end, lv) {   // Treppenende genau an die Kante zur Fläche auf Höhe lv schieben (nur ohne Wand dazwischen)
+  const W = stairEndW(it, end), s = end === 'von' ? -1 : 1, D = { x: W.d.x * s, y: W.d.y * s }, on = t => { const r = roomAt(f, { x: W.x + D.x * t, y: W.y + D.y * t }); return r ? Math.abs(lvR(r) - lv) < 0.05 : null; };
+  let best = null; for (let t = -0.5; t < 0.6; t += 0.02) if (on(t) === false && on(t + 0.02) && (best == null || Math.abs(t) < Math.abs(best))) best = t; if (best == null) return;
+  let a = best, b = best + 0.02; for (let i = 0; i < 12; i++) { const m = (a + b) / 2; if (on(m)) b = m; else a = m; } it.x = r3(it.x + D.x * b); it.y = r3(it.y + D.y * b);
+}
+function downItem(f, p, H, n) {   // H, n = Höhe und Stufen aus dem Dialog
+  const at = snapWorld(f, p, { geo: false }), rm = roomAt(f, p), kg = stairGoal === 'kg' ? lowerOf(f) : null, Z = kg && curZg(), U = Z ? Z.lv : lvR(rm), it = newStair(f, at), low = f.rooms.map(lvR).filter(v => v < U - 0.05).sort((a, b) => b - a)[0], whole = rm && rm.sub && kg ? roomAt(f, p, true) || rm : rm;
+  const put = extra => { it.x = r3(at.x); it.y = r3(at.y); it.rot = extra; it.place = placeMode(); const m = placeItem(f, it, p, it.place, { extra, room: whole }); if (!m) it.place = 'free'; return m; };
+  if (!kg && U < -0.05 && low == null) return [it, put(toolRot)];   // steht schon unten: gewöhnliche Treppe nach oben
+  it.z = 0; it.h = kg ? r3(f.elevation + U - kg.elevation - lvAt(kg, p)) : H || r3(low != null ? U - low : 0.9); if (n) it.steps = n; if (!kg) it.ab = r3(U - it.h); downSize(it);
+  put(0); const flip = downScore(f, { ...it, rot: (it.rot + 180) % 360 }, kg, U) > downScore(f, it, kg, U) + 0.01, turn = () => { const m = put(toolRot); if (flip) it.rot = (it.rot + 180) % 360; return m; }; let m = turn();
+  if (kg) { if (hasLvl(f)) snapEdge(f, it, 'nach', U); return [it, m, kg]; }
+  const q = footZone(f, it, roomAt(f, it)); if (q && lvR(q.r) < U - 0.05) { it.ab = lvR(q.r); it.h = r3(U - it.ab); downSize(it); m = turn(); if (!q.wall) snapEdge(f, it, 'von', it.ab); }
+  return [it, m, null];
+}
+function footInfo(f, it) {   // was liegt unten an der Treppe: { up, q, low (schon tiefer), front (Fläche davor) }
+  const up = downRoom(f, it), q = up && footZone(f, it, up), low = !!q && lvR(q.r) < lvR(up) - 0.05, P = up && !low && canFront(it) && frontPoly(up, it); return { up, q, low, front: P && Math.abs(polyArea(P)) > 0.4 && freeDepth(up, stairEndW(it, 'von'), -1) > 0.4 ? P : null };
+}
+function trimHole(f, kg, it, U) {   // liegt das untere Stück schon unter dem höheren Boden und passt der Kopf durch, bleibt der Boden dort zu
+  if (!isRun(it) || !hasLvl(f)) return; const W = stairEndW(it, 'von'), at = t => ({ x: W.x + W.d.x * t, y: W.y + W.d.y * t }), ok = t => { const r = roomAt(f, at(t)); return r && Math.abs(lvR(r) - U) < 0.05; };
+  let t = 0; while (t < it.d && !ok(t)) t += 0.005; if (t < 0.01 || t >= it.d) return;
+  const y = kg.elevation + lvAt(kg, it) + it.z + it.h * t / it.d; if (f.elevation + lvAt(f, at(t / 2)) - Math.max(f.slab, 0.02) - y >= 1.9) it.holeOff = { ...it.holeOff, b: r3(-t) };
+}
+const addFront = (f, it, P) => { const r = { id: uid(), name: 'Vorraum', color: ROOM_COLORS[f.rooms.length % ROOM_COLORS.length], floorMaterial: '', auto: null, sub: true, st: it.id, lvl: it.ab, points: P, notes: '', props: [] }; f.rooms.push(r); return r; };
+async function placeDown(f, p, it, m, kg) {
+  fltShow('t:treppe');
+  if (kg) {
+    it.place = placeFromGaps(kg, it); kg.items.push(it); autoHold(kg, it); autoRail(kg, it); trimHole(f, kg, it, r3(stairTop(kg, it) - f.elevation)); const ok = stairsInto(f).includes(it); selection = ok ? { kind: 'hole', id: it.id } : null; setTool('select'); changed();
+    toast(ok ? `Treppe führt ${fmt(it.h)} m hinunter in „${kg.name}“, das Loch im Boden ist gleich mit drin. Drehen und verschieben: rechts auf „Zur Treppe“.` : `Die Treppe steht in „${kg.name}“, kommt hier aber nicht an. Bitte in einen Raum klicken.`, 5500); return;
+  }
+  let I = footInfo(f, it), what = null; if (!I.up) { toast('Bitte in einen Raum klicken: Von dort geht die Treppe hinunter.', 3500); return; }
+  if (!I.low) { const v = await downDlg(f, p, it); if (!v) return; it = v.it; what = v.what; I = footInfo(f, it); }
+  f.items.push(it); autoHold(f, it); if (it.h > 1.2) autoRail(f, it); let r = null;
+  if (what === 'front' && I.front) r = addFront(f, it, I.front); else if (what === 'room' && I.q) { r = I.q.r; setRoomLv(f, r, it.ab); } else if (I.low) r = I.q.r;
+  const door = !I.q || !I.q.wall || f.openings.some(o => o.type !== 'window' && dist(openingFrame(f, o).c, stairEndW(it, 'von')) < 0.8); selection = { kind: 'item', id: it.id }; setTool('select'); changed(); const L = levelAt(f, it.ab);
+  toast(`Die Treppe führt ${fmt(it.h)} m hinunter${r ? ` zu „${r.name}“` : ''}.${L ? ` „${L.name}“ steht oben als eigener Reiter.` : ''}${door ? '' : ' Dort fehlt noch eine Tür.'}${tooBig(f, it) ? ' Achtung: Sie ragt in eine Wand.' : ''}`, 6000);
+}
+async function downDlg(f, p, it0) {   // wie weit hinunter, und was liegt dort?
+  let it = it0, I = footInfo(f, it), what = null; const n = h('input', { type: 'number', value: stairSteps(it), min: 2, max: 16, step: 1, inputmode: 'numeric' }), s = h('input', { type: 'number', value: r3(it.h / stairSteps(it) * 100), min: 5, max: 30, step: 0.5, inputmode: 'decimal' }), tot = h('input', { value: fmt(it.h), inputmode: 'decimal' }), box = h('div', { class: 'radios' }), nm = 'dn' + uid();
+  const num = i => parseFloat(String(i.value).replace(',', '.')) || 0, redo = () => { const H = parseLen(tot.value), k = Math.round(num(n)); if (H > 0.1 && H <= 3 && k > 1) { it = downItem(f, p, r3(H), k)[0]; I = footInfo(f, it); draw(); requestDraw(); } };
+  const draw = () => { const wall = I.q && !I.low ? I.q : null, L = [I.front ? ['front', `Der Teil von „${I.up.name}“ vor der Treppe`, 'ohne Trennwand, liegt dann tiefer'] : null, wall ? ['room', `„${wall.r.name}“${wall.wall ? ' hinter der Wand' : ''}`, 'der ganze Raum liegt dann tiefer'] : null, ['none', 'Zeichne ich später', 'nur die Treppe setzen']].filter(Boolean);
+    if (!L.some(q => q[0] === what)) what = wall && wall.wall && freeDepth(I.up, stairEndW(it, 'von'), -1) < 0.3 ? 'room' : L[0][0]; box.replaceChildren(...L.map(([v, t, d]) => h('label', {}, h('input', { type: 'radio', name: nm, value: v, checked: v === what, onchange: () => { what = v; } }), h('div', {}, h('b', {}, t), h('span', {}, d))))); };
+  for (const i of [n, s]) i.addEventListener('input', () => { tot.value = fmt(num(n) * num(s) / 100); redo(); }); tot.addEventListener('input', () => { const t = parseLen(tot.value); if (t > 0) { n.value = Math.max(2, Math.round(t / 0.18)); s.value = r3(t / n.value * 100); } redo(); }); draw();
+  const ok = await modal({ title: 'Treppe nach unten', body: h('div', {}, h('div', { class: 'grid2' }, field('Stufen', n), field('Stufenhöhe (cm)', s)), field('Höhenunterschied (m)', tot), field('Was liegt unten an der Treppe?', box)), actions: [{ label: 'Abbrechen', value: null }, { label: 'Treppe setzen', value: true, primary: true }] });
+  if (!ok) return null; if (!isDown(it) || !(it.h > 0.1)) return null; return { it, what };
+}
+function setDownH(f, it, v) {   // Höhenunterschied ändern: das ganze Zwischengeschoss geht mit
+  const up = downRoom(f, it), old = it.ab, nv = r3(lvR(up) - clamp(v, 0.1, 3)); for (const r of [...f.rooms]) if (Math.abs(lvR(r) - old) < 0.03 && r !== up) setRoomLv(f, r, nv);
+  for (const q of f.items) if (isDown(q) && Math.abs(q.ab - old) < 0.03) q.ab = nv; if (zg && Math.abs(zg.lv - old) < 0.03) zg.lv = nv;
+}
+function downPanel(p, f, el) {
+  const I = footInfo(f, el), L = levelAt(f, el.ab); p.append(h('h3', {}, 'Führt hinunter'), I.low ? row('Unten', h('a', { href: '#', onclick: e => { e.preventDefault(); selection = { kind: 'room', id: I.q.r.id }; renderPanel(); requestDraw(); } }, I.q.r.name + (L && L.name !== I.q.r.name ? ` (${L.name})` : ''))) : h('div', { class: 'hint' }, 'Unten an der Treppe ist noch nichts eingezeichnet.',
+    h('div', { class: 'btns' }, I.front ? h('button', { class: 'primary', onclick: () => { addFront(f, el, I.front); changed(); toast('Die Fläche vor der Treppe liegt jetzt tiefer.'); } }, `Teil von „${I.up.name}“ davor tiefer legen`) : '', I.q ? h('button', { onclick: () => { setRoomLv(f, I.q.r, el.ab); changed(); } }, `„${I.q.r.name}“ tiefer legen`) : '')));
+  p.append(numRow('Höhenunterschied', () => el.h, v => setDownH(f, el, v), { min: 0.1, max: 3 }), h('div', { class: 'btns' }, h('button', { title: 'Oben und unten tauschen', onclick: () => { el.rot = (el.rot + 180) % 360; changed(); } }, '⇅ Richtung umdrehen'), L ? h('button', { onclick: () => pickZg(L) }, `„${L.name}“ zeigen`) : ''));
+}
+function stairTag(it, down) {   // „runter“ am oberen, „hoch“ am unteren Ende
+  const W = stairEndW(it, down ? 'nach' : 'von'), k = down ? -0.32 : 0.32, q = w2s({ x: W.x + W.d.x * k, y: W.y + W.d.y * k }); canvasLabel(q.x, q.y, down ? '▼ runter' : '▲ hoch', { bg: down ? '#8a4b12' : '#2b5fa8' });
+}
+function drawStairTags(f) {   // nur wo es hinunter geht, sonst ist es ohnehin klar
+  if (view.s < 32 || fltOff('names') || fltOff('t:treppe')) return; const S = stairsTo(f).filter(it => !itemOff(it)), P = f.items.some(isDown) ? pits(f).map(q => q.pit) : []; if (!S.length && !P.length) return;
+  for (const it of f.items) if (isStair(it) && !itemOff(it) && !it.von) stairTag(it, P.includes(it)); for (const it of S) stairTag(it, true);
+}
 function toolItem(f, p) {
+  if (tool === 'stair' && stairDir === 'down') return downItem(f, p);
   const at = snapWorld(f, p, { geo: false }), it = tool === 'stair' ? newStair(f, at) : tool === 'chimney' ? newChimney(f, at) : tool === 'shaft' ? newShaft(f, at) : newItem(f, libKey, at);
   if (isPod(it)) {
     podInit(f, it); let S = null; for (const s of f.items) if (isStair(s) && !s.nach && !itemOff(s)) { const W = stairEndW(s, 'nach'), l = dist(W, p); if (l < 0.8 && (!S || l < S.l)) S = { s, W, l }; }
     if (S) { it.w = r3(S.W.w); it.d = r3(Math.max(0.9, S.W.w)); it.an = { id: S.s.id, k: 'nach', side: 2, t: 0 }; dockPod(it, S.s, it.an); return [it, { x: S.W.x, y: S.W.y, face: true }, S.s]; }
   }
   if (isStair(it)) { const D = dockPick(f, p, 0.7); if (D) { const k = podNext(f, D.q, it), E = podEdge(D.q, D.side); f.items.push(it); setDock(f, it, D.q, k, D.side, 0); it.an.t = dockT(E, stairEnd(it, k).w, D.t, true); syncDocks(f); f.items.pop(); return [it, dockMark(it, D.q)]; } }
+  if (tool === 'item' && GANGS.has(it.type)) { const L = lbPick(f, p); if (L && lbFits(f, L)) return [lbItem(f, libKey, L), null]; }   // ins Fenster gezeigt: in die Laibung
   it.rot = toolRot; it.place = placeMode(); const m = placeItem(f, it, p, it.place, { extra: toolRot }); if (!m) it.place = 'free'; return [it, m];
 }
 // Platz eines vorhandenen Objekts ändern
 function setPlace(f, it, mode) {
+  if (it.lb) lbFree(f, it);
   if (it.an) dockRoot(f, it);
   for (const [, c] of kin(it)) { delete c.hold; c.place = mode; }
   if (mode !== 'free') { if (placeItem(f, it, { x: it.x, y: it.y }, mode, { drag: true })) autoHold(f, it); else { it.place = 'free'; toast('Hier ist kein Raum mit einer passenden Ecke oder Wand. Zeichne erst die Wände.'); } }
@@ -2080,7 +2182,7 @@ function autoHold(f, it) { holdWalls(f, it); autoMir(f, it); }
 // Dusche und Ecksofa: geschlossene Seite an die Wand, Glas bzw. Liegeteil passend gespiegelt
 function autoMir(f, it) { if (/^(dusche|duschglas|ecksofa)$/.test(it.type) && !(it.rot % 90)) { const a = it.rot * Math.PI / 180, ax = Math.abs(Math.cos(a)) > 0.5 ? 'h' : 'v', d = Math.round(ax === 'h' ? Math.cos(a) : Math.sin(a)), t = k => chimGaps(f, it).some(g => g.ax === ax && g.dir === k && g.gap < 0.02); if (t(d) !== t(-d)) it.mir = t(d) ? '1' : ''; } if (it.type === 'treppe' && it.railAuto) autoRail(f, it); }
 function holdWalls(f, it) {   // anliegende Wände merken
-  if (it.an) { delete it.hold; return; }   // hängt am Podest
+  if (it.an || it.lb) { delete it.hold; return; }   // hängt am Podest oder sitzt in der Laibung
   const H = it.hold = it.hold || {};
   if (it.place === 'free') { for (const [, c] of kin(it)) for (const ax in c.hold || {}) if (c.hold[ax].auto) delete c.hold[ax]; return; }
   if (it.rot % 90) { for (const ax in H) if (H[ax].auto) delete H[ax]; return; }
@@ -2131,7 +2233,7 @@ function chimFlues(it) {
 }
 // Nächste Wandfläche in jeder der vier Richtungen: { ax, dir, w, s, gap }
 function chimGaps(f, it) {
-  if (it.rot % 90) return [];
+  if (it.rot % 90 || it.lb) return [];
   const [hx, hy] = chimHalf(it), out = [];
   for (const ax of ['h', 'v']) for (const dir of [-1, 1]) {
     let best = null; const X = ax === 'h' ? 'x' : 'y', Y = ax === 'h' ? 'y' : 'x', hp = ax === 'h' ? hx : hy, ho = ax === 'h' ? hy : hx;
@@ -2323,7 +2425,7 @@ function chimCutArea(f, pts) {
   }
   return sum;
 }
-const roomArea = (f, r) => Math.max(0, Math.abs(polyArea(r.points)) - chimCutArea(f, r.points));
+const roomArea = (f, r) => Math.max(0, Math.abs(polyArea(r.points)) - chimCutArea(f, r.points) - subsIn(f, r).reduce((s, q) => s + Math.abs(polyArea(q.points)) - chimCutArea(f, q.points), 0));
 
 /* ---------- Lage von Fenstern, Türen und Durchgängen ----------
    o.hold = { r, k, dir, v, free }: Messpunkt k der Öffnung (-1/1 = Kante, 0 = Mitte) liegt im Abstand v vom Bezug r, dir = auf welcher Seite.
@@ -2378,6 +2480,58 @@ function setOpenWidth(f, o, v) {   // die feste Kante bleibt stehen, sonst die M
 }
 /* Nach jeder Änderung: feste Abstände wiederherstellen (Bezugsöffnungen zuerst), angehängte eigene Maße mitführen */
 let badOpen = new Set();
+/* ---------- Dosen in der Laibung ----------
+   it.lb = { o: Öffnung, s: ±1 Seite entlang der Wand, k: ±1 Raumseite der Wand, q: Raumkante bis Mitte (leer = mittig) }.
+   Lage und Drehung folgen dem Fenster, die Höhe zählt wie sonst ab Boden. */
+const LB_MIN = 0.08, lbOpen = o => !!o && o.type !== 'door', lbDeep = (w, o) => o.type === 'window' ? w.thickness / 2 - 0.035 : w.thickness, lbRight = L => L.s === L.k;   // rechts = vom Raum aus gesehen
+const lbSide = (f, o, k) => { const fr = openingFrame(f, o); return fr && f.rooms.length ? roomAt(f, { x: fr.c.x + fr.n.x * k * (fr.w.thickness / 2 + 0.05), y: fr.c.y + fr.n.y * k * (fr.w.thickness / 2 + 0.05) }) : null; };
+const lbRoomPt = (f, it) => { const o = opById(f, it.lb.o), fr = o && openingFrame(f, o); if (!fr) return { x: it.x, y: it.y }; const c = it.lb.k * (fr.w.thickness / 2 + 0.05); return { x: fr.c.x + fr.n.x * c, y: fr.c.y + fr.n.y * c }; };
+const itemIn = (f, it, r) => it.lb ? roomAt(f, it) === r : pointInPoly(it, r.points);
+function lbSet(f, it) {   // Lage aus dem Fenster ableiten, false = Fenster ist weg
+  const L = it.lb, o = opById(f, L.o), fr = o && openingFrame(f, o); if (!fr || !lbOpen(o)) return false;
+  if (!lbSide(f, o, L.k) && lbSide(f, o, -L.k)) L.k = -L.k; const t = fr.w.thickness, D = lbDeep(fr.w, o); if (it.w > D + 1e-3 && !it.vert && (it.gang || 1) > 1) setGang(it, it.gang, true);
+  const c = L.k * (t / 2 - clamp(L.q ?? D / 2, it.w / 2, Math.max(it.w / 2, D - it.w / 2))), a = L.s * (o.width / 2 - it.d / 2), P = v => (Math.round(v * 1e4) / 1e4);
+  it.x = P(fr.c.x + fr.u.x * a + fr.n.x * c); it.y = P(fr.c.y + fr.u.y * a + fr.n.y * c); it.rot = r3(((Math.atan2(L.s * fr.u.x, -L.s * fr.u.y) * 180 / Math.PI) % 360 + 360) % 360);
+  it.z = P(clamp(it.z, o.sill, Math.max(o.sill, o.sill + o.height - it.h))); it.place = 'free'; delete it.hold; return true;
+}
+function syncLb(f) {
+  const bad = f.items.filter(it => it.lb && !lbSet(f, it)); if (!bad.length) return f.items.some(it => it.lb);
+  f.items = f.items.filter(it => !bad.includes(it)); for (const it of bad) { removeLinksTo('item', it.id); if (selection && selection.id === it.id) selection = null; } return true;
+}
+const lbFits = (f, L) => { const o = opById(f, L.o), fr = openingFrame(f, o); return lbDeep(fr.w, o) >= LB_MIN; };
+const lbThin = (f, L) => { const o = opById(f, L.o); return `Die Laibung ist hier nur ${fmt(Math.max(0, lbDeep(openingFrame(f, o).w, o)) * 100, 1)} cm tief. Eine Dose braucht rund 8 cm.`; };
+function lbPick(f, p) {   // Zeiger im Fenster: nächste Seite der Laibung
+  for (const o of f.openings) { if (!lbOpen(o)) continue; const fr = openingFrame(f, o); if (!fr) continue; const x = p.x - fr.c.x, y = p.y - fr.c.y, a = x * fr.u.x + y * fr.u.y, c = x * fr.n.x + y * fr.n.y;
+    if (Math.abs(a) <= o.width / 2 && Math.abs(c) <= fr.w.thickness / 2 + 0.03) { let k = Math.sign(c) || 1; if (!lbSide(f, o, k)) k = -k; return { o: o.id, s: Math.sign(a) || 1, k }; } }
+  return null;
+}
+function lbItem(f, key, L, n, Z) {   // neue Dose in der Laibung; Z = gewünschte Mitte
+  const it = newItem(f, key, { x: 0, y: 0 }), o = opById(f, L.o); it.lb = L; if (n > 1) setGang(it, n); let z = Z ?? (ELEV_STD[key] || [0.3])[0]; if (Z == null && (z < o.sill + 0.1 || z > o.sill + o.height - 0.1)) z = o.sill + 0.15;
+  const same = () => f.items.some(q => q.lb && q.lb.o === L.o && q.lb.s === L.s && q.lb.k === L.k && Math.abs(q.z + q.h / 2 - z) < (q.h + it.h) / 2); if (Z == null) while (same() && z < o.sill + o.height - 0.2) z = r3(z + 0.1);
+  it.z = z - it.h / 2; lbSet(f, it); return it;
+}
+function lbFree(f, it) {   // aus der Laibung heraus an die Wand daneben
+  const L = it.lb, o = opById(f, L.o), fr = openingFrame(f, o), a = L.s * (o.width / 2 + 0.12), c = L.k * (fr.w.thickness / 2 + 0.03); delete it.lb; it.x = fr.c.x + fr.u.x * a + fr.n.x * c; it.y = fr.c.y + fr.u.y * a + fr.n.y * c;
+  it.place = 'wall'; placeItem(f, it, { x: it.x, y: it.y }, 'wall', { drag: true }); autoHold(f, it);
+}
+const lbWhere = (f, it) => { const o = opById(f, it.lb.o); return `${lbRight(it.lb) ? 'rechts' : 'links'} in der ${o && o.type === 'window' ? 'Fensterlaibung' : 'Laibung'}`; };
+const lbTold = (f, it) => `„${it.name}“ sitzt ${lbWhere(f, it)}, Mitte ${fmt(it.z + it.h / 2)} m über dem Boden.`;
+let lbKey = 'steckdose', lbK = 0;
+function lbPanel(p, f, o) {   // Abschnitt beim Fenster
+  if (!lbOpen(o)) return; const fr = openingFrame(f, o), L = f.items.filter(it => it.lb && it.lb.o === o.id), K = [1, -1].filter(k => lbSide(f, o, k)), k = K.includes(lbK) ? lbK : K[0] || 1; p.append(h('h3', {}, `Dosen in der Laibung${L.length ? ` (${L.length})` : ''}`));
+  if (lbDeep(fr.w, o) < LB_MIN) { p.append(h('div', { class: 'hint' }, lbThin(f, { o: o.id })), foldEnd()); return; }
+  if (L.length) p.append(h('div', { class: 'list' }, L.map(it => h('div', { class: 'it', onclick: () => { selection = { kind: 'item', id: it.id }; renderPanel(); requestDraw(); } }, h('span', {}, elIcon('item', it)), h('span', { class: 'grow' }, it.name), h('span', { class: 'sub' }, `${lbRight(it.lb) ? 'rechts' : 'links'}, ${fmt(it.z + it.h / 2)} m`)))));
+  const sel = h('select', { title: 'Was soll in die Laibung?' }, [...GANGS].map(q => h('option', { value: q }, `${LIBMAP[q].ic} ${LIBMAP[q].name}`))); sel.value = lbKey; sel.onchange = () => { lbKey = sel.value; }; p.append(row('Einsetzen', sel));
+  if (K.length > 1) { const rs = h('select', { title: 'Von welchem Raum aus gesehen?' }, K.map(q => h('option', { value: q }, lbSide(f, o, q).name))); rs.value = k; rs.onchange = () => { lbK = +rs.value; renderPanel(); }; p.append(row('Gesehen von', rs)); }
+  const put = r => { const it = lbItem(f, lbKey, { o: o.id, s: r ? k : -k, k }); fltShow('t:' + it.type); f.items.push(it); selection = { kind: 'item', id: it.id }; changed(); toast(lbTold(f, it), 4000); };
+  p.append(h('div', { class: 'btns' }, h('button', { title: 'Vom Raum aus gesehen links', onclick: () => put(false) }, '◧ Links'), h('button', { title: 'Vom Raum aus gesehen rechts', onclick: () => put(true) }, '◨ Rechts')), foldEnd());
+}
+function lbItemPanel(p, f, el) {
+  const o = opById(f, el.lb.o), D = lbDeep(openingFrame(f, o).w, o); p.append(row('Sitzt in', h('a', { href: '#', onclick: e => { e.preventDefault(); selection = { kind: 'opening', id: o.id }; renderPanel(); requestDraw(); } }, `${elName(f, 'opening', o)}, Laibung`)),
+    selectRow('Seite', [['l', 'links'], ['r', 'rechts']], () => lbRight(el.lb) ? 'r' : 'l', v => { el.lb.s = v === 'r' ? el.lb.k : -el.lb.k; }), numRow('Mitte über Boden', () => r3(el.z + el.h / 2), v => el.z = v - el.h / 2, { min: 0 }));
+  if (o.sill > 0.05) p.append(numRow('Mitte über Fensterbank', () => r3(el.z + el.h / 2 - o.sill), v => el.z = v + o.sill - el.h / 2, { min: 0 }));
+  p.append(numRow('Raumkante bis Mitte', () => r3(clamp(el.lb.q ?? D / 2, el.w / 2, Math.max(el.w / 2, D - el.w / 2)) * 100), v => el.lb.q = v / 100, { min: 1, step: 0.5, unit: 'cm' }), h('div', { class: 'btns' }, h('button', { onclick: () => { lbFree(f, el); changed(); } }, 'An die Wand daneben setzen')));
+}
 function syncOpenings() {
   const bad = [];
   for (const f of project.floors) {
@@ -2405,16 +2559,71 @@ const thisOp = o => o.name || { door: 'diese Tür', window: 'dieses Fenster', pa
 /* ---------- Zwischenebene: Räume auf anderer Höhe ----------
    r.lvl = Höhe des fertigen Bodens gegenüber dem Stockwerk in m, minus = tiefer. Alle Höhen im Raum (it.z, o.sill, Leitungen in Boden und
    Wand) zählen ab diesem Boden. Eine Öffnung zwischen zwei Höhen sitzt auf dem oberen Boden, mit o.low auf dem unteren. */
-const lvR = r => (r && r.lvl) || 0, hasLvl = f => f.rooms.some(r => r.lvl);
-const lvAt = (f, p) => hasLvl(f) ? lvR(roomAt(f, p)) : 0;
+const lvR = r => (r && r.lvl) || 0, hasLvl = f => f.rooms.some(r => r.lvl) || f.items.some(isDown);
+const lvAt = (f, p) => !hasLvl(f) ? 0 : p && p.lb && opById(f, p.lb.o) ? opLv(f, opById(f, p.lb.o)) : lvR(zoneAt(f, p));
+/* Treppe nach unten: it.ab = Bodenhöhe am Fuß (m gegenüber dem Stockwerk). Sie steht in einem Raum auf dem oberen Boden, ihre Grundfläche ist
+   dort bis auf it.ab ausgeschnitten („Grube“, pits()). Gerechnet wird sie wie jede Treppe von unten nach oben, z und h folgen in syncDown().
+   r.sub = Teil eines Raums ohne eigene Wände, r.st = Treppe, vor der diese Fläche liegt (folgt ihr, bis man eine Ecke zieht). */
+const isDown = it => it.type === 'treppe' && it.ab != null;
+const areaOf = r => Math.abs(polyArea(r.points));
+const downRoom = (f, it) => f.rooms.filter(r => r.st !== it.id && r.points.length > 2 && pointInPoly(it, r.points)).sort((a, b) => areaOf(a) - areaOf(b))[0] || null;   // Raum, aus dem sie hinunterführt
+function pits(f) {
+  const out = []; for (const it of f.items) if (isDown(it)) { const up = downRoom(f, it); if (up && lvR(up) > it.ab + 0.05) out.push({ pit: it, up, id: up.id, name: up.name, color: up.color, points: itemCorners(it), lvl: it.ab, lvlName: it.lvlName }); } return out;
+}
+const pitAt = (f, p) => f.items.some(isDown) ? pits(f).find(q => pointInPoly(p, q.points)) || null : null;
+const zoneAt = (f, p) => pitAt(f, p) || roomAt(f, p), zones = f => f.items.some(isDown) ? [...f.rooms, ...pits(f)] : f.rooms;
+const subsIn = (f, r) => f.rooms.some(q => q.sub) ? f.rooms.filter(q => q.sub && q !== r && q.points.length > 2 && areaOf(q) < areaOf(r) - 1e-6 && f.rooms.filter(o => o !== q && o.points.length > 2 && areaOf(o) > areaOf(q) + 1e-6 && pointInPoly(interiorPoint(q.points), o.points)).sort((a, b) => areaOf(a) - areaOf(b))[0] === r) : [];
+// Was liegt am Fuß der Treppe? Der erste andere Raum vor der untersten Stufe, auch hinter einer Wand
+function footZone(f, it, up = downRoom(f, it)) {
+  const W = stairEndW(it, 'von'); let wall = false;
+  for (let s = 0.04; s < 0.9; s += 0.04) { const r = roomAt(f, { x: W.x - W.d.x * s, y: W.y - W.d.y * s }); if (!r) { wall = true; continue; } if (r !== up) return { r, wall }; if (wall || s > 0.2) return null; } return null;
+}
+// Vieleck an einer Geraden abschneiden (o = Punkt darauf, d = Richtung, die bleibt): alle übrigen Teile, auch bei Räumen in L- oder U-Form
+function halfPoly(P, o, d) {
+  const val = p => (p.x - o.x) * d.x + (p.y - o.y) * d.y + 1e-7, u = { x: -d.y, y: d.x }, along = p => (p.x - o.x) * u.x + (p.y - o.y) * u.y, V = P.map(val), n = P.length;
+  if (V.every(v => v >= 0)) return [P.map(p => ({ ...p }))]; if (V.every(v => v < 0)) return [];
+  const chains = []; let k = V.findIndex((v, i) => v < 0 && V[(i + 1) % n] >= 0), cur = null;
+  for (let c = 0; c < n; c++) { const i = (k + c) % n, j = (i + 1) % n, a = P[i], b = P[j], X = () => { const t = V[i] / (V[i] - V[j]); return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }; };
+    if (V[i] < 0 && V[j] >= 0) cur = [X(), { ...b }]; else if (V[i] >= 0 && V[j] >= 0) cur.push({ ...b }); else if (V[i] >= 0) { cur.push(X()); chains.push(cur); cur = null; } }
+  const E = chains.flatMap((c, i) => [{ i, end: 0, t: along(c[0]) }, { i, end: 1, t: along(c.at(-1)) }]).sort((a, b) => a.t - b.t), pair = new Map(); for (let i = 0; i + 1 < E.length; i += 2) { pair.set(E[i], E[i + 1]); pair.set(E[i + 1], E[i]); }
+  const out = [], used = new Set(); for (let i = 0; i < chains.length; i++) { if (used.has(i)) continue; const Q = []; let j = i; for (let g = 0; g < 50 && !used.has(j); g++) { used.add(j); Q.push(...chains[j]); const m = pair.get(E.find(e => e.i === j && e.end === 1)); if (!m || m.end) break; j = m.i; } out.push(Q.filter((q, a) => dist(q, Q[(a + 1) % Q.length]) > 1e-4)); }
+  return out.filter(Q => Q.length > 2);
+}
+const canFront = it => /^(straight|sland|quarter|lland)$/.test(stairType(it));   // läuft nicht zurück zum Anfang
+function frontPoly(up, it) {   // Teil des Raums vor der untersten Stufe
+  const W = stairEndW(it, 'von'), d = { x: -W.d.x, y: -W.d.y }, L = halfPoly(up.points, W, d), q = { x: W.x + d.x * 0.05, y: W.y + d.y * 0.05 }, P = L.find(Q => pointInPoly(q, Q)); return P ? P.map(p => ({ x: r3(p.x), y: r3(p.y) })) : null;
+}
+function syncDown(f) {   // Höhe der Treppen nach unten und die Flächen davor abgleichen
+  for (const it of f.items) if (isDown(it)) {
+    const up = downRoom(f, it); if (!up) continue; const fr = f.rooms.find(r => r.st === it.id), front = () => { const P = fr && frontPoly(up, it); if (P && Math.abs(polyArea(P)) > 0.05) fr.points = P; }; front();
+    const q = footZone(f, it, up); if (q && lvR(q.r) < lvR(up) - 0.05) it.ab = lvR(q.r); const H = r3(lvR(up) - it.ab); if (H < 0.05) continue;   // steht schon auf dem unteren Boden: gewöhnliche Treppe
+    it.z = 0; if (Math.abs(H - it.h) > 5e-4) { if (it.steps && (H / it.steps > 0.21 || H / it.steps < 0.13)) it.steps = null; setStairH(it, H); front(); }
+  }
+  for (const r of f.rooms) if (r.st && !f.items.some(q => q.id === r.st && isDown(q))) delete r.st;
+}
+/* ---------- Zwischengeschoss: alle Flächen eines Stockwerks auf derselben anderen Höhe, mit eigenem Reiter ---------- */
+const ZG_MIN = 0.4, ZG = 'Zwischengeschoss'; let zg = null, zgShown = '';   // zg = { fid, lv }: gewählter Reiter
+function levelsOf(f) {
+  const out = []; if (!hasLvl(f)) return out;
+  for (const r of zones(f)) { const v = lvR(r); if (Math.abs(v) < ZG_MIN - 1e-6 || r.points.length < 3) continue; let L = out.find(q => Math.abs(q.lv - v) < 0.03); if (!L) out.push(L = { f, lv: v, z: f.elevation + v, rooms: [] }); L.rooms.push(r); } return out;
+}
+function allLevels() { let n = 0; return project.floors.flatMap(levelsOf).sort((a, b) => a.z - b.z).map(L => { const own = L.rooms.map(r => r.lvlName).find(Boolean); if (!own) n++; return { ...L, name: own || (n > 1 ? `${ZG} ${n}` : ZG) }; }); }
+const levelAt = (f, v) => Math.abs(v) < ZG_MIN - 1e-6 ? null : allLevels().find(L => L.f === f && Math.abs(L.lv - v) < 0.03) || null;
+const curZg = () => zg && zg.fid === currentFloorId ? levelAt(F(), zg.lv) : null;
+const zgKey = () => allLevels().map(L => [L.f.id, L.lv, L.name]).join('|');
+const whereName = (f, p) => { const L = hasLvl(f) && p && levelAt(f, lvAt(f, p)); return L ? L.name : f.name; };
+const inZg = (L, p, m = 0.45) => L.rooms.some(r => pointInPoly(p, r.points) || roomEdges(r.points).some(e => projOnSeg(p, e.a, e.b).d < m));
+const veiled = p => { const L = !walk.active && tool === 'select' && curZg(); return !!L && !inZg(L, p); };
 const lvText = v => Math.abs(v) < 0.0005 ? 'gleiche Höhe' : `${fmt(Math.abs(v))} m ${v < 0 ? 'tiefer' : 'höher'}`;
 function opSides(f, o) {   // Räume beiderseits einer Öffnung, null = außen
-  const q = openingFrame(f, o); if (!q) return []; return [1, -1].map(k => { const d = k * (q.w.thickness / 2 + 0.06); return roomAt(f, { x: q.c.x + q.n.x * d, y: q.c.y + q.n.y * d }); });
+  const q = openingFrame(f, o); if (!q) return []; return [1, -1].map(k => { const d = k * (q.w.thickness / 2 + 0.06); return zoneAt(f, { x: q.c.x + q.n.x * d, y: q.c.y + q.n.y * d }); });
 }
 function opLv(f, o) { if (!hasLvl(f)) return 0; const L = opSides(f, o).filter(Boolean).map(lvR); return !L.length ? 0 : o.low ? Math.min(...L) : Math.max(...L); }
 function wallLv(f, w) {   // tiefster Boden neben der Wand und Boden je Seite in der Mitte; out = Außenwand
-  if (!hasLvl(f)) return { low: 0, n: 0, m: 0, out: false }; const { A, L, u, n } = wallFrame(f, w), at = (t, k) => roomAt(f, { x: A.x + u.x * L * t + n.x * k * (w.thickness / 2 + 0.06), y: A.y + u.y * L * t + n.y * k * (w.thickness / 2 + 0.06) });
-  const R = [0.5, 0.08, 0.92].map(t => [at(t, 1), at(t, -1)]); return { low: Math.min(0, ...R.flat().map(lvR)), n: lvR(R[0][0]), m: lvR(R[0][1]), out: R.some(q => !q[0] || !q[1]) };
+  if (!hasLvl(f)) return { low: 0, n: 0, m: 0, out: false, parts: [], deep: 0 }; const { A, L, u, n } = wallFrame(f, w), at = (t, k) => roomAt(f, { x: A.x + u.x * L * t + n.x * k * (w.thickness / 2 + 0.06), y: A.y + u.y * L * t + n.y * k * (w.thickness / 2 + 0.06) }, true);
+  const R = [0.5, 0.08, 0.92].map(t => [at(t, 1), at(t, -1)]), low = Math.min(0, ...R.flat().map(lvR)), parts = [];
+  for (const r of zones(f)) if ((r.sub || r.pit) && lvR(r) < low - 1e-3 && r.points.length > 2) for (const c of [-1, 1]) { const d = c * (w.thickness / 2 + 0.02), a = { x: A.x + n.x * d, y: A.y + n.y * d }; for (const [s, e] of inPolyParts(r.points, a, { x: a.x + u.x * L, y: a.y + u.y * L })) parts.push([s < 0.05 ? -9 : s, e > L - 0.05 ? L + 9 : e, lvR(r)]); }   // [von, bis, Boden]: Teilflächen und Treppengruben an dieser Wand
+  return { low, n: lvR(R[0][0]), m: lvR(R[0][1]), out: R.some(q => !q[0] || !q[1]), parts, deep: Math.min(low, ...parts.map(p => p[2])) };
 }
 function inPolyParts(P, a, b) {   // Abschnitte [von, bis] der Strecke a→b, die im Vieleck liegen
   const L = dist(a, b), T = [0, L]; P.forEach((p, i) => { const r = segIntersect(a, b, p, P[(i + 1) % P.length]); if (r && r.t > 0 && r.t < 1 && r.u >= 0 && r.u <= 1) T.push(r.t * L); }); T.sort((x, y) => x - y);
@@ -2423,15 +2632,16 @@ function inPolyParts(P, a, b) {   // Abschnitte [von, bis] der Strecke a→b, di
 // Liegt darüber ein tieferer Raum, endet die Wand unter dessen Boden: [[von, bis, Oberkante]] entlang der Wand
 function wallCaps(f, w) {
   const up = sortedFloors().find(x => x.elevation > f.elevation + 0.01); if (!up || !hasLvl(up)) return []; const { A, L, u, n } = wallFrame(f, w), out = [];
-  for (const r of up.rooms) if (lvR(r) < 0 && r.points.length > 2) { const z = up.elevation + lvR(r) - Math.max(up.slab, 0.02) - f.elevation; if (z > wallHeight(f, w) - 1e-3) continue;
+  for (const r of zones(up)) if (lvR(r) < 0 && r.points.length > 2) { const z = up.elevation + lvR(r) - Math.max(up.slab, 0.02) - f.elevation; if (z > wallHeight(f, w) - 1e-3) continue;
     for (const c of [-1, 0, 1]) { const d = c * (w.thickness / 2 + 0.02), a = { x: A.x + n.x * d, y: A.y + n.y * d }; for (const [s, e] of inPolyParts(r.points, a, { x: a.x + u.x * L, y: a.y + u.y * L })) out.push([s < 0.01 ? -9 : s, e > L - 0.01 ? L + 9 : e, z]); } }
   return out;
 }
 /* Raum tiefer oder höher legen. Treppen behalten ihr Ziel: Die in diesem Raum werden entsprechend länger oder kürzer,
    die aus dem Keller, die hier ankommen, ebenso. Deckenlampen bleiben an der Decke. */
 function setRoomLv(f, r, v) {
-  const old = lvR(r), d = r3(v - old); if (Math.abs(d) < 5e-4) return; const inR = f.items.filter(it => roomAt(f, it) === r), low = stairsTo(f).filter(it => (roomAt(f, stairExit(it)) || roomAt(f, it)) === r);
-  if (Math.abs(v) < 5e-4) delete r.lvl; else r.lvl = r3(v);
+  const old = lvR(r), d = r3(v - old); if (Math.abs(d) < 5e-4) return; const dn = f.items.filter(it => isDown(it) && (footZone(f, it) || {}).r === r && lvR(downRoom(f, it)) > old + 0.05), inR = f.items.filter(it => roomAt(f, it) === r && !isDown(it)), low = stairsTo(f).filter(it => (roomAt(f, stairExit(it)) || roomAt(f, it)) === r);
+  if (Math.abs(v) < 5e-4) { delete r.lvl; delete r.lvlName; } else r.lvl = r3(v);
+  for (const it of dn) { it.ab = r3(v); if (lvR(downRoom(f, it)) - it.ab < 0.1) f.items = f.items.filter(q => q !== it); } if (r.sub && !r.lvl && !lvR(f.rooms.filter(q => subsIn(f, q).includes(r))[0])) { f.rooms = f.rooms.filter(q => q !== r); removeLinksTo('room', r.id); }   // Teilfläche ohne Höhenunterschied gibt es nicht
   for (const it of inR) { if (isStair(it) || isPod(it)) it.h = r3(it.h - d); else if (!isChim(it) && (LIBMAP[it.type] || {}).z === 'ceil') it.z = r3(it.z - d); }
   for (const it of low) it.h = r3(Math.max(0.2, it.h + d)); f.items = f.items.filter(it => !((isStair(it) || isPod(it)) && it.h < 0.1));
   for (const it of [...inR, ...low]) if (it.type === 'treppe' && it.h >= 0.1) setStairH(it, it.h);
@@ -2446,29 +2656,41 @@ function putSteps(f, o, n) {   // Stufen im tieferen Raum genau vor die Öffnung
   let ok = false; for (const w of [it.w, r3(Math.max(0.7, o.width)), r3(Math.max(0.7, o.width - 0.1))]) { it.w = w; for (const g of [0.28, 0.27, 0.26, 0.25, 0.24, 0.23, 0.22]) { at(n * g); if (fit()) { ok = true; break; } } if (ok) break; }
   if (!ok) at(n * 0.26); f.items.push(it); holdWalls(f, it); return { it, ok };
 }
-async function lvlDlg(f, r) {
+let zgPart = false;   // Werkzeug „Raum“ zieht gerade einen Teil eines Raums auf
+function startPart() { if (elev.on) closeElev(); setTool('room'); zgPart = true; renderToolOpts(); status(`<b>${ZG}:</b> zwei gegenüberliegende Ecken anklicken, die Ecken fangen an den Wänden · Esc = abbrechen`); requestDraw(); }
+async function putPart(f, sh) {
+  const box = shapePts(sh), c = centroid(box), up = roomAt(f, c), Z = curZg(); let P = box;
+  if (up) { const m = [[0, 1], [1, 2], [2, 3], [3, 0]]; let Q = up.points; for (const [i, j] of m) { const a = box[i], b = box[j]; let d = { x: -(b.y - a.y), y: b.x - a.x }; if ((c.x - a.x) * d.x + (c.y - a.y) * d.y < 0) d = { x: -d.x, y: -d.y }; const l = Math.hypot(d.x, d.y) || 1, L = halfPoly(Q, a, { x: d.x / l, y: d.y / l }); Q = L.find(q => pointInPoly(c, q)) || L.sort((x, y) => Math.abs(polyArea(y)) - Math.abs(polyArea(x)))[0]; if (!Q) break; } if (Q) P = Q.map(p => ({ x: r3(p.x), y: r3(p.y) })); }
+  if (up && areaOf({ points: P }) > areaOf(up) * 0.98) { setTool('select'); selection = { kind: 'room', id: up.id }; renderPanel(); await lvlDlg(f, up); return; }   // der ganze Raum
+  const r = { id: uid(), name: 'Vorraum', color: ROOM_COLORS[f.rooms.length % ROOM_COLORS.length], floorMaterial: '', auto: null, points: P, notes: '', props: [], ...(up ? { sub: true } : {}) }; f.rooms.push(r); draft = null; setTool('select'); selection = { kind: 'room', id: r.id };
+  if (Z) { r.lvl = Z.lv; changed(); toast(`„${r.name}“ gehört jetzt zu „${Z.name}“.`); return; }
+  requestDraw(); await lvlDlg(f, r); if (!r.lvl && f.rooms.includes(r)) { f.rooms = f.rooms.filter(q => q !== r); selection = null; renderPanel(); requestDraw(); }
+}
+async function lvlDlg(f, r, G) {   // G = ganzes Zwischengeschoss
   const v0 = lvR(r); let sg = v0 > 0 ? 1 : -1, off = false; const n = h('input', { type: 'number', value: v0 ? Math.max(1, Math.round(Math.abs(v0) / 0.18)) : 5, min: 1, max: 20, step: 1, inputmode: 'numeric' }), s = h('input', { type: 'number', value: v0 ? r3(Math.abs(v0) / Math.max(1, Math.round(Math.abs(v0) / 0.18)) * 100) : 18, min: 5, max: 30, step: 0.5, inputmode: 'decimal' }), tot = h('input', { value: fmt(Math.abs(v0) || 0.9), inputmode: 'decimal' });
   const num = i => parseFloat(String(i.value).replace(',', '.')) || 0, seg = h('div', { class: 'btns', style: 'margin:0 0 12px' }), box = h('div', {}), ck = h('input', { type: 'checkbox', checked: true }), ckL = h('label', { class: 'ck' }), hint = h('p', { class: 'muted', style: 'margin:10px 0 0;font-size:12.5px' });
   const val = () => off ? 0 : r3(sg * (parseLen(tot.value) || 0)), draw = () => {
     seg.replaceChildren(...[['down', '⬇ Tiefer'], ['up', '⬆ Höher'], ['same', '＝ Gleiche Höhe']].map(([k, l]) => h('button', { type: 'button', class: (k === 'same' ? off : !off && sg === (k === 'up' ? 1 : -1)) ? 'primary' : '', onclick: () => { off = k === 'same'; if (!off) sg = k === 'up' ? 1 : -1; draw(); } }, l)));
     box.style.display = off ? 'none' : ''; const O = off ? [] : stepOps(f, r, val()).filter(([o]) => !stepsAt(f, o)); ckL.style.display = O.length ? '' : 'none'; ckL.replaceChildren(ck, `Stufen gleich vor ${O.length === 1 ? `die Tür zu „${(O[0][1][0] === r ? O[0][1][1] : O[0][1][0]).name}“` : 'die Türen'} setzen`);
-    hint.textContent = off ? `„${r.name}“ liegt auf Höhe von „${f.name}“.` : `Der Boden von „${r.name}“ liegt ${fmt(Math.abs(val()))} m ${sg < 0 ? 'unter' : 'über'} dem Boden von „${f.name}“. Wände, Türen und Objekte in diesem Raum gehen mit.${stepOps(f, r, val()).length ? '' : ' Zwischen zwei Räumen fehlt noch eine Tür oder ein Durchgang: Die Stufen setzt du dann mit dem Werkzeug „Treppe“, die Höhe stimmt von selbst.'}`;
+    hint.textContent = off ? `„${r.name}“ liegt auf Höhe von „${f.name}“.` : `Der Boden von „${r.name}“ liegt ${fmt(Math.abs(val()))} m ${sg < 0 ? 'unter' : 'über'} dem Boden von „${f.name}“. Wände, Türen und Objekte in diesem Raum gehen mit.${stepOps(f, r, val()).length || f.items.some(it => isDown(it) && Math.abs(it.ab - lvR(r)) < 0.03) ? '' : ' Zwischen zwei Räumen fehlt noch eine Tür oder ein Durchgang: Die Stufen setzt du dann mit dem Werkzeug „Treppe“, die Höhe stimmt von selbst.'}`;
   };
   n.addEventListener('input', () => { tot.value = fmt(num(n) * num(s) / 100); draw(); }); s.addEventListener('input', () => { tot.value = fmt(num(n) * num(s) / 100); draw(); }); tot.addEventListener('input', () => { const t = parseLen(tot.value); if (t > 0) { n.value = Math.max(1, Math.round(t / 0.18)); s.value = r3(t / n.value * 100); } draw(); }); draw();
   box.append(h('div', { class: 'grid2' }, field('Stufen', n), field('Stufenhöhe (cm)', s)), field('Höhenunterschied (m)', tot));
-  const ok = await modal({ title: `Bodenhöhe „${r.name}“`, body: h('div', {}, seg, box, ckL, hint), actions: [{ label: 'Abbrechen', value: null }, { label: 'Übernehmen', value: true, primary: true }] }); if (!ok) return;
-  const v = val(); if (Math.abs(v) > 3) { toast('Mehr als 3 m: Dafür ist ein eigenes Stockwerk besser.', 4500); return; } setRoomLv(f, r, v); let put = []; for (const [o] of stepOps(f, r)) { const it = stepsAt(f, o); if (it && num(n) >= 2) { it.steps = Math.round(num(n)); setStairH(it, it.h); } } if (ck.checked) put = stepOps(f, r).filter(([o]) => !stepsAt(f, o)).map(([o]) => putSteps(f, o, Math.round(num(n)))).filter(Boolean);
-  if (put.length) fltShow('t:treppe', 'o:treppe'); changed(); toast(!v ? `„${r.name}“ liegt wieder auf gleicher Höhe.` : `„${r.name}“ liegt jetzt ${lvText(v)}${put.length ? put.every(q => q.ok) ? ', die Stufen sind gesetzt' : ', für die Stufen ist es dort eng: bitte prüfen' : ''}. Rückgängig mit ↶.`, 4500);
+  const ok = await modal({ title: G ? `Höhe „${G.name}“` : `Bodenhöhe „${r.name}“`, body: h('div', {}, seg, box, ckL, hint), actions: [{ label: 'Abbrechen', value: null }, { label: 'Übernehmen', value: true, primary: true }] }); if (!ok) return;
+  const v = val(); if (Math.abs(v) > 3) { toast('Mehr als 3 m: Dafür ist ein eigenes Stockwerk besser.', 4500); return; } const zgOld = levelAt(f, v0); if (G) { for (const q of G.rooms) if (q.pit) { q.pit.ab = v; if (Math.abs(v) < 0.1) f.items = f.items.filter(o => o !== q.pit); } else if (f.rooms.includes(q)) setRoomLv(f, q, v); if (zg) zg.lv = v; } else setRoomLv(f, r, v); let put = []; for (const [o] of stepOps(f, r)) { const it = stepsAt(f, o); if (it && num(n) >= 2) { it.steps = Math.round(num(n)); setStairH(it, it.h); } } if (ck.checked) put = stepOps(f, r).filter(([o]) => !stepsAt(f, o)).map(([o]) => putSteps(f, o, Math.round(num(n)))).filter(Boolean);
+  if (put.length) fltShow('t:treppe', 'o:treppe'); changed(); const zgNew = levelAt(f, v); if (G) { toast(!v ? `„${G.name}“ liegt wieder auf gleicher Höhe.` : `„${G.name}“ liegt jetzt ${lvText(v)}. Rückgängig mit ↶.`, 4000); return; } toast(!v ? `„${r.name}“ liegt wieder auf gleicher Höhe.` : `„${r.name}“ liegt jetzt ${lvText(v)}${!zgOld && zgNew ? ` und steht oben als eigener Reiter „${zgNew.name}“` : ''}${put.length ? put.every(q => q.ok) ? ', die Stufen sind gesetzt' : ', für die Stufen ist es dort eng: bitte prüfen' : ''}. Rückgängig mit ↶.`, 4500);
 }
 async function lvlPick(f) {   // „Stockwerk hinzufügen“ → Zwischenebene: Raum wählen
-  const R = f.rooms.filter(r => r.points.length > 2); if (!R.length) { toast('Zeichne erst den Raum, der tiefer oder höher liegt.', 4000); return; }
-  const id = await modal({ title: 'Welcher Raum liegt tiefer oder höher?', focus: false, body: done => h('div', { class: 'list', style: 'max-height:50vh;overflow:auto' }, R.map(r => h('div', { class: 'it', onclick: () => done(r.id) }, h('span', { class: 'swatch', style: `background:${r.color}` }), h('span', { class: 'grow' }, r.name), h('span', { class: 'sub' }, r.lvl ? lvText(r.lvl) : '')))), actions: [{ label: 'Abbrechen', value: null }] });
+  const R = f.rooms.filter(r => r.points.length > 2); if (!R.length) { toast('Zeichne erst die Wände: Das Zwischengeschoss ist ein Raum oder ein Teil davon.', 4000); return; }
+  const id = await modal({ title: `${ZG} anlegen`, focus: false, body: done => h('div', {}, h('div', { class: 'addfl' }, [['⬇️', 'Mit einer Treppe nach unten', 'Treppe setzen, das Zwischengeschoss entsteht gleich am Fuß der Treppe', '~down'], ['▭', 'Nur ein Teil eines Raums', 'ohne Trennwand, z. B. der vordere Teil vom Treppenhaus: im Plan aufziehen', '~part']].map(([ic, t, s, k]) => h('button', { type: 'button', onclick: () => done(k) }, h('i', {}, ic), h('b', {}, t), h('span', {}, s)))),
+    h('div', { class: 'muted', style: 'margin:14px 0 6px;font-size:12.5px' }, 'Oder ein ganzer Raum:'), h('div', { class: 'list', style: 'max-height:32vh;overflow:auto' }, R.map(r => h('div', { class: 'it', onclick: () => done(r.id) }, h('span', { class: 'swatch', style: `background:${r.color}` }), h('span', { class: 'grow' }, r.name), h('span', { class: 'sub' }, r.lvl ? lvText(r.lvl) : ''))))), actions: [{ label: 'Abbrechen', value: null }] });
+  if (id === '~part') { startPart(); return; } if (id === '~down') { stairDir = 'down'; stairGoal = 'zg'; if (!isRun({ stair: stairKind })) stairKind = 'straight'; setTool('stair'); return; }
   const r = id && findEl('room', id, f); if (r) { selection = { kind: 'room', id }; renderPanel(); requestDraw(); await lvlDlg(f, r); }
 }
 function groundLv() {   // Gelände: auf Höhe des tiefsten Hauseingangs, sonst Erdgeschossboden
   let v = 0; for (const f of project.floors) if (hasLvl(f) && Math.abs(f.elevation) < 1.2) for (const o of f.openings) if (o.type !== 'window') { const S = opSides(f, o).filter(Boolean); if (S.length === 1) v = Math.min(v, f.elevation + lvR(S[0]) + o.sill); } return v;
 }
-const roomAt = (f, p) => f.rooms.filter(r => r.points.length > 2 && pointInPoly(p, r.points)).sort((a, b) => Math.abs(polyArea(a.points)) - Math.abs(polyArea(b.points)))[0] || null;
+const roomAt = (f, q, whole, p = q.lb ? lbRoomPt(f, q) : q) => f.rooms.filter(r => r.points.length > 2 && !(whole && r.sub) && pointInPoly(p, r.points)).sort((a, b) => Math.abs(polyArea(a.points)) - Math.abs(polyArea(b.points)))[0] || null;
 function openWords(X) {   // links/rechts bzw. oben/unten, in der Wandansicht aus Sicht des Betrachters
   let W = Math.abs(X.u.x) > 0.3 ? ['links', 'rechts', 'linke', 'rechte', '←', '→'] : ['oben', 'unten', 'obere', 'untere', '↑', '↓'], g = 1;
   const e = elev.on && elevGeom(); if (e) { const p = e.P(0), q = e.P(1), d = (q.x - p.x) * X.u.x + (q.y - p.y) * X.u.y; if (Math.abs(d) > 0.9) { W = ['links', 'rechts', 'linke', 'rechte', '←', '→']; g = Math.sign(d); } }
@@ -2745,10 +2967,11 @@ function draw() {
     }
   }
   // Räume
-  for (const r of f.rooms) {
+  for (const r of f.rooms.some(q => q.sub) ? [...f.rooms].sort((a, b) => !!a.sub - !!b.sub) : f.rooms) {
     if (r.points.length < 3) continue;
-    if (!fltOff('rcolor')) { pathPoly(r.points); ctx.fillStyle = roomFill(r); ctx.fill(); }
+    if (!fltOff('rcolor')) { pathPoly(r.points); if (r.sub) { ctx.fillStyle = C.paper; ctx.fill(); } ctx.fillStyle = roomFill(r); ctx.fill(); }
   }
+  if (hasLvl(f)) { ctx.strokeStyle = '#2b303b'; ctx.lineWidth = 1.6; ctx.beginPath(); for (const r of f.rooms) for (const e of dropEdges(f, r)) if (!e.q.pit) { const a = w2s(e.a), b = w2s(e.b); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); } ctx.stroke(); }   // Kante zwischen zwei Höhen ohne Wand
   drawRoofUnder(f);
   drawAusbau(f);
   // Treppenloch: Treppe von unten, blass; was unter dem Boden liegt, ist verdeckt
@@ -2777,7 +3000,7 @@ function draw() {
   drawFeeds(f);
   for (const it of f.items) { if (itemOff(it)) continue; ctx.globalAlpha = tool === 'build' && !(it.type === 'hkv' && ausb.tab === 'boden') ? 0.3 : 1; drawItem(it); }
   ctx.globalAlpha = 1;
-  drawPipes(f);
+  drawPipes(f); drawStairTags(f);
   // Raumbeschriftung
   for (const r of f.rooms) if (r.points.length >= 3) drawRoomLabel(r);
   drawAusbLabels(f);
@@ -2798,6 +3021,7 @@ function draw() {
   if (tool === 'select' && !wallsFixed()) for (const n of f.nodes) if (sameRef(hover, 'node', n.id) || sameRef(selection, 'node', n.id)) {
     const q = w2s(n); ctx.beginPath(); ctx.arc(q.x, q.y, 5, 0, Math.PI * 2); ctx.fillStyle = C.sel; ctx.fill();
   }
+  if (!walk.active) { const Z = curZg(); if (Z) drawVeil(Z); }
   // Hervorhebungen
   if (hover && !sameRef(selection, hover.kind, hover.id)) drawHighlight(f, hover, C.hov, 2);
   if (selection) drawHighlight(f, selection, C.sel, 2.5);
@@ -3808,8 +4032,14 @@ function drawItem(it) {
   ctx.restore();
 }
 
+function labelAt(f, r) {   // Raummitte; hat der Raum Teilflächen oder Treppengruben, die Mitte vom Rest
+  const S = [...subsIn(f, r), ...(f.items.some(isDown) ? pits(f).filter(q => q.up === r) : [])]; if (!S.length) return centroid(r.points);
+  const X = r.points.map(p => p.x), Y = r.points.map(p => p.y), x0 = Math.min(...X), y0 = Math.min(...Y), w = Math.max(...X) - x0, d = Math.max(...Y) - y0, L = [];
+  for (let i = 0; i < 14; i++) for (let j = 0; j < 14; j++) { const p = { x: x0 + w * (i + 0.5) / 14, y: y0 + d * (j + 0.5) / 14 }; if (pointInPoly(p, r.points) && !S.some(q => pointInPoly(p, q.points))) L.push(p); }
+  if (!L.length) return centroid(r.points); const m = { x: L.reduce((s, p) => s + p.x, 0) / L.length, y: L.reduce((s, p) => s + p.y, 0) / L.length }; return pointInPoly(m, r.points) && !S.some(q => pointInPoly(m, q.points)) ? m : L.sort((a, b) => dist(a, m) - dist(b, m))[0];
+}
 function drawRoomLabel(r) {
-  const c = w2s(centroid(r.points)), A = roomArea(F(), r);
+  const c = w2s(labelAt(F(), r)), A = roomArea(F(), r);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   if (!fltOff('names')) {
     ctx.font = '600 13px system-ui'; ctx.fillStyle = C.text; ctx.fillText(r.name, c.x, c.y - 8);
@@ -3986,7 +4216,9 @@ function drawToolPreview(f, deg) {
       hud = `${fmt(off - width / 2)} m | ${fmt(fr.L - off - width / 2)} m`;
     } else hud = isTouch() ? '' : 'Auf eine Wand zeigen';
   } else if (tool === 'stair') {
-    if (!isTouch()) { const [it, m] = toolItem(f, mouseW), q = w2s(it); ctx.save(); ctx.globalAlpha = 0.7; ctx.translate(q.x, q.y); ctx.rotate(it.rot * Math.PI / 180); drawStair(it); ctx.restore(); if (m) drawSnapMark(m); }
+    if (!isTouch() && !document.querySelector('.modal-bg')) { const [it, m, kg] = toolItem(f, mouseW), q = w2s(it), dn = kg || isDown(it);
+      if (dn && !kg) { const I = footInfo(f, it); if (I.front && !(I.q && freeDepth(I.up, stairEndW(it, 'von'), -1) < 0.3)) { pathPoly(I.front); ctx.fillStyle = 'rgba(91,91,240,.12)'; ctx.fill(); const c = w2s(centroid(I.front)); canvasLabel(c.x, c.y, `unten: ${lvText(it.ab)}`, { bg: C.sel }); } hud = I.up ? (I.low ? `Klick: hinunter zu „${I.q.r.name}“, ${fmt(it.h)} m` : 'Klick: Treppe nach unten setzen') : 'In einen Raum zeigen'; } else if (kg) hud = `Klick: hinunter in „${kg.name}“, ${fmt(it.h)} m`;
+      ctx.save(); ctx.globalAlpha = 0.7; ctx.translate(q.x, q.y); ctx.rotate(it.rot * Math.PI / 180); drawStair(it); ctx.restore(); if (dn) stairTag(it, true); if (m) drawSnapMark(m); }
   } else if (tool === 'chimney') {
     if (!isTouch()) { const [it, m] = toolItem(f, mouseW); ctx.globalAlpha = 0.7; drawChimney(it); ctx.globalAlpha = 1; if (m) drawSnapMark(m); }
   } else if (tool === 'shaft') {
@@ -4162,6 +4394,7 @@ function hitTest(f, p, opt = {}) {
     const r = findEl('room', selection.id, f);
     if (r && !r.auto) for (let i = 0; i < r.points.length; i++) if (dist(r.points[i], p) < tol) return { kind: 'roomVertex', id: r.id, index: i };
   }
+  { let b = null, bd = Math.max(0.045, Math.min(tol, 11 / view.s)); for (const it of f.items) if (it.lb && !itemOff(it)) { const d = dist(it, p); if (d < bd) { bd = d; b = it; } } if (b) return { kind: 'item', id: b.id }; }   // Dose in der Laibung liegt über dem Fenster
   for (const o of f.openings) {
     const fr = !openOff2(o) && openingFrame(f, o); if (!fr) continue;
     const dx = p.x - fr.c.x, dy = p.y - fr.c.y, al = dx * fr.u.x + dy * fr.u.y, ac = dx * fr.n.x + dy * fr.n.y;
@@ -4223,7 +4456,7 @@ cv.addEventListener('pointerdown', e => {
   if (e.button === 2) { ptr.mode = 'rpan'; return; }
   if (e.button === 0) {
     if (OPEN_TOOLS.includes(tool)) { const n = dimHitAt(e.offsetX, e.offsetY); if (n && (n.act.type === 'opgap' || n.act.type === 'opw')) { ptr.mode = 'dimtap'; ptr.dim = n; ptr.onNum = true; return; } }
-    if (tool === 'select' && !viewOnly()) { const n = dimHitAt(e.offsetX, e.offsetY), dh = n || dimLineHitAt(e.offsetX, e.offsetY); if (dh) { ptr.mode = 'dimtap'; ptr.dim = dh; ptr.onNum = !!n; return; } }
+    if (tool === 'select' && !viewOnly() && !veiled(p)) { const n = dimHitAt(e.offsetX, e.offsetY), dh = n || dimLineHitAt(e.offsetX, e.offsetY); if (dh) { ptr.mode = 'dimtap'; ptr.dim = dh; ptr.onNum = !!n; return; } }
     if (e.pointerType === 'touch' && tool !== 'select' && tool !== 'bgmove') { ptr.mode = 'tap'; return; }  // Ausführung beim Loslassen
     toolDown(p, e);
   }
@@ -4248,6 +4481,7 @@ cv.addEventListener('pointermove', e => {
       view.ox = ptr.ox + e.offsetX - ptr.sx; view.oy = ptr.oy + e.offsetY - ptr.sy; cv.style.cursor = 'grabbing';
     } else if (ptr.mode === 'drag' && ptr.moved) applyDrag(mouseW);
     else if (ptr.mode === 'bgdrag' && ptr.moved) { const u = F().underlay; if (u) { u.x = r3(ptr.orig.x + mouseW.x - ptr.start.x); u.y = r3(ptr.orig.y + mouseW.y - ptr.start.y); } }
+  } else if (veiled(mouseW)) { hover = null; cv.style.cursor = 'default';
   } else if (e.pointerType !== 'touch' && tool === 'select' && dimHitAt(e.offsetX, e.offsetY)) {
     hover = null; cv.style.cursor = 'pointer';
   } else if (e.pointerType !== 'touch' && tool === 'select' && dimLineHitAt(e.offsetX, e.offsetY)) {
@@ -4274,6 +4508,7 @@ function pointerEnd(e) {
   else if (m.mode === 'tap' && !m.moved) toolDown(m.start, e);
   else if (m.mode === 'dimdrag') { commit(); renderPanel(); }
   else if (m.mode === 'dimtap' && !m.moved) { if (m.onNum) tapDim(m.dim); else { const hh = hitTest(F(), m.start); selection = hh ? { kind: hh.kind, id: hh.id } : null; renderPanel(); dirty3d = true; } }
+  else if (m.mode === 'clickpan' && !m.moved && m.out) leaveZg();
   else if (m.mode === 'clickpan' && !m.moved && viewOnly()) { const d = tool === 'select' && !walk.active && dimHitAt(m.sx, m.sy); if (d) viewDimTap(d.act, m.start); else viewTap(m.hit, m.start); }
   else if (m.mode === 'clickpan' && !m.moved) { selection = m.hit ? { kind: m.hit.kind, id: m.hit.id } : null; renderPanel(); dirty3d = true; }
   // Doppeltippen erkennen (Touch)
@@ -4289,7 +4524,7 @@ cv.addEventListener('pointercancel', pointerEnd);
 cv.addEventListener('dblclick', e => { if (lastPtrType !== 'touch') onDouble(s2w(e.offsetX, e.offsetY)); });
 function onDouble(p) {
   if (walk.active && tool === 'select') { walkTeleport(p); return; }
-  if (viewOnly()) return;
+  if (viewOnly() || veiled(p)) return;
   if (tool === 'select') { const hh = hitTest(F(), p); if (hh && (hh.kind === 'dim' || hh.kind === 'dimEnd')) { const d = findEl('dim', hh.id, F()); if (d) { editUserDim(d); return; } }
     if (hh && hh.kind === 'pipePt') { const q = findEl('pipe', hh.id, F()); if (q && q.bend === 'free' && hh.index > 0 && hh.index < q.pts.length - 1) { q.pts.splice(hh.index, 1); changed(); toast('Punkt entfernt.', 1500); return; } } }
   if (tool === 'wall') { draft = null; renderToolOpts(); requestDraw(); }
@@ -4305,6 +4540,7 @@ cv.addEventListener('wheel', e => {
 
 function toolDown(p, e) {
   const f = F();
+  if (veiled(p)) { ptr.mode = 'clickpan'; ptr.hit = null; ptr.out = true; return; }   // blasser Bereich: Antippen führt zurück zum ganzen Stockwerk
   if (viewOnly()) { if (tool === 'measure') viewMeasure(f, p); else { ptr.mode = 'clickpan'; ptr.hit = hitTest(f, p, { noNodes: true }); } return; }
   if (tool === 'bgscale' || tool === 'bgmove') { underlayDown(f, p); return; }
   if (tool === 'opref') { pickRefDown(f, p); return; }
@@ -4353,6 +4589,7 @@ function toolDown(p, e) {
       if (!draft || !draft.p0) { draft = { p0: s }; renderToolOpts(); requestDraw(); return; }
       const sh = shapeFrom(roomShape, draft.p0, s);
       if (Math.abs(sh.a) < 0.05 || (sh.type !== 'circle' && Math.abs(sh.b) < 0.05)) { toast('Zu klein – zweiten Punkt weiter weg setzen.'); return; }
+      if (zgPart) { draft = null; putPart(f, sh); return; }
       const type = roomShape;
       const r = { id: uid(), name: (SHAPE_NAMES[type] || 'Raum').split(' ')[0] + ' ' + (f.rooms.length + 1), color: ROOM_COLORS[f.rooms.length % ROOM_COLORS.length], floorMaterial: '',
         auto: null, points: shapePts(sh), shape: sh, notes: '', props: [] };
@@ -4380,7 +4617,7 @@ function toolDown(p, e) {
     fltShow('o:' + tool); const o = addOpening(f, w, p, tool); selection = { kind: 'opening', id: o.id }; changed();
     if (!tipOpen) { tipOpen = true; toast('Blaues Maß antippen und eingeben, dann ist die Lage fest. Von wo gemessen wird, stellst du in den Details unter „Lage“ ein.', 5500); }
   } else if (tool === 'stair') {
-    const [it, m] = toolItem(f, p); fltShow('t:treppe'); f.items.push(it); autoHold(f, it); autoRail(f, it);
+    const [it, m, kg] = toolItem(f, p); if (kg || isDown(it)) { placeDown(f, p, it, m, kg); return; } fltShow('t:treppe'); f.items.push(it); autoHold(f, it); autoRail(f, it);
     selection = { kind: 'item', id: it.id }; setTool('select'); changed(); toast(placedText(it, m), 4500);
   } else if (tool === 'chimney') {
     const [it] = toolItem(f, p); fltShow('t:schornstein');
@@ -4399,8 +4636,9 @@ function toolDown(p, e) {
     const it = rissItem(f, p); if (!it) { toast('Bitte in einen Raum tippen, nahe an die Wand.'); return; }
     fltShow('t:meterriss'); f.items.push(it); autoHold(f, it); selection = { kind: 'item', id: it.id }; setTool('select'); changed(); openSheet(); toast(`Meterriss gesetzt: 1,00 m über Fertigfußboden, ${fmt(1 + buildUp(f, roomAt(f, it)), 3)} m über Rohboden.`, 4500);
   } else if (tool === 'item') {
+    const thin = GANGS.has(libKey) && lbPick(f, p); if (thin && !lbFits(f, thin)) { toast(lbThin(f, thin), 4000); return; }
     const [it, m, st] = toolItem(f, p), want = placeMode(); fltShow('t:' + it.type); if (st) { addPodTo(f, st); return; } f.items.push(it); autoHold(f, it);
-    selection = { kind: 'item', id: it.id }; setTool('select'); changed(); if (isPod(it)) toast(`Podest steht auf ${fmt(it.h)} m. Rechts mit „Treppe vom Boden hinauf“ geht es weiter.`, 5000); else if (m || want !== 'free') toast(placedText(it, m), 4000);
+    selection = { kind: 'item', id: it.id }; setTool('select'); changed(); if (isPod(it)) toast(`Podest steht auf ${fmt(it.h)} m. Rechts mit „Treppe vom Boden hinauf“ geht es weiter.`, 5000); else if (it.lb) toast(lbTold(f, it), 4000); else if (m || want !== 'free') toast(placedText(it, m), 4000);
   } else if (tool === 'link') {
     const hh = hitTest(f, p, { noNodes: true, noVertex: true }); if (!hh) return;
     const ref = refOf(hh.kind === 'dimEnd' ? 'dim' : hh.kind, hh.id);
@@ -4448,7 +4686,7 @@ function finishPolyRoom() {
   if (draft && draft.points && draft.points.length >= 3) {
     const r = { id: uid(), name: 'Raum ' + (f.rooms.length + 1), color: ROOM_COLORS[f.rooms.length % ROOM_COLORS.length], floorMaterial: '',
       auto: null, points: draft.points.map(p => ({ x: r3(p.x), y: r3(p.y) })), notes: '', props: [] };
-    f.rooms.push(r); selection = { kind: 'room', id: r.id };
+    const Z = curZg(); if (Z) { r.lvl = Z.lv; if (roomAt(f, interiorPoint(r.points))) r.sub = true; } f.rooms.push(r); selection = { kind: 'room', id: r.id };
   }
   draft = null; changed(); renderToolOpts();
 }
@@ -4477,7 +4715,9 @@ function applyDrag(p) {
     const off = g((p.x - ptr.start.x) * nx + (p.y - ptr.start.y) * ny), dd = off - (ptr.applied || 0);
     if (Math.abs(dd) > 1e-6) { if (moveGroup(ptr.sk, ptr.group, { x: nx * dd, y: ny * dd })) ptr.applied = off; }
   } else if (hh.kind === 'item' || hh.kind === 'itemCorner') {
-    const it = findEl('item', hh.id, f);
+    const it = findEl('item', hh.id, f), lb = GANGS.has(it.type) && hh.kind === 'item' && !keys.shift ? lbPick(f, p) : null;
+    if (lb && lbFits(f, lb)) { it.lb = { ...lb, ...(ptr.it0.lb && ptr.it0.lb.q != null ? { q: ptr.it0.lb.q } : {}) }; it.z = ptr.it0.z; lbSet(f, it); ptr.snap = null; syncPipes(false); dirty3d = true; return; }   // ins Fenster gezogen
+    if (it.lb) { delete it.lb; it.place = 'wall'; it.z = ptr.it0.z; ptr.orig = { ...ptr.orig, x: p.x, y: p.y, back: true }; ptr.start = { ...ptr.start, x: p.x, y: p.y }; }
     if (isPod(it) && it.an) dockRoot(f, it);   // beim Ziehen am Podest kommen alle Treppen mit
     const dk = hh.kind === 'item' && isStair(it) && f.items.some(isPod) && dragDock(f, it, ptr.it0, { x: ptr.orig.x + p.x - ptr.start.x, y: ptr.orig.y + p.y - ptr.start.y }, p); ptr.dk = dk || null;
     if (dk) ptr.snap = dk; else if (hh.kind === 'itemCorner' && !keys.shift) dragSize(f, it, hh.index, p);
@@ -4492,7 +4732,7 @@ function applyDrag(p) {
       const fx = ax => { const q = holdOf(it, ax); return q && !q.h.auto; }, hx = fx('h'), hy = fx('v'); if (hx) it.x = ptr.orig.x; if (hy) it.y = ptr.orig.y;
       if (hx && hy && !ptr.told) { ptr.told = true; toast(`„${it.name}“ ist fest bemaßt. Abstand antippen zum Ändern oder Lösen.`, 4000); }
     }
-    syncDocks(f); syncPipes(false);
+    syncDocks(f); if (f.items.some(isDown)) syncDown(f); syncPipes(false);
   } else if (hh.kind === 'holeEdge') {
     const it = findEl('hole', hh.id, f); if (it) dragHole(f, it, hh.ks, { x: p.x, y: p.y, x0: ptr.start.x, y0: ptr.start.y, n: hh.n }, ptr.orig);
   } else if (hh.kind === 'pipe' || hh.kind === 'pipePt') {
@@ -4509,7 +4749,7 @@ function applyDrag(p) {
     const o = findEl('opening', hh.id, f);
     if (openFixed(o)) { if (!ptr.told) { ptr.told = true; toast(OPEN_FIXED, 4000); } } else placeOpening(f, o, { x: p.x - ptr.grab.x, y: p.y - ptr.grab.y });
   } else if (hh.kind === 'roomVertex') {
-    const r = findEl('room', hh.id, f), s = snapMeasure(f, p, r.points[hh.index]), O = ptr.orig.pts, i = hh.index, n = O.length;
+    const r = findEl('room', hh.id, f); delete r.st; const s = snapMeasure(f, p, r.points[hh.index]), O = ptr.orig.pts, i = hh.index, n = O.length;
     const pts = O.map(q => ({ ...q })); pts[i] = { x: r3(s.x), y: r3(s.y) }; ptr.snap = s;
     if (r.shape && r.shape.type === 'circle') {   // Kreis: Ecke ziehen = Durchmesser ändern
       const sh = shapeOf(r); sh.a = r3(2 * dist(sh.o, pts[i])); r.points = shapePts(sh);
@@ -4529,7 +4769,7 @@ function applyDrag(p) {
     }
   }
   if (ptr.anchors) applyRoomAnchors(f, ptr.anchors);
-  clampOpenings(f); refreshRooms(f); dirty3d = true;
+  clampOpenings(f); refreshRooms(f); syncLb(f); dirty3d = true;
 }
 function finishDrag(m) {
   if (!m.moved) return;
@@ -4572,14 +4812,14 @@ function duplicateItem() {
   if (selection && selection.kind === 'dorm') { dupDorm(F(), findEl('dorm', selection.id)); return; }
   if (!selection || selection.kind !== 'item') return;
   const f = F(), it = findEl('item', selection.id, f), c = { ...clone(it), id: uid(), x: r3(it.x + 0.3), y: r3(it.y + 0.3), photos: [] };
-  delete c.hold; c.place = 'free'; unlinkItem(c);
+  delete c.hold; c.place = 'free'; unlinkItem(c); if (c.lb) { if (f.items.some(q => q !== it && q.lb && q.lb.o === c.lb.o && q.lb.s === -c.lb.s)) c.z = r3(c.z + 0.1); else c.lb.s = -c.lb.s; }
   if (isChim(it)) { const cid = it.cid; c.cid = uid(); delete c.hold; for (const [fl] of chimAll(cid)) if (fl !== f) fl.items.push(chimCopy(c, fl)); }
   f.items.push(c); selection = { kind: 'item', id: c.id }; changed();
 }
 function rotateItem(deg) {
   if (['stair', 'chimney', 'shaft', 'item'].includes(tool)) { toolRot = (toolRot + (deg < 0 ? 270 : 90)) % 360; requestDraw(); return; }
   if (!selection || selection.kind !== 'item') return;
-  const it = findEl('item', selection.id); if (it.an && isStair(it)) {   // am Podest: nächste freie Seite
+  const it = findEl('item', selection.id); if (it.lb) { it.lb.s = -it.lb.s; changed(); return; } if (it.an && isStair(it)) {   // am Podest: nächste freie Seite
     const f = F(), s0 = it.an.side, t0 = it.an.t, q = podById(f, it.an.id), r = roomAt(f, q), go = n => { it.an.side = (s0 + n * (deg < 0 ? 3 : 1)) % 4; it.an.t = t0; delete it.an.c; syncDocks(f); };
     const frei = [1, 2, 3].find(n => { go(n); return !f.items.some(o => o !== it && (isStair(o) || isPod(o)) && itemOverlap(it, o)) && !(r && itemCorners({ ...it, w: it.w - 0.02, d: it.d - 0.02 }).some(c => !pointInPoly(c, r.points))); }); go(frei || 1); changed(); return;
   } if (it.an) dockRoot(F(), it);
@@ -4674,7 +4914,7 @@ function setTool(id) {
   if (!(tool === 'link' && id === 'link')) draft = null;
   if (elev.on && id !== 'select') closeElev();
   if (tool !== id) toolRot = 0; if ([tool, id].some(t => /^(build|pipe|shaft)$/.test(t))) dirty3d = true;
-  tool = id; hover = null; document.body.classList.toggle('build', id === 'build'); renderTools(); renderToolOpts(); renderPanel(); status(); requestDraw();
+  zgPart = false; tool = id; hover = null; document.body.classList.toggle('build', id === 'build'); renderTools(); renderToolOpts(); renderPanel(); status(); requestDraw();
   if (id === 'item') openSheet(); if (/^(pipe|shaft|riss)$/.test(id)) closeSheetOnMobile();
 }
 function renderToolOpts() {
@@ -4706,13 +4946,17 @@ function renderToolOpts() {
     const bs = h('select', { title: 'Bauart', style: 'padding:5px 6px;max-width:220px' }, buildsFor(stairKind).map(([v, l]) => h('option', { value: v }, l)));
     if (!buildsFor(stairKind).some(([v]) => v === stairBuild)) stairBuild = buildsFor(stairKind)[0][0];
     bs.value = stairBuild; bs.onchange = () => { stairBuild = bs.value; requestDraw(); };
-    const pb = btn('🔳 Podest', () => { libKey = 'podest'; toolRot = 0; setTool('item'); }); pb.title = 'Einzelnes Zwischenpodest setzen, daran hängen sich die Treppen'; el.append(sel, bs);
+    const pb = btn('🔳 Podest', () => { libKey = 'podest'; toolRot = 0; setTool('item'); }); pb.title = 'Einzelnes Zwischenpodest setzen, daran hängen sich die Treppen'; const kg = lowerOf(F()), up = (v) => { stairDir = v; toolRot = 0; renderToolOpts(); requestDraw(); };
+    el.append(btn('⬆ Hinauf', () => up('up'), stairDir === 'up' ? 'chip active' : 'chip'), btn('⬇ Hinunter', () => up('down'), stairDir === 'down' ? 'chip active' : 'chip'));
+    if (stairDir === 'down') { const g = h('select', { title: 'Wohin führt die Treppe?', style: 'padding:5px 6px;max-width:220px' }, h('option', { value: 'zg' }, `ins ${ZG}`), h('option', { value: 'kg' }, kg ? `in „${kg.name}“` : 'in den Keller (neu anlegen)')); if (!kg) stairGoal = 'zg'; g.value = stairGoal;
+      g.onchange = async () => { stairGoal = g.value; toolRot = 0; if (g.value === 'kg' && !kg) { const f = F(), Z = curZg(), n = project.floors.length; await newFloorDlg('down'); if (project.floors.length === n) stairGoal = 'zg'; else { Z ? pickZg(Z) : pickFloor(f); zoomFit(); } setTool('stair'); return; } renderToolOpts(); requestDraw(); }; el.append(g); }
+    el.append(sel, bs);
     if (!isRun({ stair: stairKind })) {
       const tr = h('select', { title: 'Drehrichtung beim Hochgehen', style: 'padding:5px 6px' }, h('option', { value: 'r' }, '↱ rechts herum'), h('option', { value: 'l' }, '↰ links herum'));
       tr.value = stairTurn; tr.onchange = () => { stairTurn = tr.value; requestDraw(); };
       el.append(tr);
     }
-    el.append(pb); placeBtns(); placeHint(); return;
+    if (stairDir === 'up') el.append(pb); placeBtns(); placeHint(); return;
   }
   if (tool === 'chimney') {
     const mk = (title, opts, val, set) => { const e = h('select', { title, style: 'padding:5px 6px' }, opts.map(([v, l]) => h('option', { value: v }, l))); e.value = val; e.onchange = () => { set(e.value); chimSize = null; renderToolOpts(); requestDraw(); }; return e; };
@@ -4803,7 +5047,7 @@ function renderToolOpts() {
       el.append(btn(svg('check') + 'Fertig', cancelDraft, 'chip active'));
     } else if (mobile) hint(t.mhint);
   } else if (tool === 'room' && !(draft && draft.points)) {
-    roomShape = 'free';   // Formen gibt es beim Werkzeug „Wand“; Räume entstehen aus den Wänden
+    roomShape = zgPart ? 'rect' : 'free';   // Formen gibt es beim Werkzeug „Wand“; Räume entstehen aus den Wänden
     const first = roomShape === 'circle' ? 'Mittelpunkt' : roomShape === 'tri' ? 'Ecke mit rechtem Winkel' : 'erste Ecke';
     const second = roomShape === 'circle' ? 'Rand' : 'gegenüberliegende Ecke';
     if (roomShape === 'free') { if (mobile) hint('In geschlossenen Bereich tippen – oder Eckpunkte setzen'); }
@@ -4880,7 +5124,7 @@ function renderPanelSoon() { clearTimeout(panelTimer); panelTimer = setTimeout(r
 function selectRef(ref) {
   if (ref.floorId !== currentFloorId) { currentFloorId = ref.floorId; renderTabs(); dirty3d = true; }
   selection = { kind: ref.kind, id: ref.id };
-  const r = resolveRef(ref);
+  const r = resolveRef(ref); if (r && curZg() && !inZg(curZg(), elCenter(r.f, ref.kind, r.el))) { zg = null; renderTabs(); }
   if (r) { const c = w2s(elCenter(r.f, ref.kind, r.el)); if (c.x < 40 || c.y < 40 || c.x > CW - 40 || c.y > CH - 40) { const w = elCenter(r.f, ref.kind, r.el); view.ox = CW / 2 - w.x * view.s; view.oy = CH / 2 - w.y * view.s; } }
   renderPanel(); requestDraw(); dirty3d = true;
 }
@@ -5307,7 +5551,7 @@ function fillPanel(p) {
   const title = `${elIcon(kind, el)} ${elName(f, kind, el)}`;
   setSheetTitle(title);
   p.append(h('h2', {}, h('span', { style: 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, title), xb));
-  p.append(h('div', { class: 'muted', style: 'margin:-6px 0 12px;font-size:12px' }, KIND_LABEL[kind] + (kind !== 'link' ? ' · ' + f.name : '')));
+  p.append(h('div', { class: 'muted', style: 'margin:-6px 0 12px;font-size:12px' }, KIND_LABEL[kind] + (kind !== 'link' ? ' · ' + (kind === 'room' ? (levelAt(f, lvR(el)) || f).name : whereName(f, elCenter(f, kind, el))) : '')));
   if (viewOnly()) { renderView(p, f, kind, el); return; }
   if (kind === 'hole') {
     holePanel(p, el, true);
@@ -5353,7 +5597,7 @@ function fillPanel(p) {
       p.append(checkRow('Anschlag wechseln', () => el.flip, v => el.flip = v));
       p.append(checkRow('Andere Seite öffnen', () => el.side, v => el.side = v));
     }
-    openPosPanel(p, f, el);
+    openPosPanel(p, f, el); lbPanel(p, f, el);
   } else if (kind === 'room') {
     const A = roomArea(f, el), cutA = chimCutArea(f, el.points), wfl = f.roof && f.roof.type !== 'flach' ? livingArea(f, el) : null;
     p.append(textRow('Name', () => el.name, v => { el.name = v; setSheetTitle('⬚ ' + v); }, { list: 'roomNames', focus: 'name' }));
@@ -5368,7 +5612,7 @@ function fillPanel(p) {
     if (cutA > 0.005) p.append(h('div', { class: 'muted', style: 'font-size:12px;margin:-4px 0 10px' }, `Schornstein (${fmt(cutA)} m²) ist abgezogen.`));
     p.append(h('h3', {}, 'Ausbau'), h('div', { class: 'list' }, h('div', { class: 'it', title: 'Raum tiefer oder höher legen, z. B. Vorraum zum Hauseingang', onclick: () => lvlDlg(f, el) }, h('span', {}, '🪜'), h('span', { class: 'grow' }, 'Bodenhöhe'), h('span', { class: 'sub' }, lvText(lvR(el)))), [['boden', '🧱', 'Fußbodenaufbau', el.fb ? cm1(fbSum(el)) : 'planen'], ['decke', '⬜', 'Decke abhängen', el.dk ? `${cm1(el.dk.drop)} → ${fmt(ceilZ(f, el))} m` : 'planen']].map(([k, ic, n, t]) => h('div', { class: 'it', onclick: () => openBuild(el, k) }, h('span', {}, ic), h('span', { class: 'grow' }, n), h('span', { class: 'sub' }, t)))),
       el.fb || el.dk ? h('div', { class: 'btns' }, h('button', { onclick: () => matDlg('room') }, '📋 Material für diesen Raum')) : '');
-    const its = f.items.filter(it => pointInPoly(it, el.points));
+    const its = f.items.filter(it => itemIn(f, it, el) && (!hasLvl(f) || roomAt(f, it) === el));
     if (el.auto) p.append(foldEnd(), h('div', { class: 'hint' }, '🔗 An die Wände gekoppelt – verschiebst du Wände, passt sich der Raum automatisch an.',
       h('div', { class: 'btns' }, h('button', { onclick: () => { el.auto = null; changed(); } }, 'Entkoppeln (frei bearbeiten)'))));
     else if (el.shape) {
@@ -5380,7 +5624,7 @@ function fillPanel(p) {
       if (lbl[1]) p.append(numRow(lbl[1], () => Math.abs(sh.b), v => { if (v > 0) { sh.b = (Math.sign(sh.b) || 1) * v; upd(); } }, { step: 0.01 }));
       p.append(h('div', { class: 'hint' }, 'Tipp: Maß im Plan antippen und Wert eingeben. Der erste Punkt bleibt stehen. Ziehst du einen Eckpunkt, wird die Form zum freien Polygon.'));
     }
-    else p.append(foldEnd(), h('div', { class: 'hint' }, 'Freies Polygon – Eckpunkte im Plan ziehen.'));
+    else p.append(foldEnd(), h('div', { class: 'hint' }, el.st ? 'Liegt ohne Trennwand vor der Treppe und geht mit ihr mit. Ziehst du im Plan eine Ecke, bestimmst du die Form selbst.' : 'Freies Polygon – Eckpunkte im Plan ziehen.'));
     if (its.length) {
       p.append(h('h3', {}, `Im Raum (${its.length})`));
       const list = h('div', { class: 'list' });
@@ -5392,7 +5636,7 @@ function fillPanel(p) {
     p.append(textRow('Name', () => el.name, v => el.name = v, { focus: 'name' }));
     if (el.an && isStair(el)) p.append(selectRow('Am Podest', [['nach', 'führt vom Boden hinauf'], ['von', 'geht weiter nach oben']], () => el.an.k, v => { const q = podById(f, el.an.id), A = el.an; if (q && v !== A.k) { setDock(f, el, q, v, A.side, A.t); el.steps = null; } }),
       h('div', { class: 'btns' }, h('button', { onclick: () => { selection = { kind: 'item', id: el.an.id }; renderPanel(); requestDraw(); } }, '🔳 Zum Podest'), h('button', { title: 'Die Treppe steht danach wieder frei im Raum', onclick: () => { unDock(el); el.place = 'free'; changed(); toast('Treppe vom Podest gelöst.'); } }, 'Lösen')));
-    else p.append(placeRow('Platz im Raum', placeOf(f, el), v => setPlace(f, el, v)));
+    else if (el.lb) lbItemPanel(p, f, el); else p.append(placeRow('Platz im Raum', placeOf(f, el), v => setPlace(f, el, v)));
     if (isPod(el)) podPanel(p, f, el);
     for (const [k, l, opts] of OBJ_OPTS[el.type] ? OBJ_OPTS[el.type](el) : []) p.append(selectRow(l, opts, () => optVal(el, k), v => { el[k] = v; }));
     if (el.type === 'hkv') hkvPanel(p, f, el);
@@ -5419,15 +5663,16 @@ function fillPanel(p) {
         if (stairType(el) !== 'spiral') p.append(numRow('Laufbreite', () => st.sw, v => el.sw = v, { min: 0.4 }));
         if (isUStair(el)) p.append(numRow('Treppenauge', () => eyeOf(el).w, v => setEye(el, v), { min: 0 }));
       }
-      if (!el.nach && (hasLvl(f) || (holeFloors(el).up && hasLvl(holeFloors(el).up)))) { const G = stairGoals(f, el), c = G.find(([v]) => Math.abs(v - el.h) < 0.01); p.append(selectRow('Führt hinauf zu', [...(c ? [] : [['', 'eigene Höhe']]), ...G.map(([v, t]) => [String(v), `${t} (${fmt(v)} m)`])], () => c ? String(c[0]) : '', v => { if (v) { el.steps = null; setStairH(el, +v); } })); }
+      const dn = isDown(el) && pits(f).some(q => q.pit === el); if (dn) downPanel(p, f, el);
+      if (!dn && !el.nach && (hasLvl(f) || (holeFloors(el).up && hasLvl(holeFloors(el).up)))) { const G = stairGoals(f, el), c = G.find(([v]) => Math.abs(v - el.h) < 0.01); p.append(selectRow('Führt hinauf zu', [...(c ? [] : [['', 'eigene Höhe']]), ...G.map(([v, t]) => [String(v), `${t} (${fmt(v)} m)`])], () => c ? String(c[0]) : '', v => { if (v) { el.steps = null; setStairH(el, +v); } })); }
       p.append(numRow('Stufen', () => el.steps, v => el.steps = v == null ? null : Math.round(v), { step: 1, min: 2, max: 60, unit: '', allowEmpty: true, placeholder: n + ' (automatisch)' }));
       p.append(h('div', { class: 'stat' },
         h('div', {}, h('b', {}, String(n)), h('span', {}, 'Steigungen')),
         h('div', {}, h('b', {}, fmt(rise * 100, 1) + ' cm'), h('span', {}, 'Stufenhöhe')),
         h('div', {}, h('b', {}, fmt(going * 100, 1) + ' cm'), h('span', {}, 'Auftritt'))));
       if (rise > 0.2 || going < 0.21) p.append(h('div', { class: 'hint' }, 'Die Treppe ist sehr steil. Angenehm sind etwa 17–19 cm Stufenhöhe und 26–29 cm Auftritt: Tiefe oder Breite vergrößern.'));
-      if (!el.nach && !/land$/.test(stairType(el)) && stairType(el) !== 'spiral' && el.h > 0.7) p.append(h('div', { class: 'btns' }, h('button', { title: 'Setzt oben an diese Treppe ein Podest, von dort geht es mit einer zweiten Treppe weiter', onclick: () => addPodTo(f, el) }, '🔳 Zwischenpodest einfügen')));
-      holePanel(p, el);
+      if (!dn && !el.nach && !/land$/.test(stairType(el)) && stairType(el) !== 'spiral' && el.h > 0.7) p.append(h('div', { class: 'btns' }, h('button', { title: 'Setzt oben an diese Treppe ein Podest, von dort geht es mit einer zweiten Treppe weiter', onclick: () => addPodTo(f, el) }, '🔳 Zwischenpodest einfügen')));
+      if (!dn) holePanel(p, el);
       const ho = stairsInto(f).find(o => itemCorners(el).some(c => holeHas(o, c)) || holeHas(o, el));
       if (ho) p.append(h('div', { class: 'btns' }, h('button', { title: 'Das Loch im Boden, durch das die Treppe von unten ankommt', onclick: () => { selection = { kind: 'hole', id: ho.id }; renderPanel(); requestDraw(); closeSheetOnMobile(); } }, '🕳️ Loch im Boden hier')));
     }
@@ -5445,20 +5690,21 @@ function fillPanel(p) {
         else if (!v && c) { if (chimAll(el.cid).length < 2) { toast('In einem Stockwerk muss er stehen bleiben. Ganz entfernen: „Löschen“.'); return; } fl.items = fl.items.filter(x => x !== c); removeLinksTo('item', c.id); if (c === el) selection = null; }
       })); }
       p.append(h('div', { class: 'hint' }, 'Lage: blaue Abstände im Plan antippen und eingeben. Danach sind sie fest (schwarz), das Teil rückt mit der Wand mit.'));
-    } else {
+    } else if (!el.lb) {
       if (el.type === 'treppe' && stairType(el) === 'spiral') p.append(numRow('Durchmesser', () => Math.min(el.w, el.d), v => el.w = el.d = v, { min: 0.8 }));
       else p.append(numRow('Breite', () => el.w, v => el.w = v, { min: 0.01 }), numRow('Tiefe', () => el.d, v => el.d = v, { min: 0.01 }));
 
-      if (!isPod(el) && !el.nach) p.append(numRow('Höhe', () => el.h, v => el.h = v, { min: 0.01 }));
-      if (!isPod(el) && !el.von) p.append(numRow('Über Boden', () => el.z, v => el.z = v, { min: 0 }));
+      const dn = isStair(el) && isDown(el) && pits(f).some(q => q.pit === el);
+      if (!isPod(el) && !el.nach && !dn) p.append(numRow('Höhe', () => el.h, v => el.h = v, { min: 0.01 }));
+      if (!isPod(el) && !el.von && !dn) p.append(numRow('Über Boden', () => el.z, v => el.z = v, { min: 0 }));
       if (isPod(el) && podInfo(f, el).hi) holePanel(p, el);
     }
-    p.append(foldEnd()); if (!(el.an && isStair(el))) p.append(numRow('Drehung', () => el.rot, v => { if (el.an) dockRoot(f, el); el.rot = ((v % 360) + 360) % 360; if (el.rot % 90 && el.hold) el.hold = {}; }, { step: 15, unit: '°' }));
-    if (!isChim(el) && !chimGaps(f, el).length) p.append(numRow('Position X', () => el.x, v => el.x = v), numRow('Position Y', () => el.y, v => el.y = v));
+    p.append(foldEnd()); if (!(el.an && isStair(el)) && !el.lb) p.append(numRow('Drehung', () => el.rot, v => { if (el.an) dockRoot(f, el); el.rot = ((v % 360) + 360) % 360; if (el.rot % 90 && el.hold) el.hold = {}; }, { step: 15, unit: '°' }));
+    if (!isChim(el) && !el.lb && !chimGaps(f, el).length) p.append(numRow('Position X', () => el.x, v => el.x = v), numRow('Position Y', () => el.y, v => el.y = v));
     p.append(colorRow('Farbe', () => el.color, v => el.color = v));
-    const room = f.rooms.find(r => pointInPoly(el, r.points));
+    const room = roomAt(f, el);
     if (room) p.append(row('Raum', h('a', { href: '#', onclick: e => { e.preventDefault(); selection = { kind: 'room', id: room.id }; renderPanel(); requestDraw(); } }, room.name)));
-    const rb = h('button', { onclick: () => rotateItem(90) }); rb.innerHTML = svg('rotate') + '90° drehen';
+    const rb = h('button', { onclick: () => rotateItem(90) }); rb.innerHTML = el.lb ? '⇄ Andere Seite' : svg('rotate') + '90° drehen';
     const db = h('button', { onclick: duplicateItem }); db.innerHTML = svg('copy') + 'Duplizieren';
     p.append(h('div', { class: 'btns' }, rb, db));
   } else if (kind === 'pipe') {
@@ -5519,14 +5765,15 @@ function costEntries() {
 }
 
 function renderOverview(p, f) {
-  setSheetTitle('🏠 ' + project.name + ' · ' + f.name);
+  const Z = curZg(), RL = Z ? Z.rooms.filter(r => !r.pit) : f.rooms; setSheetTitle('🏠 ' + project.name + ' · ' + (Z || f).name);
   p.append(h('h2', {}, project.name));
   const totalArea = project.floors.reduce((s, fl) => s + fl.rooms.reduce((a, r) => a + roomArea(fl, r), 0), 0);
-  const floorArea = f.rooms.reduce((a, r) => a + roomArea(f, r), 0);
+  const floorArea = RL.reduce((a, r) => a + roomArea(f, r), 0);
   p.append(h('div', { class: 'stat' },
-    h('div', {}, h('b', {}, fmt(floorArea, 1) + ' m²'), h('span', {}, f.name)),
+    h('div', {}, h('b', {}, fmt(floorArea, 1) + ' m²'), h('span', {}, (Z || f).name)),
     h('div', {}, h('b', {}, fmt(totalArea, 1) + ' m²'), h('span', {}, 'ganzes Haus')),
     h('div', {}, h('b', {}, String(project.floors.reduce((s, fl) => s + fl.rooms.length, 0))), h('span', {}, 'Räume'))));
+  if (Z) p.append(h('div', { class: 'hint' }, `„${Z.name}“ liegt ${lvText(Z.lv)} als „${f.name}“.`, viewOnly() ? '' : h('div', { class: 'btns' }, h('button', { onclick: () => lvlDlg(f, RL[0] || Z.rooms[0], Z) }, '↕ Höhe ändern'), h('button', { onclick: () => pickFloor(f) }, `Ganzes „${f.name}“ zeigen`))));
   if (!f.walls.length && !f.rooms.length) p.append(h('div', { class: 'hint' }, h('b', {}, 'So geht’s: '),
     '1. Wände zeichnen. 2. Mit „Raum“ in einen geschlossenen Bereich tippen/klicken. 3. Türen, Fenster und Objekte setzen. 4. Mit „Verknüpfen“ z. B. Schalter und Lampe verbinden.'));
 
@@ -5548,14 +5795,14 @@ function renderOverview(p, f) {
   p.append(search, results, h('div', { class: 'foldbar' }, foldAllBtn()));
   renderFilter(p, f);
 
-  p.append(h('h3', {}, `Räume (${f.rooms.length})`));
+  p.append(h('h3', {}, `Räume (${RL.length})`));
   const list = h('div', { class: 'list' });
-  for (const r of f.rooms) {
+  for (const r of RL) {
     const A = roomArea(f, r);
     list.append(h('div', { class: 'it', onclick: () => { selection = { kind: 'room', id: r.id }; renderPanel(); requestDraw(); dirty3d = true; } },
       h('span', { class: 'swatch', style: `background:${r.color}` }), h('span', { class: 'grow' }, r.name), h('span', { class: 'sub' }, fmt(A) + ' m²')));
   }
-  if (!f.rooms.length) list.append(h('div', { class: 'muted' }, 'Noch keine Räume – Werkzeug „Raum“.'));
+  if (!RL.length) list.append(h('div', { class: 'muted' }, Z ? 'Noch kein Raum: ▾ am Reiter, dann „Bereich dazu zeichnen“.' : 'Noch keine Räume – Werkzeug „Raum“.'));
   p.append(list);
   pipeSection(p, f);
 
@@ -5564,7 +5811,7 @@ function renderOverview(p, f) {
     const il = h('div', { class: 'list' }), G = new Map();   // nach Gruppen zusammengefasst
     for (const it of f.items) {
       const cat = FLT_BAU[it.type] ? 'Bauteile' : (FLT_CATS.find(c => c[1].includes(it.type)) || ['Sonstiges'])[0]; if (!G.has(cat)) G.set(cat, h('div', { class: 'list' }));
-      const room = f.rooms.find(r => pointInPoly(it, r.points));
+      const room = f.rooms.find(r => itemIn(f, it, r));
       G.get(cat).append(h('div', { class: 'it', style: fltOff('t:' + it.type) ? 'opacity:.5' : null, onclick: () => { selection = { kind: 'item', id: it.id }; renderPanel(); requestDraw(); dirty3d = true; } },
         h('span', {}, elIcon('item', it)), h('span', { class: 'grow' }, it.name), (it.photos || []).length ? h('span', { class: 'sub' }, '📷') : null, h('span', { class: 'sub' }, room ? room.name : '')));
     }
@@ -5644,13 +5891,40 @@ function renderOverview(p, f) {
    Stockwerke
    ===================================================================== */
 function pickFloor(f) {
-  currentFloorId = f.id; if (tool !== 'link') draft = null; selection = null; renderTabs(); renderPanel(); renderToolOpts(); dirty3d = true; requestDraw();
+  const was = curZg(); zg = null; currentFloorId = f.id; if (tool !== 'link') draft = null; selection = null; renderTabs(); renderPanel(); renderToolOpts(); dirty3d = true; requestDraw(); if (was) zoomFit();
   if (walk.active) walkTeleport(bestSpot(f));
 }
+function pickZg(L) {   // Reiter „Zwischengeschoss“: derselbe Plan, alles andere blass
+  currentFloorId = L.f.id; zg = { fid: L.f.id, lv: L.lv }; if (tool !== 'link') draft = null; selection = null; renderTabs(); renderPanel(); renderToolOpts(); dirty3d = true; zoomFit(); requestDraw();
+  if (walk.active) { const R = L.rooms.filter(r => !r.pit), r = (R.length ? R : L.rooms).sort((a, b) => areaOf(b) - areaOf(a))[0]; walkTeleport(interiorPoint(r.points)); }
+}
+function leaveZg() { zg = null; renderTabs(); renderPanel(); requestDraw(); }
+function zgMenu(L) {
+  floorMenu(L.name, it => [it('edit', 'Umbenennen', async () => { const v = await promptDlg(`${ZG} umbenennen`, 'Name', L.name); if (v && v !== L.name) { for (const r of L.rooms) (r.pit || r).lvlName = v; changed(); } }),
+    it('measure', 'Höhe ändern', () => lvlDlg(L.f, L.rooms.find(r => !r.pit) || L.rooms[0], L)), it('room', 'Bereich dazu zeichnen', () => startPart()), h('hr'), it('trash', 'Entfernen', () => dropLevel(L), { class: 'danger' })]);
+}
+async function dropLevel(L) {
+  const f = L.f, R = L.rooms.filter(r => !r.pit), st = f.items.filter(it => isDown(it) && Math.abs(it.ab - L.lv) < 0.03).length, part = R.filter(r => r.sub), rest = R.filter(r => !r.sub), nm = A => A.map(r => `„${r.name}“`).join(', ');
+  if (!await confirmDlg(`„${L.name}“ entfernen?`, [rest.length ? `${nm(rest)} ${rest.length > 1 ? 'liegen' : 'liegt'} danach auf gleicher Höhe wie „${f.name}“.` : '', part.length ? `${nm(part)} gehört wieder zum Raum darum herum.` : '', st ? `Die Treppe dorthin wird gelöscht.` : '', 'Mit ↶ holst du alles zurück.'].filter(Boolean).join(' '), 'Entfernen', true)) return;
+  for (const r of R) setRoomLv(f, r, 0); f.items = f.items.filter(it => !(isDown(it) && Math.abs(it.ab - L.lv) < 0.03)); zg = null; selection = null; changed(); renderTabs(); zoomFit(); toast(`„${L.name}“ entfernt. Rückgängig mit ↶.`);
+}
+const veilCv = document.createElement('canvas');
+function drawVeil(L) {   // alles außerhalb des Zwischengeschosses blass
+  veilCv.width = Math.round(CW * dpr); veilCv.height = Math.round(CH * dpr); const c = veilCv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = C.paper; c.globalAlpha = 0.78; c.fillRect(0, 0, CW, CH); c.globalAlpha = 1; c.globalCompositeOperation = 'destination-out'; c.lineJoin = 'miter'; c.lineWidth = 0.7 * view.s;
+  for (const r of L.rooms) { c.beginPath(); r.points.forEach((p, i) => { const q = w2s(p); c[i ? 'lineTo' : 'moveTo'](q.x, q.y); }); c.closePath(); c.fill(); c.stroke(); }
+  ctx.drawImage(veilCv, 0, 0, CW, CH);
+}
 function renderTabs() {
-  const el = $('#floorTabs'); el.innerHTML = ''; closeFloorMenu();
-  for (const f of [...sortedFloors()].reverse()) {
-    const act = f.id === currentFloorId, b = h('button', { class: act ? 'active' : '', title: `Höhenlage ${fmt(f.elevation)} m` + (act && !viewOnly() ? ' · anklicken: umbenennen, duplizieren, löschen' : ''),
+  const el = $('#floorTabs'); el.innerHTML = ''; closeFloorMenu(); zgShown = zgKey(); const Z = curZg(); if (!Z) zg = null;
+  const T = [...sortedFloors().map(f => ({ f, z: f.elevation })), ...allLevels().map(L => ({ L, f: L.f, z: L.z }))].sort((a, b) => b.z - a.z);
+  for (const { f, L } of T) {
+    if (L) {
+      const act = !!Z && Z.f === f && Z.lv === L.lv, b = h('button', { class: 'zg' + (act ? ' active' : ''), title: `${lvText(L.lv)} als „${f.name}“` + (act && !viewOnly() ? ' · anklicken: umbenennen, Höhe ändern, entfernen' : ''),
+        onclick: e => { if (act && !viewOnly() && (!walk.active || e.target.closest('.fcar'))) { floorPop ? closeFloorMenu() : zgMenu(L); return; } pickZg(L); }, oncontextmenu: e => { e.preventDefault(); if (viewOnly()) return; if (!act) pickZg(L); closeFloorMenu(); zgMenu(curZg() || L); } }, L.name);
+      if (act) { const c = h('span', { class: 'fcar edit-only' }); c.innerHTML = svg('chevdown'); b.append(c); b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false'); }
+      el.append(b); continue;
+    }
+    const act = f.id === currentFloorId && !Z, b = h('button', { class: act ? 'active' : '', title: `Höhenlage ${fmt(f.elevation)} m` + (act && !viewOnly() ? ' · anklicken: umbenennen, duplizieren, löschen' : ''),
       onclick: e => { if (act && !viewOnly() && (!walk.active || e.target.closest('.fcar'))) { toggleFloorMenu(f); return; } pickFloor(f); },
       oncontextmenu: e => { e.preventDefault(); if (viewOnly()) return; if (!act) pickFloor(f); toggleFloorMenu(f, true); } }, f.name);
     if (act) { const c = h('span', { class: 'fcar edit-only' }); c.innerHTML = svg('chevdown'); b.append(c); b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false'); }
@@ -5664,13 +5938,17 @@ function renderTabs() {
 let floorPop = null;
 function closeFloorMenu() { if (!floorPop) return; floorPop.remove(); floorPop = null; const b = $('#floorTabs .active'); if (b) b.setAttribute('aria-expanded', 'false'); }
 function toggleFloorMenu(f, open = !floorPop) {
-  closeFloorMenu(); if (!open) return; $('#fileMenu').classList.remove('open');
-  const tab = $('#floorTabs .active'), it = (ic, t, fn, o = {}) => { const b = h('button', { role: 'menuitem', ...o, onclick: () => { closeFloorMenu(); fn(); } }); b.innerHTML = svg(ic) + t; return b; };
-  floorPop = h('div', { id: 'floorMenu', class: 'dropdown open', role: 'menu' }, h('div', { class: 'mh' }, f.name),
+  if (!open) { closeFloorMenu(); return; }
+  floorMenu(f.name, it => [
     it('edit', 'Umbenennen', async () => { const v = await promptDlg('Stockwerk umbenennen', 'Name', f.name); if (v && v !== f.name) { f.name = v; renderTabs(); changed(); } }),
     it('copy', 'Duplizieren', () => dupFloorDlg(f)), it('measure', 'Raumhöhe und Höhenlage', () => showFloorPanel()),
     f.roof ? it('home', 'Dach und Balkenlage', () => showRoofPanel(f)) : !floorsAbove(f).length && roofBase(f) ? it('home', 'Dach aufsetzen', () => roofDlg(f)) : '', h('hr'),
-    it('trash', 'Löschen', () => delFloorDlg(f), project.floors.length > 1 ? { class: 'danger' } : { class: 'danger', disabled: '', title: 'Das letzte Stockwerk muss bleiben' }));
+    it('trash', 'Löschen', () => delFloorDlg(f), project.floors.length > 1 ? { class: 'danger' } : { class: 'danger', disabled: '', title: 'Das letzte Stockwerk muss bleiben' })]);
+}
+function floorMenu(name, fill) {
+  closeFloorMenu(); $('#fileMenu').classList.remove('open');
+  const tab = $('#floorTabs .active'), it = (ic, t, fn, o = {}) => { const b = h('button', { role: 'menuitem', ...o, onclick: () => { closeFloorMenu(); fn(); } }); b.innerHTML = svg(ic) + t; return b; };
+  floorPop = h('div', { id: 'floorMenu', class: 'dropdown open', role: 'menu' }, h('div', { class: 'mh' }, name), fill(it));
   document.body.append(floorPop); const r = tab.getBoundingClientRect(), w = floorPop.offsetWidth;
   floorPop.style.left = clamp(r.left, 8, Math.max(8, innerWidth - w - 8)) + 'px'; floorPop.style.top = r.bottom + 6 + 'px'; tab.setAttribute('aria-expanded', 'true');
 }
@@ -5731,7 +6009,7 @@ function remapFloorIds(nf) {
   for (const o of nf.openings) o.wallId = map.get(o.wallId);
   for (const r of nf.rooms) if (r.auto) r.auto.nodes = r.auto.nodes.map(x => map.get(x));
   nf.fix = (nf.fix || []).map(x => ({ ...x, id: uid(), a: map.get(x.a), b: map.get(x.b) })).filter(x => x.a && x.b);
-  for (const it of nf.items) { for (const k of ['von', 'nach']) if (it[k]) it[k] = map.get(it[k]); if (it.an) it.an.id = map.get(it.an.id); it.photos = []; if (isChim(it)) delete it.hold; else for (const ax in it.hold || {}) it.hold[ax].w = map.get(it.hold[ax].w); }
+  for (const r of nf.rooms) if (r.st) r.st = map.get(r.st); for (const it of nf.items) { for (const k of ['von', 'nach']) if (it[k]) it[k] = map.get(it[k]); if (it.an) it.an.id = map.get(it.an.id); if (it.lb) it.lb.o = map.get(it.lb.o); it.photos = []; if (isChim(it)) delete it.hold; else for (const ax in it.hold || {}) it.hold[ax].w = map.get(it.hold[ax].w); }
   for (const r of [...nf.openings.filter(o => o.hold).map(o => o.hold.r), ...nf.dims.filter(d => d.op).flatMap(d => [d.op.a, d.op.b])]) for (const k of ['w', 'o', 'n']) if (r[k]) r[k] = map.get(r[k]);
   for (const r of [...nf.rooms, ...nf.walls, ...nf.openings, ...nf.dims]) { if (r.photos) r.photos = []; delete r.views; delete r.quads; }   // auch Wandfotos in 3D
   for (const p of nf.pipes) { p.photos = []; for (const k of ['e1', 'e2']) if (p[k]) p[k] = map.has(p[k].id) ? { ...p[k], id: map.get(p[k].id) } : null; }
@@ -6081,7 +6359,7 @@ function roofOpenMax(f, o) {   // so hoch ist die Wand über einer Öffnung; nul
 // Kopffreiheit im Rundgang unter der Schräge (über der Fußhöhe), sonst Infinity
 function headRoom(p, foot) {
   let best = Infinity;
-  for (const f of project.floors) if (hasLvl(f) && f.elevation > foot + 0.4) { const r = roomAt(f, p); if (lvR(r) < 0 && !stairsInto(f).some(it => holeHas(it, p))) { const hh = f.elevation + lvR(r) - Math.max(f.slab, 0.02) - foot; if (hh > 0.4) best = Math.min(best, hh); } }   // Boden eines tieferen Raums darüber
+  for (const f of project.floors) if (hasLvl(f) && f.elevation > foot + 0.4) { const r = zoneAt(f, p); if (lvR(r) < 0 && !stairsInto(f).some(it => holeHas(it, p))) { const hh = f.elevation + lvR(r) - Math.max(f.slab, 0.02) - foot; if (hh > 0.4) best = Math.min(best, hh); } }   // Boden eines tieferen Raums darüber
   if (roofMode() === 'off') return best;
   for (const f of project.floors) if (f.roof && foot + EYE > f.elevation) { const z = roofZ(f, p); if (z == null) continue; const hh = f.elevation + (f.roof.flat ? Math.min(z, f.height) : z) - foot; if (hh > 0.4) best = Math.min(best, hh); }
   return best;
@@ -6530,7 +6808,7 @@ function takeWalls(src, nf, mode, th) {
   const W = mode === 'outer' ? src.walls.filter(w => R.walls.has(w.id)) : src.walls, map = new Map(); for (const n of src.nodes) if (W.some(w => w.a === n.id || w.b === n.id)) { const id = uid(); map.set(n.id, id); nf.nodes.push({ id, x: n.x, y: n.y }); }
   for (const w of W) nf.walls.push({ id: uid(), a: map.get(w.a), b: map.get(w.b), thickness: w.thickness, height: null, name: w.name || '', notes: '', props: [], ...thickExtra(w) }); healWalls(nf);
 }
-function stairOn(it, hh) { const c = clone(it); c.id = uid(); c.h = r3(hh); c.z = 0; c.notes = ''; c.props = []; c.photos = []; delete c.hold; return c; }   // dieselbe Treppe ein Stockwerk weiter
+function stairOn(it, hh) { const c = clone(it); c.id = uid(); c.h = r3(hh); c.z = 0; c.notes = ''; c.props = []; c.photos = []; delete c.hold; delete c.ab; return c; }   // dieselbe Treppe ein Stockwerk weiter
 function putStairs(list, to, hh) {   // Treppen in ein anderes Stockwerk übernehmen, samt ihrer Podeste (Höhen im gleichen Verhältnis)
   const done = new Set(); for (const it of list) { if (done.has(it)) continue; if (!it.von && !it.nach) { to.items.push(stairOn(it, hh(it))); continue; }
     const C = podChain(holeFloors(it).f, it), top = C.find(q => isStair(q) && !q.nach) || it, k = hh(top) / (top.z + top.h), map = new Map(C.map(q => [q.id, uid()])); C.forEach(q => done.add(q));
@@ -6547,7 +6825,7 @@ async function addFloorDlg() {
     ['🏠', has ? 'Dach ändern' : 'Dachgeschoss mit Dach', has ? `${ROOFS[has.roof.type].n} auf „${has.name}“: Form, Neigung, Kniestock, Balkenlage` : 'Dachform wählen, Neigung, Kniestock und Balkenlage einstellen', 'roof'],
     ['⬆️', 'Stockwerk oben', U.under ? `kommt unter das Dachgeschoss „${U.under.name}“` : `kommt über „${top.name}“, Außenwände gleich mit`, 'up'],
     ['⬇️', S[0].elevation < -0.01 ? 'Noch ein Keller darunter' : 'Keller', `kommt unter „${S[0].name}“, Außenwände und Treppe gleich mit`, 'down'],
-    ['🪜', 'Zwischenebene', `ein Raum in „${cur.name}“ liegt ein paar Stufen tiefer oder höher`, 'lvl'],
+    ['🪜', ZG, `ein paar Stufen tiefer oder höher als „${cur.name}“, z. B. der Vorraum am Hauseingang`, 'lvl'],
     ['📄', `„${cur.name}“ kopieren`, 'mit Wänden, Räumen und Objekten', 'dup'],
   ].map(([ic, t, s, k]) => h('button', { type: 'button', onclick: () => done(k) }, h('i', {}, ic), h('b', {}, t), h('span', {}, s)))), actions: [{ label: 'Abbrechen', value: null }] });
   if (v === 'lvl') lvlPick(cur); else if (v === 'dup') dupFloorDlg(cur); else if (v === 'roof') { if (has) showRoofPanel(has); else roofDlg(); } else if (v) newFloorDlg(v);
@@ -7541,9 +7819,10 @@ function build3D() {
       wg.userData.ref = refOf('wall', w.id, f.id);
       const wm = mat(t >= 0.3 ? '#efe9df' : '#f5f2ec');
       const views = w.views && !fltOff('wphoto') ? Object.entries(w.views).filter(([, id]) => id) : [], fullH = wallHeight(f, w);
-      const cutAt = [...new Set(caps.flatMap(c => [c[0], c[1]]))].sort((a, b) => a - b), sideG = {};
+      const cutAt = [...new Set(caps.flatMap(c => [c[0], c[1]]))].sort((a, b) => a - b), lowCut = [...new Set(WL.parts.flatMap(c => [c[0], c[1]]))].sort((a, b) => a - b), sideG = {};
       const photoG = sd => { const lv = WL[sd]; if (!lv) return wg; if (!sideG[sd]) { sideG[sd] = new THREE.Group(); sideG[sd].position.y = lv; wg.add(sideG[sd]); } return sideG[sd]; };   // Foto beginnt am Boden dieser Seite
       const piece = (x0, x1, y0, y1) => {
+        if (y0 === base && lowCut.length) { const X = [x0, ...lowCut.filter(v => v > x0 + 1e-4 && v < x1 - 1e-4), x1]; for (let i = 1; i < X.length; i++) { const m = (X[i - 1] + X[i]) / 2; piece(X[i - 1], X[i], Math.min(base - 1e-9, ...WL.parts.filter(c => m > c[0] && m < c[1]).map(c => c[2] - f.slab)), y1); } return; }   // neben einer Teilfläche oder Treppengrube reicht die Wand tiefer
         if (caps.length) { const X = [x0, ...cutAt.filter(v => v > x0 + 1e-4 && v < x1 - 1e-4), x1]; for (let i = 1; i < X.length; i++) { const m = (X[i - 1] + X[i]) / 2; part(X[i - 1], X[i], y0, Math.min(y1, ...caps.filter(c => m > c[0] && m < c[1]).map(c => c[2]))); } } else part(x0, x1, y0, y1);
       };
       const part = (x0, x1, y0, y1) => {
@@ -7595,7 +7874,7 @@ function build3D() {
       fg.add(wg); if (RW && RW.L.length) { const rg = new THREE.Group(); rg.rotation.y = -RW.ang; rg.userData.ref = wg.userData.ref; rg.add(prismMesh(RW.L, wm)); fg.add(rg); }
     }
     // Räume (Bodenplatte)
-    for (const r of f.rooms) {
+    for (const r of zones(f)) {
       if (r.points.length < 3) continue;
       const th = f.joist && joistRing(f) ? 0.025 : Math.max(f.slab, 0.02), mats = [mat(r.color, { roughness: 0.9 }), mat('#bdb8ad')], rg = new THREE.Group();
       rg.userData.ref = refOf('room', r.id, f.id); fg.add(rg);
@@ -7603,10 +7882,8 @@ function build3D() {
         const m = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: th, bevelEnabled: false }), mats);
         m.rotation.x = -Math.PI / 2; m.position.y = lvR(r) - th; m.receiveShadow = true; m.castShadow = true; rg.add(m);
       }
-      if (hasLvl(f)) for (const q of f.rooms) if (lvR(q) < lvR(r) - 1e-3 && q.points.length > 2) for (const [e, inn] of [...roomEdges(r.points).map(e => [e, false]), ...(lowIn(f, r).includes(q) ? roomEdges(q.points).map(e => [e, true]) : [])]) {
-        if (e.L < 0.02) continue; const n0 = { x: -e.dy / e.L, y: e.dx / e.L }, k = pointInPoly({ x: e.mx + n0.x * 0.01, y: e.my + n0.y * 0.01 }, inn ? q.points : r.points) === inn ? 1 : -1, off = d => p => ({ x: p.x + n0.x * k * d, y: p.y + n0.y * k * d }), a = off(0.03)(e.a), b = off(0.03)(e.b), hh = lvR(r) - lvR(q);
-        for (const [s0, s1] of inPolyParts(q.points, a, b)) { const t = (s0 + s1) / 2 / e.L, m = box(s1 - s0, hh, 0.02, mats[1]); m.position.set(e.a.x + (e.b.x - e.a.x) * t - n0.x * k * 0.012, lvR(q) - th + hh / 2, e.a.y + (e.b.y - e.a.y) * t - n0.y * k * 0.012); m.rotation.y = -Math.atan2(e.b.y - e.a.y, e.b.x - e.a.x); rg.add(m); }
-      }
+      for (const e of dropEdges(f, r)) { const m = box(e.L, e.hh, 0.02, mats[1]); m.position.set((e.a.x + e.b.x) / 2 - e.n.x * 0.012, e.lo - th + e.hh / 2, (e.a.y + e.b.y) / 2 - e.n.y * 0.012); m.rotation.y = -Math.atan2(e.b.y - e.a.y, e.b.x - e.a.x); rg.add(m); }
+      if (r.pit) continue;
       if (walk.active && f.id === cur.id && !f.roof) {
         // Zimmerdecke (nur von unten sichtbar), mit Loch über eigenen Treppen
         const up = sortedFloors().find(x => x.elevation > f.elevation + 0.01), own = up ? stairsInto(up) : []; if (up && up.joist && up.joist.open && up.rooms.length) continue;   // Sichtbalken
@@ -7618,7 +7895,7 @@ function build3D() {
       }
     }
     if (walk.active && f === cur && !f.roof) {   // Boden eines tieferen Raums darüber hängt unter die Decke
-      const up = sortedFloors().find(x => x.elevation > f.elevation + 0.01); if (up && !floors.includes(up)) for (const r of up.rooms) if (lvR(r) < 0 && r.points.length > 2) { const z = up.elevation + lvR(r) - Math.max(up.slab, 0.02) - f.elevation, me = new THREE.Mesh(new THREE.ExtrudeGeometry(roomShapes(r.points, stairsInto(up)), { depth: Math.max(0.02, f.height - z), bevelEnabled: false }), mat('#fbfaf7')); me.rotation.x = -Math.PI / 2; me.position.y = z; fg.add(me); }
+      const up = sortedFloors().find(x => x.elevation > f.elevation + 0.01); if (up && !floors.includes(up)) for (const r of zones(up)) if (lvR(r) < 0 && r.points.length > 2) { const z = up.elevation + lvR(r) - Math.max(up.slab, 0.02) - f.elevation, me = new THREE.Mesh(new THREE.ExtrudeGeometry(roomShapes(r.points, stairsInto(up)), { depth: Math.max(0.02, f.height - z), bevelEnabled: false }), mat('#fbfaf7')); me.rotation.x = -Math.PI / 2; me.position.y = z; fg.add(me); }
     }
     ausbau3D(f, fg, cur); pipes3D(f, fg); joist3D(f, fg); if (f.roof && !cut) roof3D(f, fg);
     // Objekte
@@ -7891,7 +8168,7 @@ function walkSurfaces(p) {
   const out = [], cur = F();
   for (const f of project.floors) {
     for (const it of f.items) if (it.type === 'treppe') { const pr = stairProgress(it, p.x, p.y); if (pr != null) out.push({ y: f.elevation + lvAt(f, it) + it.z + pr * it.h, f, it }); } else if (isPod(it) && stairProgress(it, p.x, p.y) != null) out.push({ y: f.elevation + podTop(f, it), f, it });
-    const rm = roomAt(f, p); if (f !== cur && !rm) continue;
+    const rm = zoneAt(f, p); if (f !== cur && !rm) continue;
     const open = stairsInto(f).some(it => { if (!holeHas(it, p, -0.03)) return false; if (stairProgress(it, p.x, p.y) != null) return true;
       const st = stairPath(it), e = st.mid(st.L); return dist(p, holeWorld({ ...it, turn: 'r' })(e.x, e.y)) > st.sw * 0.75; });   // kleine Lücke am Austritt überbrücken
     if (!open) out.push({ y: f.elevation + (rm || !hasLvl(f) ? lvR(rm) : [0, ...f.rooms.map(lvR)].sort((a, b) => Math.abs(f.elevation + a - walk.foot) - Math.abs(f.elevation + b - walk.foot))[0]), f });   // in Türen und draußen: der Boden, von dem man kommt
@@ -7932,8 +8209,9 @@ function updateWalk(dt) {
   walk.eyeY += (base + eye - walk.eyeY) * Math.min(1, dt * 12);
   T3.cam.position.set(walk.x, walk.eyeY, walk.y);
   T3.cam.rotation.set(walk.pitch, walk.yaw, 0, 'YXZ');
-  const room = F().rooms.find(r => pointInPoly({ x: walk.x, y: walk.y }, r.points));
-  const info = `${F().name}${room ? ' · ' + room.name : ''}`;
+  if (g && !g.it && (zg || hasLvl(f))) { const L = g.f === f ? levelAt(f, g.y - f.elevation) : null, cur = curZg(); if ((L ? L.lv : null) !== (cur ? cur.lv : null)) { zg = L ? { fid: f.id, lv: L.lv } : null; renderTabs(); renderPanel(); } }   // Reiter geht mit
+  const room = roomAt(F(), walk);
+  const info = `${(curZg() || F()).name}${room ? ' · ' + room.name : ''}`;
   if ($('#walkInfo').textContent !== info) $('#walkInfo').textContent = info;
 }
 function initWalkInput() {
@@ -8287,7 +8565,7 @@ function elevGeom() {
   if (edge < 0 && viewOnly()) { const s = wallSec(f, w); if (s) { lo = s.a; hi = s.a + s.L; } }   // außen am Handy: nur der Abschnitt vor diesem Raum
   // alle Wandstücke, die diese Fläche bilden (auch aufgetrennte und verschieden dicke)
   const walls = [...new Set([...run.walls, ...f.walls.filter(x => { const q = wallFrame(f, x); if (Math.abs(q.u.x * n.x + q.u.y * n.y) > 0.001 || q.L < 1e-6) return false; const off = ((q.A.x - A.x) * n.x + (q.A.y - A.y) * n.y) * k + x.thickness / 2 - t / 2, a = (q.A.x - A.x) * u.x + (q.A.y - A.y) * u.y, b = (q.B.x - A.x) * u.x + (q.B.y - A.y) * u.y; return Math.abs(off) < 0.03 && Math.min(Math.max(a, b), hi) - Math.max(Math.min(a, b), lo) > 0.01; })])];
-  const g = { f, w, A, u, n, k, t, run, walls, room: edge >= 0 ? room : null, edges, edge, lo, hi, L: hi - lo, H: wallHeight(f, w) }; g.lv = g.room ? lvR(g.room) : hasLvl(f) ? Math.min(0, ...walls.map(x => wallLv(f, x).low)) : 0; g.H -= g.lv;   // lv = Boden dieser Seite; alle Höhen in der Ansicht zählen ab dort
+  const g = { f, w, A, u, n, k, t, run, walls, room: edge >= 0 ? room : null, edges, edge, lo, hi, L: hi - lo, H: wallHeight(f, w) }; g.lv = g.room ? lvR(g.room) : hasLvl(f) ? Math.min(0, ...walls.map(x => wallLv(f, x).deep)) : 0; g.H -= g.lv;   // lv = Boden dieser Seite; alle Höhen in der Ansicht zählen ab dort
   const RL = f.roof && roofAlong(f, F0(lo), F0(hi)); if (RL) {   // Wand unter der Schräge: Oberkante als Linienzug
     g.prof = capLine(RL, Math.min(w.height || 99, f.roof.flat && g.room ? f.height : roofCap(f, w))).map(p => ({ x: k > 0 ? p.s : g.L - p.s, z: Math.max(0, p.z - g.lv) })); if (k < 0) g.prof.reverse(); g.H = Math.max(0.3, ...g.prof.map(p => p.z)); if (g.prof.every(p => g.H - p.z < 0.005)) g.prof = null;
   }
@@ -8298,10 +8576,16 @@ function elevOpenings(g) {
   const ids = new Set(g.walls.map(w => w.id));
   return g.f.openings.filter(o => ids.has(o.wallId)).map(o => { const fr = openingFrame(g.f, o), c = g.at(fr.c), hs = o.flip ? 1 : -1, hinge = Math.sign(g.at({ x: fr.c.x + fr.u.x * hs, y: fr.c.y + fr.u.y * hs }) - c), d = opLv(g.f, o) - g.lv; return { o, kind: 'opening', id: o.id, d, c, a: c - o.width / 2, b: c + o.width / 2, z0: r3(o.sill + d), z1: r3(o.sill + d + o.height), hinge }; }).filter(q => q.b > 0.01 && q.a < g.L - 0.01);
 }
+const elevLbOp = (ops, X, Z) => ops.find(q => lbOpen(q.o) && X > q.a && X < q.b && Z > q.z0 && Z < q.z1) || null;   // Fenster unter dem Zeiger
+function elevLb(g, q, X) { const fr = openingFrame(g.f, q.o), s = Math.sign(g.at({ x: fr.c.x + fr.u.x, y: fr.c.y + fr.u.y }) - q.c) * (X < q.c ? -1 : 1); return { o: q.o.id, s, k: (Math.sign(fr.n.x * g.n.x + fr.n.y * g.n.y) || 1) * g.k }; }
+function elevLbEntry(g, q, it) {   // Dose in der Laibung: schmaler Streifen an der Fensterkante, a..b = greifbarer Bereich
+  const c = g.at(it), r = c > q.c, W = Math.min(0.2, (q.b - q.a) / 2); return { o: it, kind: 'item', id: it.id, lb: q, r, d: q.d, c, a: r ? q.b - W : q.a, b: r ? q.b : q.a + W, z0: it.z + q.d, z1: it.z + q.d + it.h, mount: true };
+}
 function elevItems(g) {   // Objekte an dieser Wandfläche; back = auf der Rückseite der Wand
-  const out = [];
+  const out = [], ops = g.f.items.some(it => it.lb) ? elevOpenings(g) : [];
   for (const it of g.f.items) {
     if (isStair(it) || isPod(it) || it.type === 'meterriss' || isChim(it) || itemOff(it)) continue;
+    if (it.lb) { const q = ops.find(q => q.id === it.lb.o); if (q && (q.o.type !== 'window' || elevLb(g, q, 0).k === it.lb.k)) out.push(elevLbEntry(g, q, it)); continue; }
     const Q = itemCorners(it), d = Q.map(p => ((p.x - g.A.x) * g.n.x + (p.y - g.A.y) * g.n.y) * g.k - g.t / 2), X = Q.map(g.at), c = g.at(it); if (c < 0 || c > g.L) continue;
     const near = Math.min(...d), far = Math.max(...d), back = -far - g.t, h0 = hasLvl(g.f) ? lvAt(g.f, it) - g.lv : 0; const e = { o: it, kind: 'item', id: it.id, d: h0, c, a: Math.min(...X), b: Math.max(...X), z0: it.z + h0, z1: it.z + h0 + it.h, mount: isMount(it) };
     if (near > -0.06 && near < 0.13) out.push(e); else if (e.mount && back > -0.06 && back < 0.13) out.push({ ...e, back: true });
@@ -8394,7 +8678,7 @@ function drawElev() {
   for (const q of items.filter(q => q.back)) { c.save(); c.setLineDash([3, 3]); c.strokeStyle = '#8b93a3'; c.lineWidth = 1; c.strokeRect(...rect(q.a, q.z0, q.b, q.z1)); c.restore(); }
   for (const q of items.filter(q => !q.back)) elevItem(c, q, rect, px, pz, s);
   // Maße: Gesamtlänge, Höhe, Kette unten
-  const cuts = [0, g.L]; for (const q of ops) cuts.push(clamp(q.a, 0, g.L), clamp(q.b, 0, g.L)); for (const q of items) if (q.mount && !q.back) cuts.push(q.c);
+  const cuts = [0, g.L]; for (const q of ops) cuts.push(clamp(q.a, 0, g.L), clamp(q.b, 0, g.L)); for (const q of items) if (q.mount && !q.back && !q.lb) cuts.push(q.c);
   const ch = [...new Set(cuts.map(r3))].sort((a, b) => a - b).filter((v, i, l) => !i || v - l[i - 1] > 0.004), y1 = pz(0) + 28, y2 = pz(0) + (ch.length > 2 ? 54 : 28);
   if (ch.length > 2) for (let i = 1; i < ch.length; i++) elevDim(c, px(ch[i - 1]), y1, px(ch[i]), y1, fmt(ch[i] - ch[i - 1]), '#6b7280', null, pz(0) + 6);
   const rs = g.room && roomDimState(g.f, g.room, g.edges[g.edge].i); elevDim(c, px(0), y2, px(g.L), y2, fmt(g.L), rs === 'free' ? '#2f6fec' : C.text, rs ? { k: 'room', roomId: g.room.id, i: g.edges[g.edge].i } : null, pz(0) + 6); elevDim(c, px(0) - 26, pz(0), px(0) - 26, pz(g.H), fmt(g.H), C.text, null, px(0) - 4);
@@ -8440,6 +8724,11 @@ function elevPlate(c, type, n, vert, x, y, w, hh) {   // Dosen und Schalter im R
 }
 function elevItem(c, q, rect, px, pz, s) {
   let [x, y, w, hh] = rect(q.a, q.z0, q.b, q.z1); const it = q.o;
+  if (q.lb) {   // von der Seite gesehen: Rahmen an der Laibung, daneben das Zeichen
+    const n = it.gang || 1, S = clamp(w * 0.55, 13, 26), pw = it.vert ? S : S * n, ph = it.vert ? S * n : S, my = y + hh / 2, e = q.r ? x + w : x, sd = q.r ? -1 : 1, t = clamp(w * 0.2, 4, 7), H = Math.max(hh, 12);
+    c.fillStyle = '#fff'; c.strokeStyle = '#4a5162'; c.lineWidth = 1.2; c.beginPath(); c.rect(sd > 0 ? e : e - t, my - H / 2, t, H); c.fill(); c.stroke(); c.beginPath(); c.moveTo(e + sd * t, my); c.lineTo(e + sd * (t + 5), my); c.stroke();
+    elevPlate(c, it.type, n, it.vert, sd > 0 ? e + t + 5 : e - t - 5 - pw, my - ph / 2, pw, ph); return;
+  }
   if (GANGS.has(it.type)) { const m = 13; if (hh < m) { const f = m / hh; x -= w * (f - 1) / 2; y -= hh * (f - 1) / 2; w *= f; hh *= f; } elevPlate(c, it.type, it.gang || 1, it.vert, x, y, w, hh); return; }
   c.save(); c.fillStyle = it.color + (q.mount || it.z > 0.05 ? 'e6' : '88'); c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = 1; c.beginPath(); c.roundRect(x, y, w, Math.max(hh, 2), 3); c.fill(); c.stroke();
   c.textAlign = 'center'; c.textBaseline = 'middle'; const fs = clamp(Math.min(w, hh) * 0.4, 9, 24); c.font = fs + 'px system-ui'; c.fillStyle = C.text; c.fillText((LIBMAP[it.type] || LIBMAP.box).ic, x + w / 2, y + hh / 2 - (w > 60 && hh > 44 ? 7 : 0)); if (w > 60 && hh > 44) { c.font = '11px system-ui'; c.fillText(it.name, x + w / 2, y + hh / 2 + fs / 2 + 4); } c.restore();
@@ -8463,6 +8752,7 @@ function elevHold(g, it) { const ax = elevAxis(g), H = ax && holdOf(it, ax); ret
 // Öffnung in der Wandansicht: geltendes Maß, umgerechnet auf X (k = linke/rechte Kante aus Sicht des Betrachters)
 function elevOpenMeas(g, o) { const M = openMeas(g.f, o); if (!M) return null; const p = g.P(0), q = g.P(1), sg = Math.sign((q.x - p.x) * M.X.u.x + (q.y - p.y) * M.X.u.y) || 1; return { ...M, sg, ref: g.at(M.X.B(M.t)), pos: g.at(M.X.B(M.m)), is: (ref, k) => M.k * sg === k && Math.abs(g.at(M.X.B(M.t)) - ref) < 0.003 }; }
 function elevSelDims(c, g, q, ops, px, pz) {
+  if (q.lb) { const zc = (q.z0 + q.z1) / 2, m = px(q.lb.c) + (q.r ? -14 : 14), V = (z0, x, k) => elevDim(c, x, pz(z0), x, pz(zc), fmt(zc - z0), '#2f6fec', { k, id: q.id, kind: q.kind }); if (q.lb.z0 > 0.05) { V(0, m - 13, 'zc'); V(q.lb.z0, m + 13, 'zs'); } else V(0, m, 'zc'); return; }
   const O = q.kind === 'opening' && elevOpenMeas(g, q.o), oc = (ref, k) => O && O.fixed ? O.is(ref, k) ? (O.bad ? DIM_COL.bad : '#111827') : DIM_COL.dep : null;
   const free = '#2f6fec', fix = '#111827', R = elevRefs(g, q, ops), zc = q.mount ? (q.z0 + q.z1) / 2 : q.kind === 'opening' ? Math.min(q.z0 + (q.z1 - q.z0) * 0.5, g.H - 0.1) : (q.z0 + q.z1) / 2, y = pz(zc);
   const H = q.kind === 'item' && elevHold(g, q.o), left = H && Math.sign((g.k > 0 ? 1 : -1) * (elevAxis(g) === 'h' ? g.u.x : g.u.y)) !== H.dir;
@@ -8477,23 +8767,26 @@ function elevSelDims(c, g, q, ops, px, pz) {
 }
 
 /* ---------- Setzen und Verschieben ---------- */
+function elevRot(g) { let a = Math.atan2(-g.n.x * g.k, g.n.y * g.k) * 180 / Math.PI; if (elevAxis(g)) a = Math.round(a / 90) * 90; return r3(((a % 360) + 360) % 360); }
 function elevNew(g, key, X, Z) {   // neues Objekt an der Wand; X, Z = gewünschte Mitte
   const L = LIBMAP[key], it = newItem(g.f, key, { x: 0, y: 0 }); if (GANGS.has(key)) setGang(it, elev.gang);
-  let a = Math.atan2(-g.n.x * g.k, g.n.y * g.k) * 180 / Math.PI; if (elevAxis(g)) a = Math.round(a / 90) * 90; it.rot = r3(((a % 360) + 360) % 360); it.place = 'wall';
+  it.rot = elevRot(g); it.place = 'wall';
   if (L.z != null && !['heizung', 'meterriss', 'hkv'].includes(key)) it.z = r3(clamp(Z - it.h / 2, 0, Math.max(0, g.H - it.h)) + (g.room ? 0 : g.lv)); else it.z = L.z || 0;
   elevMoveItem(g, it, clamp(X, Math.min(it.w / 2, g.L / 2), Math.max(g.L - it.w / 2, g.L / 2)), it.d / 2); return it;
 }
 function elevMoveItem(g, it, X, off) { const p = g.P(X), m = { x: g.n.x * g.k, y: g.n.y * g.k }; if (off == null) off = (it.x - g.P(0).x) * m.x + (it.y - g.P(0).y) * m.y; it.x = r3(p.x + m.x * off); it.y = r3(p.y + m.y * off); }
 function elevSnap(g, X, Z, it, ops, items, key) {   // Fang: übliche Höhen, Flucht mit anderen Dosen, 1-cm-Raster
   const tol = (lastPtrType === 'touch' ? 16 : 9) / elev.T.s, near = (v, l) => l.filter(t => Math.abs(t - v) < tol).sort((a, b) => Math.abs(a - v) - Math.abs(b - v))[0]; elev.guides = [];
-  const o = items.filter(q => q.mount && q.id !== (it && it.id)), z = near(Z, [...(ELEV_STD[key] || []), ...o.map(q => r3((q.z0 + q.z1) / 2))]), x = near(X, o.map(q => r3(q.c)));
+  const o = items.filter(q => q.mount && q.id !== (it && it.id)), z = near(Z, [...(ELEV_STD[key] || []), ...o.map(q => r3((q.z0 + q.z1) / 2))]), x = near(X, o.filter(q => !q.lb).map(q => r3(q.c)));
   if (z != null) elev.guides.push({ z }); if (x != null) elev.guides.push({ x }); return [x ?? Math.round(X * 100) / 100, z ?? Math.round(Z * 100) / 100];
 }
 const ELEV_OP = { door: [0.885, 2.01, 0], window: [1.26, 1.385, 0.9], passage: [1.0, 2.1, 0] };
 function elevGhost(c, g, ops, items, rect, px, pz, s) {
   const { X, Z } = elev.mouse, k = elev.tool; let a, b, z0, z1; c.save(); c.globalAlpha = 0.75;
   if (isOpeningTool(k)) { const [w, hh, si] = ELEV_OP[k], x = clamp(Math.round(X * 100) / 100, w / 2, Math.max(w / 2, g.L - w / 2)); a = x - w / 2; b = x + w / 2; z0 = si; z1 = si + hh; elev.guides = []; c.fillStyle = ops.some(q => q.a < b && q.b > a) ? 'rgba(225,45,57,.4)' : 'rgba(91,91,240,.35)'; c.fillRect(...rect(a, z0, b, z1)); }
-  else { const [x, z] = elevSnap(g, X, Z, null, ops, items, k), it = elevNew(g, k, x, z), cx = g.at(it); a = cx - it.w / 2; b = cx + it.w / 2; z0 = it.z - (g.room ? 0 : g.lv); z1 = z0 + it.h; elevItem(c, { o: it, a, b, z0, z1, mount: isMount(it) }, rect, px, pz, s); }
+  else { const [x, z] = elevSnap(g, X, Z, null, ops, items, k), O = GANGS.has(k) && elevLbOp(ops, X, Z);
+    if (O && lbFits(g.f, { o: O.id })) { const it = lbItem(g.f, k, elevLb(g, O, X), elev.gang, z - O.d), e = elevLbEntry(g, O, it); elev.guides = elev.guides.filter(v => v.z != null); elevItem(c, e, rect, px, pz, s); c.restore(); elevSelDims(c, g, e, ops, px, pz); elev.hits = []; return; }
+    const it = elevNew(g, k, x, z), cx = g.at(it); a = cx - it.w / 2; b = cx + it.w / 2; z0 = it.z - (g.room ? 0 : g.lv); z1 = z0 + it.h; elevItem(c, { o: it, a, b, z0, z1, mount: isMount(it) }, rect, px, pz, s); }
   c.restore(); const q = { a, b, c: (a + b) / 2, z0, z1, mount: !isOpeningTool(k) && b - a < 0.45 }, R = elevRefs(g, q, ops), y = pz((z0 + z1) / 2);
   elevDim(c, px(R.left), y, px(R.a), y, fmt(R.a - R.left), '#2f6fec', {}); elevDim(c, px(R.b), y, px(R.right), y, fmt(R.right - R.b), '#2f6fec', {}); if (q.mount) elevDim(c, px(q.c), pz(0), px(q.c), pz((z0 + z1) / 2), fmt((z0 + z1) / 2), '#2f6fec', {}); elev.hits = [];
 }
@@ -8502,12 +8795,15 @@ function elevPlace(g, X, Z) {
   if (isOpeningTool(k)) {
     const [w, hh, si] = ELEV_OP[k], x = clamp(Math.round(X * 100) / 100, w / 2, Math.max(w / 2, g.L - w / 2)); if (ops.some(q => q.a < x + w / 2 && q.b > x - w / 2)) { toast('Hier ist schon eine Öffnung.'); return; } if (w > g.L) { toast('Die Wand ist dafür zu kurz.'); return; }
     const p = g.P(x), seg = g.walls.map(w => ({ w, d: projOnSeg(p, N(g.f, w.a), N(g.f, w.b)).d })).sort((a, b) => a.d - b.d)[0].w, o = addOpening(g.f, seg, p, k); o.height = Math.min(hh, g.H - si); o.width = w; if (!elevMoveOpening(g, o, x) && (moved = true)) toast('Dort stößt eine Wand an oder die Wand ist getrennt. Deshalb etwas verschoben.', 4500); selection = { kind: 'opening', id: o.id };
-  } else { const [x, z] = elevSnap(g, X, Z, null, ops, elevItems(g), k); if (ops.some(q => x > q.a && x < q.b && z > q.z0 && z < q.z1)) { toast('Hier ist eine Öffnung. Bitte daneben setzen.'); return; } const it = elevNew(g, k, x, z); g.f.items.push(it); autoHold(g.f, it); selection = { kind: 'item', id: it.id }; }
+  } else { const [x, z] = elevSnap(g, X, Z, null, ops, elevItems(g), k), O = GANGS.has(k) && elevLbOp(ops, X, Z);
+    if (O) { if (!lbFits(g.f, { o: O.id })) { toast(lbThin(g.f, { o: O.id }), 4000); return; } const it = lbItem(g.f, k, elevLb(g, O, X), elev.gang, z - O.d); g.f.items.push(it); selection = { kind: 'item', id: it.id }; elev.tool = null; elev.guides = []; changed(); renderElevBar(); closeSheetOnMobile(); toast(lbTold(g.f, it), 4000); return; }
+    if (ops.some(q => x > q.a && x < q.b && z > q.z0 && z < q.z1)) { toast('Hier ist eine Öffnung. Bitte daneben setzen.'); return; } const it = elevNew(g, k, x, z); g.f.items.push(it); autoHold(g.f, it); selection = { kind: 'item', id: it.id }; }
   elev.tool = null; elev.guides = []; changed(); renderElevBar(); elevCam(g, X); closeSheetOnMobile(); if (!moved) toast(elevMobile() ? 'Gesetzt. Maße antippen zum Ändern.' : 'Gesetzt. Blaue Maße antippen und eingeben oder ziehen.', elevMobile() ? 1600 : 3000);
 }
 function elevMoveOpening(g, o, X) {   // true = genau dort; sonst verhindert eine dahinter anstoßende Wand die Lage
   const s = project.settings.snapGrid; project.settings.snapGrid = false; placeOpening(g.f, o, g.P(X), g.walls); project.settings.snapGrid = s; return Math.abs(g.at(openingFrame(g.f, o).c) - X) < 0.004;
 }
+const LB_OUT = 'Das liegt außerhalb der Laibung.';
 async function elevEdit(act) {
   if (act.k === 'room') { await editDim({ type: 'room', roomId: act.roomId, i: act.i }); return; }
   const g = elevGeom(); if (!g || !act.k) return; const ops = elevOpenings(g), q = [...elevItems(g), ...ops].find(e => e.kind === act.kind && e.id === act.id); if (!q) return; const o = q.o;
@@ -8516,11 +8812,12 @@ async function elevEdit(act) {
     const t = M && dot2(g.P(act.ref), M.X.u), sd = M && Math.sign((g.n.x * M.X.n.x + g.n.y * M.X.n.y) * g.k), r = M && openRefs(g.f, o, true).filter(e => Math.abs(e.t - t) < 0.004).sort((a, b) => (b.sd === sd) - (a.sd === sd))[0];
     if (r) { await openGapDlg(g.f, r.r, { o: o.id, k: (act.k === 'left' ? -1 : 1) * M.sg }, o.id); return; }
   }
-  const R = elevRefs(g, q, ops), half = q.mount ? 0 : (q.b - q.a) / 2, cur = { left: R.a - act.ref, right: act.ref - R.b, zc: (q.z0 + q.z1) / 2, z: q.z0, h: q.z1 - q.z0, w: q.b - q.a }[act.k], corner = act.k === 'left' ? act.ref === 0 : act.k === 'right' ? act.ref === g.L : false;
-  const name = { left: 'Abstand links', right: 'Abstand rechts', zc: 'Höhe über Boden (Mitte)', z: act.kind === 'opening' ? 'Brüstungshöhe' : 'Höhe über Boden', h: 'Höhe', w: 'Breite' }[act.k], H = q.kind === 'item' && corner && elevHold(g, o), ax = elevAxis(g), D = ax === 'h' ? 'x' : 'y';
+  const R = elevRefs(g, q, ops), half = q.mount ? 0 : (q.b - q.a) / 2, cur = { left: R.a - act.ref, right: act.ref - R.b, zc: (q.z0 + q.z1) / 2, zs: (q.z0 + q.z1) / 2 - (q.lb ? q.lb.z0 : 0), z: q.z0, h: q.z1 - q.z0, w: q.b - q.a }[act.k], corner = act.k === 'left' ? act.ref === 0 : act.k === 'right' ? act.ref === g.L : false;
+  const name = { left: 'Abstand links', right: 'Abstand rechts', zc: 'Höhe über Boden (Mitte)', zs: 'Höhe über Fensterbank (Mitte)', z: act.kind === 'opening' ? 'Brüstungshöhe' : 'Höhe über Boden', h: 'Höhe', w: 'Breite' }[act.k], H = q.kind === 'item' && corner && elevHold(g, o), ax = elevAxis(g), D = ax === 'h' ? 'x' : 'y';
   const ref = () => { const dir = Math.sign(g.P(act.ref)[D] - o[D]) || 1; return chimGaps(g.f, o).find(e => e.ax === ax && e.dir === dir && Math.abs(e.w ? e.gap + (q.b - q.a) / 2 - Math.abs(g.P(act.ref)[D] - o[D]) : 9) < 0.03); }, can = q.kind === 'item' && corner && ax && ref();
   const r = await lenDialog(`${elName(g.f, q.kind, o)}: ${name}`, 'Neues Maß', fmt(cur), null, 'm', can ? null : 'Alles andere bleibt stehen. Rückgängig mit ↶.', { fixed: !!H, zero: true }); if (!r) return; const v = r.v;
   if (r.unlock) { if (ax) delete o.hold[ax]; changed(); return; }
+  if (q.lb) { const hh = q.z1 - q.z0, z = v + (act.k === 'zs' ? q.lb.z0 : 0) - hh / 2; if (z < q.lb.z0 - 0.001 || z + hh > q.lb.z1 + 0.001) { toast(LB_OUT); return; } o.z = z - q.d; changed(); return; }
   if (act.k === 'left' || act.k === 'right') {
     const X = act.k === 'left' ? act.ref + v + half : act.ref - v - half; if (X - half < -0.001 || X + half > g.L + 0.001) { toast('Das passt nicht auf diese Wand.'); return; }
     if (q.kind === 'opening') { const old = [o.wallId, o.offset, o.flip, o.side]; if (!elevMoveOpening(g, o, X)) { [o.wallId, o.offset, o.flip, o.side] = old; toast('Dort geht es nicht: Dahinter stößt eine Wand an oder die Wand ist getrennt.', 4500); return; } }
@@ -8533,7 +8830,7 @@ async function elevEdit(act) {
 function elevNudge(dx, dz) {   // Pfeiltasten: ausgewähltes Element verschieben
   const g = elevGeom(), q = g && elevSel(g, [...elevItems(g), ...elevOpenings(g)]); if (!q) return false; const half = (q.b - q.a) / 2, X = clamp(q.c + dx, half, g.L - half), hh = q.z1 - q.z0;
   if (q.kind === 'opening') { if (dx) { if (openFixed(q.o)) { toast(OPEN_FIXED); return true; } elevMoveOpening(g, q.o, X); } if (dz && q.o.type === 'window') q.o.sill = r3(Math.max(0, clamp(q.z0 + dz, 0, g.H - hh) - q.d)); }
-  else { if (dx) { if (elevHold(g, q.o)) { toast('Der Abstand ist fest. Maß antippen zum Ändern oder Lösen.'); return true; } elevMoveItem(g, q.o, X); autoHold(g.f, q.o); } if (dz) q.o.z = r3(clamp(q.z0 + dz, 0, Math.max(0, g.H - hh)) - q.d); }
+  else { if (q.lb) { if (dx) q.o.lb = { ...q.o.lb, ...elevLb(g, q.lb, q.lb.c + dx) }; } else if (dx) { if (elevHold(g, q.o)) { toast('Der Abstand ist fest. Maß antippen zum Ändern oder Lösen.'); return true; } elevMoveItem(g, q.o, X); autoHold(g.f, q.o); } if (dz) q.o.z = r3(clamp(q.z0 + dz, 0, Math.max(0, g.H - hh)) - q.d); }
   changed(); return true;
 }
 function elevDimAt(e) {   // Maß unter dem Zeiger; mit dem Finger darf man etwas danebentippen
@@ -8562,8 +8859,14 @@ function initElevInput() {
     const g = elevGeom(); if (!g) return; const items = elevItems(g), ops = elevOpenings(g), q = [...items, ...ops].find(o => o.kind === d.q.kind && o.id === d.q.id); if (!q) return; const half = (q.b - q.a) / 2, hh = q.z1 - q.z0, m = elev.mouse;
     let [X, Z] = elevSnap(g, m.X - d.gx, m.Z - d.gz, q.o, ops, items, q.mount ? q.o.type : null); X = clamp(X, Math.min(half, g.L / 2), Math.max(g.L - half, g.L / 2));
     if (q.kind === 'opening') { if (!openFixed(q.o)) elevMoveOpening(g, q.o, X); else if (!d.told && Math.abs(X - q.c) > 0.05) { d.told = true; toast(OPEN_FIXED, 3500); } if (q.o.type === 'window') q.o.sill = r3(Math.max(0, clamp(Z - hh / 2, 0, Math.max(0, g.H - hh)) - q.d)); else elev.guides = elev.guides.filter(v => v.x != null); }
+    else if (GANGS.has(q.o.type) && !elevHold(g, q.o) && (q.lb || elevLbOp(ops, m.X, m.Z))) {   // ins Fenster hinein oder wieder heraus
+      const O = q.lb && m.X > q.lb.a - 0.06 && m.X < q.lb.b + 0.06 ? q.lb : elevLbOp(ops, m.X, m.Z), it = q.o, z = r3(clamp(Z - hh / 2, 0, Math.max(0, g.H - hh)));
+      if (O && lbFits(g.f, { o: O.id })) { it.lb = { ...(it.lb && it.lb.q != null ? { q: it.lb.q } : {}), ...elevLb(g, O, m.X) }; it.z = r3(z - O.d); lbSet(g.f, it); elev.guides = elev.guides.filter(v => v.z != null); if (!q.lb) d.gx = 0; }
+      else if (q.lb) { delete it.lb; it.rot = elevRot(g); it.place = 'wall'; it.z = r3(z + (g.room ? 0 : g.lv)); elevMoveItem(g, it, clamp(m.X, it.w / 2, g.L - it.w / 2), it.d / 2); d.gx = 0; }
+      else elevMoveItem(g, it, X);
+    }
     else { if (elevHold(g, q.o)) { if (!d.told && Math.abs(X - q.c) > 0.05) { d.told = true; toast('Der Abstand ist fest. Maß antippen zum Ändern oder Lösen.', 3500); } } else elevMoveItem(g, q.o, X); if (q.mount || q.z0 > 0.05) q.o.z = r3(clamp(Z - hh / 2, 0, Math.max(0, g.H - hh)) - q.d); else elev.guides = []; }
-    dirty3d = true; requestDraw();
+    syncLb(g.f); dirty3d = true; requestDraw();
   });
   const end = e => {
     pts.delete(e.pointerId); if (pinch) { if (pts.size < 2) pinch = null; elev.drag = null; return; } const d = elev.drag; elev.drag = null; if (!d || e.type === 'pointercancel') { elev.guides = []; requestDraw(); return; } const g = elevGeom(); if (!g) return;
@@ -8627,8 +8930,8 @@ function setViewMode(m) {
 }
 function zoomFit() {
   if (CW < 50 || CH < 50) { pendingFit = true; return; }   // 2D gerade unsichtbar → beim Einblenden einpassen
-  const f = F(), pts = [...f.nodes, ...f.items, ...f.rooms.flatMap(r => r.points)];
-  const u = f.underlay; if (u && u.show !== false) pts.push({ x: u.x, y: u.y }, { x: u.x + u.w, y: u.y + u.h });   // Planvorlage mit einpassen
+  const f = F(), Z = curZg(), pts = Z ? Z.rooms.flatMap(r => r.points) : [...f.nodes, ...f.items, ...f.rooms.flatMap(r => r.points)];
+  const u = !Z && f.underlay; if (u && u.show !== false) pts.push({ x: u.x, y: u.y }, { x: u.x + u.w, y: u.y + u.h });   // Planvorlage mit einpassen
   if (!pts.length) { view.s = 50; view.ox = CW / 2 - 5 * 50; view.oy = CH / 2 - 4 * 50; requestDraw(); return; }
   const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
@@ -9168,6 +9471,7 @@ function drawWallSideDims(f, w) {   // ausgewählte Wand: lichtes Maß des Absch
 /* ---------- Maße am Handy ändern ----------
    Gezeichnet wird am Rechner, aber vorhandene Fenster, Türen, Dosen und Objekte lassen sich vor Ort nachmessen und eintragen. */
 function itemWall(f, it) {   // Wandfläche, an der ein Objekt hängt oder steht
+  if (it.lb) { const o = opById(f, it.lb.o), fr = o && openingFrame(f, o); return fr ? { w: fr.w, k: it.lb.k, t: o.offset, d: 0 } : null; }
   if (/^(treppe|podest|meterriss)$/.test(it.type) || isChim(it)) return null; const Q = itemCorners(it); let best = null;
   for (const w of f.walls) {
     const { A, L, u, n } = wallFrame(f, w), t = (it.x - A.x) * u.x + (it.y - A.y) * u.y; if (t < -0.02 || t > L + 0.02) continue;
@@ -9187,6 +9491,7 @@ async function viewEdit(f, kind, el, k) {   // Maß aus der Karte ändern
   const O = kind === 'opening', H = O ? wallHeight(f, wallById(f, el.wallId)) - opLv(f, el) : f.height - lvAt(f, el), cur = { h: O ? el.height : el.h, sill: el.sill, w: el.w, d: el.d, z: el.z, zc: el.z + el.h / 2 }[k];
   const name = { h: 'Höhe', sill: 'Brüstungshöhe', w: 'Breite', d: 'Tiefe', z: 'Höhe über Boden', zc: 'Höhe über Boden (Mitte)' }[k], r = await lenDialog(`${elName(f, kind, el)}: ${name}`, 'Neues Maß', fmt(cur), null, 'm', 'Rückgängig mit ↶.', { zero: /^(sill|z|zc)$/.test(k) }); if (!r) return; const v = r3(r.v);
   const z = k === 'sill' || k === 'z' ? v : k === 'zc' ? r3(v - el.h / 2) : O ? el.sill : el.z, hh = k === 'h' ? v : O ? el.height : el.h;
+  if (el.lb) { const q = opById(f, el.lb.o); if (z < q.sill - 0.001 || z + hh > q.sill + q.height + 0.001) { toast(LB_OUT); return; } }
   if (z < -0.001 || ((k !== 'w' && k !== 'd') && z + hh > H + 0.001)) { toast('Das passt nicht in die Wandhöhe.'); return; } if (/^[hwd]$/.test(k) && v < 0.02) { toast('Das Maß ist zu klein.'); return; }
   if (k === 'h') el[O ? 'height' : 'h'] = v; else if (k === 'zc') el.z = Math.max(0, z); else el[k] = v; changed();
 }
@@ -9221,15 +9526,15 @@ function renderView(p, f, kind, el) {
     p.append(ro('Bodenhöhe', el.lvl ? lvText(el.lvl) + ' als „' + f.name + '“' : ''), ro('Bodenbelag', el.floorMaterial), ro('Fußbodenaufbau', el.fb && el.fb.layers.length ? cm1(fbSum(el)) : ''), ro('Decke', el.dk ? `${cm1(el.dk.drop)} abgehängt` : ''));
     if (el.fb && el.fb.layers.length) p.append(h('h3', {}, 'Schichten im Boden'), list(el.fb.layers.map(l => h('div', { class: 'it', style: 'cursor:default' }, h('span', { class: 'swatch', style: `background:${FL[l.k].c}` }), h('span', { class: 'grow' }, FL[l.k].n), h('span', { class: 'sub' }, l.d ? fmt(l.d, l.d % 1 ? 1 : 0) + ' mm' : '')))));
     if (el.fb || el.dk) B.push(h('button', { onclick: () => matDlg('room') }, '📋 Material'));
-    const its = f.items.filter(q => pointInPoly(q, el.points)); if (its.length) p.append(h('h3', {}, `Im Raum (${its.length})`), list(its.map(q => it1(elIcon('item', q), q.name, '', go('item', q)))));
+    const its = f.items.filter(q => itemIn(f, q, el)); if (its.length) p.append(h('h3', {}, `Im Raum (${its.length})`), list(its.map(q => it1(elIcon('item', q), q.name, '', go('item', q)))));
   } else if (kind === 'item') {
     const m = v => fmt(v) + ' m', mount = isMount(el) && el.type !== 'meterriss', own = !isChim(el) && !/^(treppe|meterriss)$/.test(el.type) && !GANGS.has(el.type); p.append(stat([[m(el.w), 'Breite', own && edt('w')], [m(el.d), 'Tiefe', own && edt('d')], [m(el.h), 'Höhe', own && edt('h')]])); if (own || mount) p.append(note()); if (!elev.on && itemWall(f, el)) B.unshift(atWall());
     if (mount) p.append(roE('Höhe Mitte', m(el.z + el.h / 2) + ' über Boden', edt('zc'))); else if (el.z > 0.005 && own) p.append(roE('Unterkante', m(el.z) + ' über Boden', edt('z')));
     if (el.type === 'meterriss') p.append(ro('Höhe', `1,00 m über Fertigfußboden, ${fmt(1 + buildUp(f, roomAt(f, el)), 3)} m über Rohboden`));
     if (GANGS.has(el.type) && (el.gang || 1) > 1) p.append(ro('Im Rahmen', el.gang + '-fach')); for (const [k, l, opts] of OBJ_OPTS[el.type] ? OBJ_OPTS[el.type](el) : []) p.append(ro(l, (opts.find(q => q[0] === optVal(el, k)) || [])[1]));
-    if (el.type === 'treppe') { const n = stairSteps(el); p.append(ro('Stufen', `${n} Steigungen, je ${fmt(el.h / n * 100, 1)} cm hoch, Auftritt ${fmt(stairPath(el).going * 100, 1)} cm`)); }
+    if (el.type === 'treppe') { const n = stairSteps(el); p.append(ro('Stufen', `${n} Steigungen, je ${fmt(el.h / n * 100, 1)} cm hoch, Auftritt ${fmt(stairPath(el).going * 100, 1)} cm`)); if (isDown(el) && pits(f).some(q => q.pit === el)) { const q = footInfo(f, el); p.append(ro('Führt hinunter', q.low ? `zu „${q.q.r.name}“, ${fmt(el.h)} m` : `${fmt(el.h)} m`)); } }
     if (el.type === 'schacht') { p.append(h('h3', {}, `Leitungen im Schacht (${(el.media || []).reduce((s, q) => s + (q.n || 1), 0)})`), shaftSvg(f, el), list((el.media || []).map(q => h('div', { class: 'it', style: 'cursor:default' }, h('span', { class: 'swatch', style: `background:${MED[q.m].c}` }), h('span', { class: 'grow' }, medName(q.m, q.s)), h('span', { class: 'sub' }, (q.n || 1) + ' ×'))))); }
-    const W = { h: { '-1': 'links', 1: 'rechts' }, v: { '-1': 'oben', 1: 'unten' } }, g = chimGaps(f, el).filter(q => q.gap > 0.004 && q.gap < 12), r = f.rooms.find(q => pointInPoly(el, q.points));
+    const W = { h: { '-1': 'links', 1: 'rechts' }, v: { '-1': 'oben', 1: 'unten' } }, g = chimGaps(f, el).filter(q => q.gap > 0.004 && q.gap < 12), r = f.rooms.find(q => itemIn(f, el, q)); if (el.lb && opById(f, el.lb.o)) p.append(ro('Sitzt', lbWhere(f, el)));
     if (g.length) p.append(h('h3', {}, 'Abstand zur Wand'), h('div', {}, g.map(q => own || mount ? roE(W[q.ax][q.dir], m(q.gap), () => editDim({ type: 'chim', id: el.id, ax: q.ax, dir: q.dir })) : ro(W[q.ax][q.dir], m(q.gap))))); if (r) p.append(ro('Raum', h('a', { href: '#', onclick: e => { e.preventDefault(); go('room', r)(); } }, r.name)));
   } else if (kind === 'pipe') {
     const L = pipeLen(f, el); p.append(stat([[fmt(L.sum) + ' m', medParts(el.m).length > 1 ? 'Länge je Rohr' : 'Länge'], [fmt(L.run) + ' m', 'waagerecht'], [fmt(L.v) + ' m', 'senkrecht']]), ro('Größe', sizOf(el.m, el.s)[1]), ro('Verlegung', (LAGE.find(q => q[0] === el.lage) || [])[1] + (el.lage === 'wand' ? `, ${fmt(el.z ?? 0.3)} m hoch` : '')), ro('Verlauf', p2bend(el)), ro('Von', L.a.name), ro('Nach', L.b.name));
