@@ -86,6 +86,16 @@ Weitere Tasten am PC:
 
 **Leitungen im Bogen** (1.2.40): In der Leiste oben oder an der Leitung unter *Ecken* einen Radius wählen oder *frei geschwungen*. Freie Kurven formst du über die Punkte: dazwischen ziehen setzt einen neuen, Doppelklick entfernt ihn. Abwasser- und Lüftungsrohre bekommen weiter Formstücke.
 
+**Aufziehen** (1.2.41): Treppe, Podest oder Objekt anklicken und an einer Ecke oder Kante ziehen. Die gegenüberliegende Seite bleibt stehen, an Wänden, Treppen und Podesten rastet es ein. Breite und Länge stehen am Objekt und lassen sich antippen und eingeben. `Alt` schaltet den Fang aus, `Shift` + Ecke verschiebt das ganze Objekt.
+- Wände: anklicken und am Griff am Ende ziehen. Freie Enden werden länger oder kürzer und verbinden sich mit der nächsten Wand, Ecken zwischen Innenwänden gehen parallel mit.
+- Was durch feste Maße bestimmt ist, bewegt sich nicht (z. B. die Außenwände). Dort das Maß antippen und ändern oder lösen.
+
+**Zwischenpodest** (1.2.41): Treppe anklicken → *Zwischenpodest einfügen*, oder in der Leiste des Werkzeugs „Treppe“ → *Podest* und in die Ecke setzen. Danach rechts *Treppe vom Boden hinauf* und *Treppe weiter nach oben*.
+- Die Treppen hängen an der Podestkante. Ziehen schiebt sie an der Kante entlang, auf eine andere Seite oder ganz weg. Wird das Podest verschoben oder aufgezogen, gehen sie mit.
+- *Stufen darunter* legt die Podesthöhe fest. Bei ungleichen Stufenhöhen warnt die App, *Stufenhöhe angleichen* behebt es.
+- Mehrere Podeste hintereinander gehen auch. Das Loch in der Decke gilt für die ganze Folge.
+- Fertig in einem Stück: Form *Gerade mit Zwischenpodest*, *U-Form* oder *L-Form*, jeweils mit *Stufen bis Podest*.
+
 **Treppenloch:** Im Stockwerk über der Treppe auf das Loch klicken (oder Treppe anklicken → *Kanten im Plan ziehen*). Kanten ziehen oder Maß anklicken. *Erste Stufen zudecken* lässt 2 m Kopfhöhe frei. Das *Treppenauge* der U-Form stellst du bei der Treppe ein.
 
 **Stockwerke:** Das gewählte Stockwerk oben in der Leiste anklicken (▾) oder ein anderes mit der rechten Maustaste. Im Menü stehen *Umbenennen*, *Duplizieren*, *Raumhöhe und Höhenlage* und *Löschen*. Ein neues kommt über das + daneben: Dachgeschoss mit Dach, Stockwerk oben, Keller oder eine Kopie.
@@ -242,9 +252,21 @@ Vor dem Setzen und in den Eigenschaften wählbar: `place` = `corner` (nächste R
 `placeItem` setzt und dreht das Objekt, `autoHold` merkt sich anliegende Wände in `hold` (`auto: true`), `syncChimneys` hält es beim
 Verschieben der Wand dort. Eingetippte Abstände sind feste `hold`-Einträge ohne `auto`. Voreinstellung je Objekt: `PLACE_DEF`.
 
+## Aufziehen (Technik)
+
+`itemGrips`/`gripAt` liefern die Griffe (`GRIPS`: Ecken 0–3, Kanten 4–7), `dragSize` zieht mit Fang, `sizeItem` hält die Gegenseite fest.
+Seiten mit festem Abstand (`hold` ohne `auto`) sind gesperrt, Objekte in Ecke/an der Wand gehen nicht in die Wand hinein.
+Wände: `wallEnds` kennt die Enden (frei, Ecke, T-Stoß, durchlaufend), `pullStart`/`pullWall` ziehen. Ecken laufen über `moveGroup`, bestimmte Wände bleiben.
+
+## Podeste
+
+Objekt `type: 'podest'` (`h` = Oberkante über dem Boden, `build`, `rail`). Eine Treppe zeigt mit `nach` auf das Podest, an dem sie ankommt, und mit
+`von` auf das, an dem sie beginnt; `z` und `h` rechnet `syncDocks` daraus. `it.an` = `{ id, k, side, t }` hält die Lage an der Podestkante,
+`dockRoot` macht ein anderes Teil der Folge zum Halter (z. B. beim Ziehen). `stairsInto` liefert die ganze Folge für das Deckenloch, `stairsTo` nur die Treppen, die oben ankommen.
+
 ## Treppenarten
 
-Form (`stair`): gerade, U-/L-Form mit Podest (`uland`, `lland`), viertel-/halbgewendelt, Spindeltreppe (`spiral`).
+Form (`stair`): gerade, gerade mit Podest (`sland`, Podestlänge `landL`), U-/L-Form mit Podest (`uland`, `lland`; `landN` = Stufen bis zum Podest), viertel-/halbgewendelt, Spindeltreppe (`spiral`).
 Bauart (`build`): `beton`, `massiv`, `stahl` (Stahlwangen), `holz` (Holzwangen), `holm` (Mittelholm), `krag` (nur an der Wand befestigt).
 Dazu Setzstufen (`riser`) und Geländer (`rail`; `railAuto` wählt die freie Seite). 3D: `stairMesh`. Alte Treppen ohne `build` sind `massiv`.
 
