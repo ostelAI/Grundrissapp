@@ -170,14 +170,19 @@ Einstellbar unter „Bemaßung“ (`settings.dimRoom`, `dimOuter`, `dimThick`, `
 ## Feste Maße (wie in SolidWorks)
 
 - Ein eingegebenes Maß ist danach **fest**. Andere Änderungen können es nicht verändern. Zahl antippen → „🔓 Lösen“ gibt es frei.
-- Farben: **Blau** = noch frei, **Schwarz** = fest, **Grau** = ergibt sich aus festen Maßen. Freie Wände haben blaue Kanten.
+- Farben: **Blau** = noch frei oder nicht nachgemessen, **Schwarz** = fest, **Grau** = ergibt sich aus festen Maßen. Freie Wände haben blaue Kanten.
 - Außenmaß: Ist es fest, rücken bei Änderungen innen nur Innenwände. Bestehende Häuser gelten außen von Anfang an als fest.
   Neu gezeichnete Formen sind frei, bis die Außenmaße eingegeben sind; der Versatz einer L-Form braucht ein eigenes Maß.
 - Mit festen Maßen verbundene Wände rücken gemeinsam. Geht eine Änderung nicht auf, wird sie abgelehnt und nichts geändert.
 - Seitenleiste „Bemaßung“: zeigt, was noch frei ist; „Alles festlegen“ und „Innenmaße lösen“.
 - Wandstärke: übliche Stärken oder eigenes Maß. Bei Außenwänden bleibt die Außenkante stehen, sie wachsen nach innen.
+- **Wandstärke gleicht sich an** (1.2.38): Außenmaß und gemessenes lichtes Maß gelten beide, die Stärke ist nur ungefähr (Putz). Hat ein Maß kein freies
+  Ende mehr, werden die Wände dicker oder dünner, wahlweise alle oder nur eine. „Stärke ist gemessen“ (`w.tfix`) nimmt eine Wand davon aus.
 
 Technik: `floor.fix = [{ a, sa, b, sb }]` (Wand + Seite), `floor.def = { h, v, all }` (Außenmaß Breite/Tiefe, ganzer Umriss); Logik ab `sketch()`.
+`fitPlan` löst je Richtung die Lagen aller Wandflächen (`faceModel`: kleinste Quadrate, feste Maße als Bedingung), `applyFaces` setzt sie um.
+Wand: `tn` = eingegebene Stärke, `thickness` = angeglichene, `off` = Mitte des Mauerwerks neben der Achse (nur wenn Abschnitte einer Wand verschieden dick sind).
+`wallFrame` liefert die Mitte des Mauerwerks, `wallAxis` die Achse durch die Knoten. `fix.v` = eingegebener Wert, `tidyFixes` räumt nach Teilen und Verschmelzen auf.
 
 ## Wände als ein Stück
 

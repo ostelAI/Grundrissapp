@@ -583,6 +583,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const fmt = (n, d = 2) => Number(n).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
 const r3 = v => Math.round(Math.round(v * 1e6) / 1e3) / 1e3;
+const r4 = v => Math.round(v * 1e4) / 1e4;   // Lage feiner als 1 mm, sonst wird aus 3,05 m Abstand 3,051
+const r5 = v => Math.round(v * 1e5) / 1e5;   // Wandachsen: beide Wandflächen sollen genau auf dem eingegebenen Maß liegen
 const clone = o => JSON.parse(JSON.stringify(o));
 
 function h(tag, attrs = {}, ...kids) {
@@ -601,8 +603,13 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.37';
+const APP_VERSION = '1.2.38';
 const CHANGELOG = [
+  { v: '1.2.38', items: ['Außenmaß und gemessenes Innenmaß gelten jetzt beide: Tippe das lichte Maß eines Raumes an und trage ein, was du gemessen hast. Das Außenmaß bleibt, die Wandstärken gleichen sich an',
+    'Du kannst wählen, ob sich alle beteiligten Wände gleichmäßig angleichen oder nur eine bestimmte. Danach siehst du, welche Wand jetzt wie dick ist',
+    'Ist eine Wandstärke wirklich gemessen, setzt du bei der Wandstärke den Haken „Stärke ist gemessen“. Dann bleibt sie, und die anderen Wände gleichen sich an',
+    'Blaue Raummaße heißen jetzt: noch nicht nachgemessen, das Maß kommt nur aus der ungefähren Wandstärke',
+    'Kommt bei einem Maß eine unmögliche Wandstärke heraus, sagt die App Bescheid. So fallen Messfehler auf'] },
   { v: '1.2.37', items: ['Dachfenster: links auf „Dachfenster“, Größe wählen und auf die Dachfläche klicken. Gängige Größen oder eigenes Maß, auf dem Flachdach wird es eine Lichtkuppel',
     'Gauben: Schleppgaube, Satteldachgaube, Walmgaube, Flachdachgaube, Spitzgaube und Zwerchhaus. Bündig auf der Außenwand oder zurückgesetzt, mit Fenster und Verkleidung',
     'Maße wie gewohnt: blau ist frei, antippen und eingeben macht sie fest, mit „Lösen“ wieder frei. Eine Schnittzeichnung zeigt Unterkante und Höhe',
@@ -1040,7 +1047,7 @@ function undo() { if (!undoStack.length) return; redoStack.push(lastState); rest
 function redo() { if (!redoStack.length) return; undoStack.push(lastState); restore(redoStack.pop()); updateUndoBtns(); }
 function updateUndoBtns() { $('#undoBtn').disabled = !undoStack.length; $('#redoBtn').disabled = !redoStack.length; }
 function changed(rerender = true) {
-  healWalls(F()); syncChimneys(); syncDorms(); syncPipes(); syncOpenings(); autoRooms(F()); refreshRooms(F()); commit(); if (toolsRoof !== hasRoof()) renderTools(); requestDraw(); dirty3d = true; if (rerender) renderPanel();
+  healWalls(F()); tidyFixes(F()); syncChimneys(); syncDorms(); syncPipes(); syncOpenings(); autoRooms(F()); refreshRooms(F()); commit(); if (toolsRoof !== hasRoof()) renderTools(); requestDraw(); dirty3d = true; if (rerender) renderPanel();
   bauSendRooms();
 }
 
@@ -1109,7 +1116,7 @@ function insetPoly(pts, offs) {
   for (let i = 0; i < n; i++) {
     const l1 = lines[(i - 1 + n) % n], l2 = lines[i];
     const cr = l1.d.x * l2.d.y - l1.d.y * l2.d.x;
-    if (Math.abs(cr) < 1e-6) { out.push({ x: pts[i].x + l2.n.x * offs[i], y: pts[i].y + l2.n.y * offs[i] }); continue; }
+    if (Math.abs(cr) < 1e-6) { const k = offs[(i - 1 + n) % n]; if (Math.abs(k - offs[i]) > 5e-4) out.push({ x: pts[i].x + l1.n.x * k, y: pts[i].y + l1.n.y * k }); out.push({ x: pts[i].x + l2.n.x * offs[i], y: pts[i].y + l2.n.y * offs[i] }); continue; }
     const t = ((l2.p.x - l1.p.x) * l2.d.y - (l2.p.y - l1.p.y) * l2.d.x) / cr;
     out.push({ x: l1.p.x + l1.d.x * t, y: l1.p.y + l1.d.y * t });
   }
@@ -1130,17 +1137,25 @@ function wallEnd(f, w, id, deg) {
   const u = dir(w), across = others.map(x => ({ x, d: dir(x) })).filter(o => Math.abs(o.d.x * u.y - o.d.y * u.x) > 0.2);
   if (!across.length) return Math.min(t, 0.01);
   if (!across.every(o => Math.abs(o.d.x * u.x + o.d.y * u.y) < 0.1)) return t;   // schräge Ecke
-  const to = Math.max(...across.map(o => o.x.thickness / 2)), through = across.some(p => across.some(q => p.d.x * q.d.x + p.d.y * q.d.y < -0.9));
+  const to = Math.max(...across.map(o => halfTo(f, o.x, { x: -u.x, y: -u.y }))), through = across.some(p => across.some(q => p.d.x * q.d.x + p.d.y * q.d.y < -0.9));
   return through || others.length > across.length ? Math.min(t, to) : to;
 }
 function wallBetween(f, a, b) { return f.walls.find(w => (w.a === a && w.b === b) || (w.a === b && w.b === a)); }
 function wallLen(f, w) { return dist(N(f, w.a), N(f, w.b)); }
 function wallHeight(f, w) { return (f.roof && roofWallTop(f, w)) ?? (w.height || f.height); }
-function wallFrame(f, w) {
+function wallAxis(f, w) {   // Achse durch die Eckpunkte
   const A = N(f, w.a), B = N(f, w.b), L = dist(A, B) || 1e-9;
   const u = { x: (B.x - A.x) / L, y: (B.y - A.y) / L };
   return { A, B, L, u, n: { x: -u.y, y: u.x } };
 }
+/* Mittellinie des Mauerwerks. Sie liegt nur dann neben der Achse (w.off, in Richtung n), wenn sich die Stärke an gemessene Maße
+   angeglichen hat und die Abschnitte einer Wand deshalb verschieden dick sind. */
+function wallFrame(f, w) {
+  const X = wallAxis(f, w), k = w.off; if (!k) return X; const { A, B, n } = X;
+  return { ...X, A: { x: A.x + n.x * k, y: A.y + n.y * k }, B: { x: B.x + n.x * k, y: B.y + n.y * k } };
+}
+const halfTo = (f, w, d) => { const { n } = wallAxis(f, w); return w.thickness / 2 + (w.off || 0) * (n.x * d.x + n.y * d.y); };   // von der Achse bis zur Wandfläche auf der Seite d
+const thickNom = w => w.tn || w.thickness;   // eingegebene Stärke, unabhängig vom Angleichen
 function wallQuad(f, w, deg) {
   const { A, B, u, n } = wallFrame(f, w), t = w.thickness / 2;
   const ea = wallEnd(f, w, w.a, deg), eb = wallEnd(f, w, w.b, deg);
@@ -1158,13 +1173,15 @@ function insertNodeInRooms(f, a, b, nid) {
     }
   }
 }
+const thickExtra = w => Object.fromEntries(['off', 'tn', 'tfix'].filter(k => w[k]).map(k => [k, w[k]]));
 function splitWall(f, w, p) {
   const A = N(f, w.a), B = N(f, w.b), L = dist(A, B), pr = projOnSeg(p, A, B);
   if (pr.t * L < 0.01) return w.a;
   if ((1 - pr.t) * L < 0.01) return w.b;
-  const nd = { id: uid(), x: r3(pr.q.x), y: r3(pr.q.y) }; f.nodes.push(nd);
-  const w2 = { id: uid(), a: nd.id, b: w.b, thickness: w.thickness, height: w.height || null, name: '', notes: '', props: [] };
+  const nd = { id: uid(), x: r5(pr.q.x), y: r5(pr.q.y) }; f.nodes.push(nd);
+  const w2 = { id: uid(), a: nd.id, b: w.b, thickness: w.thickness, height: w.height || null, name: '', notes: '', props: [], ...thickExtra(w) };
   const oldB = w.b; w.b = nd.id; f.walls.push(w2);
+  for (const x of [...(f.fix || [])]) for (const k of ['a', 'b']) if (x[k] === w.id) { x.sp = x.sp || x.id; f.fix.push({ ...x, id: uid(), [k]: w2.id }); }   // festes Maß gilt für beide Stücke, tidyFixes räumt auf
   const cut = pr.t * L;
   for (const o of f.openings) if (o.wallId === w.id && o.offset > cut) { o.wallId = w2.id; o.offset -= cut; }
   insertNodeInRooms(f, w.a, oldB, nd.id);
@@ -1175,7 +1192,7 @@ function resolveSnap(f, s) {
   if (s.nodeId && N(f, s.nodeId)) return s.nodeId;
   const ex = nodeAt(f, s); if (ex) return ex.id;
   if (s.wallId) { const w = f.walls.find(x => x.id === s.wallId); if (w) return splitWall(f, w, s); }
-  const nd = { id: uid(), x: r3(s.x), y: r3(s.y) }; f.nodes.push(nd); return nd.id;
+  const nd = { id: uid(), x: r5(s.x), y: r5(s.y) }; f.nodes.push(nd); return nd.id;
 }
 function addWall(f, aId, bId, thickness) {
   if (aId === bId) return [];
@@ -1207,9 +1224,9 @@ function snapToGeometry(f, p, tol) {
 function removeWall(f, id) {
   const gone = wallById(f, id);
   if (gone && N(f, gone.a) && N(f, gone.b)) {   // feste Maße auf ein verbleibendes Stück derselben geraden Wand übertragen
-    const o = [...wallLineNodes(f, gone).walls].map(i => wallById(f, i)).find(w => w && w !== gone && Math.abs(w.thickness - gone.thickness) < 0.002);
+    const L = [...wallLineNodes(f, gone).walls].map(i => wallById(f, i)).filter(w => w && w !== gone), o = L.find(w => Math.abs(thickNom(w) - thickNom(gone)) < 0.002);
     if (o) swapHoldWall(f, gone, o);
-    f.fix = (f.fix || []).filter(x => { for (const [k, s] of [['a', 'sa'], ['b', 'sb']]) if (x[k] === id) { if (!o) return false; x[s] = sideAs(f, gone, x[s], o); x[k] = o.id; } return true; });
+    f.fix = (f.fix || []).filter(x => { for (const [k, s] of [['a', 'sa'], ['b', 'sb']]) if (x[k] === id) { const q = L.find(w => faceGap(f, gone, x[s], w, sideAs(f, gone, x[s], w)) < 0.002); if (!q) return false; x[s] = sideAs(f, gone, x[s], q); x[k] = q.id; } return true; });
   }
   f.walls = f.walls.filter(w => w.id !== id);
   const dead = f.openings.filter(o => o.wallId === id).map(o => o.id);
@@ -1222,21 +1239,21 @@ function removeWall(f, id) {
    zusammen, sobald an der Nahtstelle nichts mehr anstößt. */
 function wallRun(f, w) {
   const line = wallLineNodes(f, w).walls, set = new Set([w]), nodes = new Set([w.a, w.b]); let grow = true;
-  while (grow) { grow = false; for (const x of f.walls) if (line.has(x.id) && !set.has(x) && Math.abs(x.thickness - w.thickness) < 5e-4 && [x.a, x.b].some(id => nodes.has(id) && !N(f, id).cut)) { set.add(x); nodes.add(x.a); nodes.add(x.b); grow = true; } }
+  while (grow) { grow = false; for (const x of f.walls) if (line.has(x.id) && !set.has(x) && Math.abs(thickNom(x) - thickNom(w)) < 5e-4 && [x.a, x.b].some(id => nodes.has(id) && !N(f, id).cut)) { set.add(x); nodes.add(x.a); nodes.add(x.b); grow = true; } }
   const { A, u } = wallFrame(f, w), at = id => { const n = N(f, id); return (n.x - A.x) * u.x + (n.y - A.y) * u.y; };
   const ids = [...nodes].sort((p, q) => at(p) - at(q)), a = ids[0], b = ids[ids.length - 1];
   // sichtbares Ende: an einer Hausecke bis zur Außenfläche, an einer durchlaufenden Wand nur bis zu deren Oberfläche
-  const end = id => {
+  const end = (id, s) => {
     const o = f.walls.filter(x => !set.has(x) && !line.has(x.id) && (x.a === id || x.b === id)); if (!o.length) return 0;
-    const t = Math.max(...o.map(x => x.thickness / 2)), dirs = o.map(x => { const P = N(f, id), Q = N(f, x.a === id ? x.b : x.a), L = dist(P, Q) || 1; return { x: (Q.x - P.x) / L, y: (Q.y - P.y) / L }; });
-    return dirs.some(p => dirs.some(q => p.x * q.x + p.y * q.y < -0.9)) ? -t : t;
+    const t = k => Math.max(...o.map(x => halfTo(f, x, { x: u.x * k, y: u.y * k }))), dirs = o.map(x => { const P = N(f, id), Q = N(f, x.a === id ? x.b : x.a), L = dist(P, Q) || 1; return { x: (Q.x - P.x) / L, y: (Q.y - P.y) / L }; });
+    return dirs.some(p => dirs.some(q => p.x * q.x + p.y * q.y < -0.9)) ? -t(-s) : t(s);
   };
-  return { walls: [...set], a, b, from: at(a) - end(a), to: at(b) + end(b), get len() { return this.to - this.from; } };
+  return { walls: [...set], a, b, from: at(a) - end(a, -1), to: at(b) + end(b, 1), get len() { return this.to - this.from; } };
 }
 function runQuad(f, w, deg) {   // Umriss der ganzen Wand
-  const { A, u, n } = wallFrame(f, w), t = w.thickness / 2; let lo = 1e9, hi = -1e9;
-  for (const x of wallRun(f, w).walls) for (const p of wallQuad(f, x, deg)) { const k = (p.x - A.x) * u.x + (p.y - A.y) * u.y; lo = Math.min(lo, k); hi = Math.max(hi, k); }
-  return [[lo, t], [hi, t], [hi, -t], [lo, -t]].map(([k, c]) => ({ x: A.x + u.x * k + n.x * c, y: A.y + u.y * k + n.y * c }));
+  const { A, u, n } = wallFrame(f, w); let lo = 1e9, hi = -1e9, t = -1e9, m = 1e9;
+  for (const x of wallRun(f, w).walls) for (const p of wallQuad(f, x, deg)) { const k = (p.x - A.x) * u.x + (p.y - A.y) * u.y, c = (p.x - A.x) * n.x + (p.y - A.y) * n.y; lo = Math.min(lo, k); hi = Math.max(hi, k); t = Math.max(t, c); m = Math.min(m, c); }
+  return [[lo, t], [hi, t], [hi, m], [lo, m]].map(([k, c]) => ({ x: A.x + u.x * k + n.x * c, y: A.y + u.y * k + n.y * c }));
 }
 const hasExtras = w => !!((w.views && Object.values(w.views).some(Boolean)) || (w.photos || []).length || w.notes || (w.props || []).length);
 function healWalls(f) {
@@ -1244,13 +1261,15 @@ function healWalls(f) {
   for (const n of [...f.nodes]) {
     if (n.cut) continue;   // mit Absicht getrennt
     const ws = f.walls.filter(w => w.a === n.id || w.b === n.id); if ((deg.get(n.id) || 0) !== 2 || ws.length !== 2) continue;
-    let [k, o] = ws; if (Math.abs(k.thickness - o.thickness) > 5e-4 || (k.height || null) !== (o.height || null)) continue;
+    let [k, o] = ws; if (Math.abs(thickNom(k) - thickNom(o)) > 5e-4 || (k.height || null) !== (o.height || null)) continue;
     if (hasExtras(o) || (o.name && !k.name)) [k, o] = [o, k];
     if (hasExtras(o) || (k.views && Object.values(k.views).some(Boolean)) || (o.name && k.name && o.name !== k.name)) continue;   // Fotos/Notizen nicht vermischen
     const far = o.a === n.id ? o.b : o.a, near = k.a === n.id ? k.b : k.a; if (far === near || wallBetween(f, far, near)) continue;
     const P = wallFrame(f, k), Q = wallFrame(f, o); if (Math.abs(P.u.x * Q.u.y - P.u.y * Q.u.x) > 0.002) continue;
     const outw = (N(f, near).x - n.x) * (N(f, far).x - n.x) + (N(f, near).y - n.y) * (N(f, far).y - n.y); if (outw > 0) continue;
     const same = P.u.x * Q.u.x + P.u.y * Q.u.y > 0, pos = f.openings.filter(x => x.wallId === k.id || x.wallId === o.id).map(x => { const fr = x.wallId === k.id ? P : Q; return [x, { x: fr.A.x + fr.u.x * x.offset, y: fr.A.y + fr.u.y * x.offset }, x.wallId === o.id]; });
+    const uneven = Math.abs(k.thickness - o.thickness) > 5e-4 || Math.abs(faceGap(f, k, 1, o, sideAs(f, k, 1, o))) > 5e-4, was = uneven ? (f.fix || []).filter(x => [x.a, x.b].some(id => id === k.id || id === o.id)).map(x => [x, fixMeasure(f, x)]) : [];
+    if (uneven && Q.L > P.L) { const m = same ? 1 : -1; for (const q of ['off', 'tn', 'tfix']) delete k[q]; Object.assign(k, thickExtra(o), { thickness: o.thickness }); if (k.off) k.off *= m; }   // die Trennwand ist weg: das längere Stück gibt die Stärke vor
     for (const x of f.fix || []) for (const [e, sd] of [['a', 'sa'], ['b', 'sb']]) if (x[e] === o.id) { x[sd] = sideAs(f, o, x[sd], k); x[e] = k.id; }
     swapHoldWall(f, o, k);
     if (k.a === n.id) k.a = far; else k.b = far;
@@ -1260,6 +1279,7 @@ function healWalls(f) {
     for (const r of f.rooms) if (r.auto) r.auto.nodes = r.auto.nodes.filter(id => id !== n.id);
     if (selection && selection.kind === 'wall' && selection.id === o.id) selection.id = k.id;
     f.walls = f.walls.filter(x => x !== o); f.nodes = f.nodes.filter(x => x !== n); removeLinksTo('node', n.id);
+    for (const [x, v] of was) if (Math.abs((fixMeasure(f, x) ?? 1e9) - v) > 0.002) f.fix = f.fix.filter(q => q !== x);
     deg.delete(n.id);
   }
 }
@@ -1291,7 +1311,7 @@ function cutGap(f, w, s0, s1) {
   const l = cutLine(f, w); let [a, b] = s0 < s1 ? [s0, s1] : [s1, s0];
   // bis an eine anstoßende Wand oder fast bis ans Ende: ohne Reststück bis zur Nahtstelle schneiden
   const adj = k => { const j = l.joints.find(j => Math.abs(j.s - k) <= j.t + 0.03); return j ? j.s : k; }; a = adj(a); b = adj(b); if (b - a < 0.02) return false;
-  for (const k of [a, b]) for (const x of cutLine(f, w).run.walls) { const p = l.P(k), pr = projOnSeg(p, N(f, x.a), N(f, x.b)), L = wallLen(f, x); if (pr.d < 0.01 && pr.t * L > 0.01 && (1 - pr.t) * L > 0.01) { splitWall(f, x, p); break; } }
+  for (const k of [a, b]) for (const x of cutLine(f, w).run.walls) { const p = l.P(k), pr = projOnSeg(p, N(f, x.a), N(f, x.b)), L = wallLen(f, x); if (pr.d < 0.01 + Math.abs(w.off || 0) && pr.t * L > 0.01 && (1 - pr.t) * L > 0.01) { splitWall(f, x, p); break; } }
   const dead = wallRun(f, w).walls.filter(x => { const m = (l.at(N(f, x.a)) + l.at(N(f, x.b))) / 2; return m > a && m < b; }); if (!dead.length) return false;
   for (const x of dead) removeWall(f, x.id); cleanupNodes(f); return true;
 }
@@ -1300,7 +1320,7 @@ function cutClick(f, p) {
   if (cutMode === 'part') { const c = cutPart(f, w, p); const before = roomNames(f); if (cutGap(f, w, c.a, c.b)) { selection = null; changed(); toast((c.all ? 'Ganze Wand entfernt.' : 'Stück entfernt.') + merged(f, before) + ' Rückgängig mit ↶.', 4000); } return; }
   const { l, s: k } = cutPoint(f, w, p);
   if (cutMode === 'split') {
-    const x = l.run.walls.find(x => { const pr = projOnSeg(l.P(k), N(f, x.a), N(f, x.b)); return pr.d < 0.01; }), j = l.joints.find(j => Math.abs(j.s - k) <= j.t + 0.03);
+    const x = l.run.walls.find(x => { const pr = projOnSeg(l.P(k), N(f, x.a), N(f, x.b)); return pr.d < 0.01 + Math.abs(w.off || 0); }), j = l.joints.find(j => Math.abs(j.s - k) <= j.t + 0.03);
     if (j && (j.id === l.run.a || j.id === l.run.b)) { toast('Hier endet die Wand schon.'); return; }
     N(f, j ? j.id : splitWall(f, x, l.P(k))).cut = true; selection = null; changed(); toast('Getrennt. Jedes Stück ist jetzt eine eigene Wand: einzeln auswählen, löschen oder Stärke ändern.', 4500); return;
   }
@@ -1401,8 +1421,8 @@ function detectRoomAt(f, p) {
 }
 function roomPolyFromNodes(f, ids) {
   const pts = ids.map(id => N(f, id));
-  const offs = ids.map((id, i) => ((wallBetween(f, id, ids[(i + 1) % ids.length]) || { thickness: 0 }).thickness) / 2);
-  return insetPoly(pts, offs).map(p => ({ x: r3(p.x), y: r3(p.y) }));
+  const sg = polyArea(pts) > 0 ? 1 : -1, offs = ids.map((id, i) => { const j = (i + 1) % ids.length, w = wallBetween(f, id, ids[j]); if (!w) return 0; const L = dist(pts[i], pts[j]) || 1e-9; return halfTo(f, w, { x: -(pts[j].y - pts[i].y) / L * sg, y: (pts[j].x - pts[i].x) / L * sg }); });
+  return insetPoly(pts, offs).map(p => ({ x: r4(p.x), y: r4(p.y) }));
 }
 function refreshRooms(f) {
   for (const r of f.rooms) {
@@ -2002,7 +2022,6 @@ const roomArea = (f, r) => Math.max(0, Math.abs(polyArea(r.points)) - chimCutAre
    Gerechnet wird mit t = Strecke auf der Wandachse u; u zeigt immer nach rechts bzw. unten, egal wie herum die Wand gezeichnet wurde.
    free = nur gemessen. Sonst ist das Maß fest: syncOpenings() stellt es nach jeder Änderung wieder her. */
 const dot2 = (a, b) => a.x * b.x + a.y * b.y;
-const r5 = v => Math.round(v * 1e5) / 1e5;   // feiner als 1 mm, damit sich beim Wechseln des Bezugs nichts aufsummiert
 const fmtMm = v => fmt(r3(v), 3).replace(/0$/, '');
 const openFixed = o => !!(o.hold && !o.hold.free);
 const opById = (f, id) => f.openings.find(o => o.id === id);
@@ -2371,7 +2390,7 @@ function draw() {
   for (const [, q] of quads) { pathPoly(q); ctx.fillStyle = C.wallFill; ctx.fill(); }
   if (!fltOff('hatch')) drawWallHatch(quads.filter(([w]) => w.thickness >= 0.3).map(([, q]) => q), 6);   // tragende/dicke Wände dichter
   if (!fltOff('hatch')) drawWallHatch(quads.filter(([w]) => w.thickness < 0.3).map(([, q]) => q), 10);
-  for (const n of f.nodes) if (n.cut) { const w = f.walls.find(w => w.a === n.id || w.b === n.id); if (!w) continue; const { n: m } = wallFrame(f, w), t = w.thickness / 2; const [p, q] = [t, -t].map(k => w2s({ x: n.x + m.x * k, y: n.y + m.y * k })); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.strokeStyle = C.wallEdge; ctx.lineWidth = 2; ctx.stroke(); }   // Trennstelle
+  for (const n of f.nodes) if (n.cut) { const w = f.walls.find(w => w.a === n.id || w.b === n.id); if (!w) continue; const { n: m } = wallFrame(f, w), t = w.thickness / 2, o = w.off || 0; const [p, q] = [o + t, o - t].map(k => w2s({ x: n.x + m.x * k, y: n.y + m.y * k })); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.strokeStyle = C.wallEdge; ctx.lineWidth = 2; ctx.stroke(); }   // Trennstelle
   // Öffnungen
   for (const o of f.openings) drawOpening(f, o);
   drawRoofOver(f); drawDorms(f);
@@ -2638,12 +2657,12 @@ function dimDir(d) {
   const L = dist(d.a, d.b) || 1; return { x: (d.b.x - d.a.x) / L, y: (d.b.y - d.a.y) / L };
 }
 function wallAtPoint(f, p, u) {   // Wand, deren Oberfläche oder Achse durch p geht, möglichst quer zu u
-  const deg = degreeMap(f); let best = null, bs = -1;
+  const deg = degreeMap(f); let best = null, bs = -1, bd = 1e9;
   for (const w of f.walls) {
     const fr = wallFrame(f, w), cr = Math.abs(fr.u.x * u.y - fr.u.y * u.x); if (cr < 0.2) continue;
     const q = wallQuad(f, w, deg);
-    const dd = Math.min(projOnSeg(p, q[0], q[1]).d, projOnSeg(p, q[3], q[2]).d, projOnSeg(p, fr.A, fr.B).d);
-    if (dd < 0.03 && cr > bs) { bs = cr; best = w; }
+    const al = (p.x - fr.A.x) * fr.u.x + (p.y - fr.A.y) * fr.u.y, dd = Math.min(projOnSeg(p, q[0], q[1]).d, projOnSeg(p, q[3], q[2]).d, projOnSeg(p, fr.A, fr.B).d) + Math.max(0, -al, al - fr.L) * 0.02;
+    if (dd < 0.03 && (cr > bs + 0.01 || (cr > bs - 0.01 && dd < bd - 1e-4))) { bs = cr; bd = dd; best = w; }
   }
   return best;
 }
@@ -2654,7 +2673,7 @@ function onWallLine(f, walls, p) {   // liegt p auf einer Oberfläche/Achse dies
   return false;
 }
 function moveHouse(dv, keepDim) {
-  const sh = p => { p.x = r3(p.x + dv.x); p.y = r3(p.y + dv.y); };
+  const sh = p => { p.x = r5(p.x + dv.x); p.y = r5(p.y + dv.y); };
   for (const f of project.floors) {
     f.nodes.forEach(sh); f.items.forEach(sh);
     for (const r of f.rooms) if (!r.auto) r.points.forEach(sh);
@@ -2668,7 +2687,11 @@ async function editUserDim(d) {
   const ax = Math.abs(u.x) > 0.99 ? 'h' : Math.abs(u.y) > 0.99 ? 'v' : null, fx = two ? findFix(S, A, B) : null;
   if (two) {
     const out = E => S.ext.get(E.w.id) === E.s, outline = out(A) && out(B), ends = movableEnds(S, A, B, fx, outline);
-    if (!ends.length) { await dependentDlg(f, fixPath(S, S.line(A.w), S.line(B.w), fx, outline) || { fixes: [], ground: true }, outline ? null : ax); return; }
+    if (!ends.length) {   // beide Seiten hängen an festen Maßen: Wandstärken gleichen sich an; zwischen Außenflächen rückt eine Außenwand
+      const E = outline ? (S.lines[S.line(A.w)].step && !S.lines[S.line(B.w)].step ? A : B) : null, O = E === A ? B : A;
+      await fitDlg(f, S, A, B, { fx, ax: outline ? null : ax, L: g.L, u, path: fixPath(S, S.line(A.w), S.line(B.w), fx, outline), loose: E && new Set([S.line(E.w)]), set: E && (M => [[M.ex(O.w.id, O.s), 0]]), title: 'Maß ändern', label: 'Gemessenes Maß',
+        after: v => { const rest = v - dimGeom(d).L; if (Math.abs(rest) > 0.002) { d.b.x = r4(d.b.x + u.x * rest); d.b.y = r4(d.b.y + u.y * rest); } } }); return;
+    }
     for (const e of ends) ch.push({ k: 'wall', e, label: (e.s > 0 ? 'Wand am Endpunkt rückt' : 'Wand am Startpunkt rückt') + (e.g.lines.size > 1 ? ' (samt fest bemaßten Wänden)' : '') });
   } else {
     if (B) { const g2 = fixGroup(S, S.line(B.w)); if (!g2.grounded) ch.push({ k: 'wall', e: { s: 1, g: g2 }, label: 'Wand am Endpunkt rückt parallel' }); }
@@ -2683,12 +2706,12 @@ async function editUserDim(d) {
     if (fx) dropFix(f, [fx]);
     if (go && !moveGroup(S, e.g, { x: u.x * dl * e.s, y: u.y * dl * e.s })) { if (fx) f.fix.push(fx); toast(WALL_BLOCKED, 4500); return; }
     const rest = r.v - dimGeom(d).L; if (go && Math.abs(rest) > 0.002) { d.b.x = r3(d.b.x + u.x * rest); d.b.y = r3(d.b.y + u.y * rest); }
-    if (two) setFix(f, A, B, fx);
+    if (two) setFix(f, A, B, fx, r.v);
   } else if (go) moveHouse({ x: u.x * dl, y: u.y * dl }, d);
   changed(); toast(`Maß ${fmt(r.v)} m${two ? ' ist jetzt fest' : ''}`);
 }
 function wallLineNodes(f, w0) {
-  const { A, u } = wallFrame(f, w0), onLine = n => Math.abs((n.x - A.x) * u.y - (n.y - A.y) * u.x) < 0.01;
+  const { A, u } = wallAxis(f, w0), onLine = n => Math.abs((n.x - A.x) * u.y - (n.y - A.y) * u.x) < 0.01;
   const nodes = new Set([w0.a, w0.b]), walls = new Set([w0.id]); let grow = true;
   while (grow) { grow = false;
     for (const w of f.walls) {
@@ -2739,9 +2762,9 @@ function applyRoomAnchors(f, anchors) {
       const a = L[0], o = cur, al = (o.x - a.P.x) * a.u.x + (o.y - a.P.y) * a.u.y;
       q = { x: a.P.x + a.u.x * al, y: a.P.y + a.u.y * al };
     }
-    if (d) { d[key] = { x: r3(q.x), y: r3(q.y) }; continue; }
+    if (d) { d[key] = { x: r4(q.x), y: r4(q.y) }; continue; }
     if (dist(q, r.points[i]) > 0.001) delete r.shape;   // Form passt sich an Wände an → keine feste Form mehr
-    r.points[i] = { x: r3(q.x), y: r3(q.y) };
+    r.points[i] = { x: r4(q.x), y: r4(q.y) };
   }
 }
 /* Knoten verschieben (Map id → {x,y}); Öffnungen in Wänden, deren Enden unterschiedlich wandern, behalten ihre Lage im Raum */
@@ -2754,7 +2777,7 @@ function shiftNodes(f, mv) {
     if (da && db && Math.abs(da.x - db.x) < 1e-9 && Math.abs(da.y - db.y) < 1e-9) continue;
     const { A, u } = wallFrame(f, w); keep.push([o, w, { x: A.x + u.x * o.offset, y: A.y + u.y * o.offset }]);
   }
-  for (const [id, d] of mv) { const n = N(f, id); if (n) { n.x = r3(n.x + d.x); n.y = r3(n.y + d.y); } }
+  for (const [id, d] of mv) { const n = N(f, id); if (n) { n.x = r5(n.x + d.x); n.y = r5(n.y + d.y); } }
   for (const [o, w, c] of keep) { const { A, u } = wallFrame(f, w); o.offset = r3((c.x - A.x) * u.x + (c.y - A.y) * u.y); }
   clampOpenings(f); applyRoomAnchors(f, anchors);
 }
@@ -2780,11 +2803,11 @@ function moveCornerParallel(f, nid, target) {
 }
 /* Wandkonflikte: Wände, die sich ohne gemeinsamen Knoten kreuzen oder parallel übereinander liegen */
 function wallConflicts(f) {
-  const out = new Set(), W = f.walls.map(w => ({ w, ...wallFrame(f, w) })).filter(q => q.L > 1e-4);
+  const out = new Set(), W = f.walls.map(w => ({ w, ...wallAxis(f, w), C: wallFrame(f, w).A })).filter(q => q.L > 1e-4);
   for (let i = 0; i < W.length; i++) for (let j = i + 1; j < W.length; j++) {
     const p = W[i], q = W[j], cr = p.u.x * q.u.y - p.u.y * q.u.x, dx = q.A.x - p.A.x, dy = q.A.y - p.A.y;
     if (Math.abs(cr) < 0.02) {
-      const gap = Math.abs(dx * p.u.y - dy * p.u.x), s0 = dx * p.u.x + dy * p.u.y, s1 = s0 + q.L * (p.u.x * q.u.x + p.u.y * q.u.y);
+      const gap = Math.abs((q.C.x - p.C.x) * p.u.y - (q.C.y - p.C.y) * p.u.x), s0 = dx * p.u.x + dy * p.u.y, s1 = s0 + q.L * (p.u.x * q.u.x + p.u.y * q.u.y);
       if (gap < (p.w.thickness + q.w.thickness) / 2 - 0.005 && Math.min(p.L, Math.max(s0, s1)) - Math.max(0, Math.min(s0, s1)) > 0.02) out.add(p.w.id + '|' + q.w.id);
     } else if (![q.w.a, q.w.b].some(n => n === p.w.a || n === p.w.b)) {
       const t = (dx * q.u.y - dy * q.u.x) / cr, v = (dx * p.u.y - dy * p.u.x) / cr;
@@ -2814,7 +2837,7 @@ function moveWallLine(f, w0, d) {   // d = Verschiebung {x,y} in m
     if (walls.has(o.wallId)) continue; const w = f.walls.find(x => x.id === o.wallId); if (!w || !(nodes.has(w.a) || nodes.has(w.b))) continue;
     const { A, u } = wallFrame(f, w); keep.push([o, w, { x: A.x + u.x * o.offset, y: A.y + u.y * o.offset }]);
   }
-  for (const id of nodes) { const n = N(f, id); n.x = r3(n.x + d.x); n.y = r3(n.y + d.y); }
+  for (const id of nodes) { const n = N(f, id); n.x = r5(n.x + d.x); n.y = r5(n.y + d.y); }
   for (const [o, w, c] of keep) { const { A, u } = wallFrame(f, w); o.offset = r3((c.x - A.x) * u.x + (c.y - A.y) * u.y); }
   clampOpenings(f); applyRoomAnchors(f, anchors);
 }
@@ -2823,8 +2846,8 @@ function wallAtCorner(f, p, u) {
   const deg = degreeMap(f); let best = null, bd = 0.02;
   for (const w of f.walls) {
     const fr = wallFrame(f, w); if (Math.abs(fr.u.x * u.y - fr.u.y * u.x) < 0.2) continue;
-    const q = wallQuad(f, w, deg);
-    for (const [a, b] of [[q[0], q[1]], [q[3], q[2]]]) { const pr = projOnSeg(p, a, b); if (pr.d < bd) { bd = pr.d; best = w; } }
+    const q = wallQuad(f, w, deg), al = (p.x - fr.A.x) * fr.u.x + (p.y - fr.A.y) * fr.u.y, over = Math.max(0, -al, al - fr.L) * 0.02;   // am Wandstoß zählt der Abschnitt, neben dem der Punkt liegt
+    for (const [a, b] of [[q[0], q[1]], [q[3], q[2]]]) { const pr = projOnSeg(p, a, b); if (pr.d + over < bd) { bd = pr.d + over; best = w; } }
   }
   return best;
 }
@@ -2855,7 +2878,7 @@ function sketch(f) {
     const rest = faces.filter(x => x !== outer && Math.sign(x.A) !== sg);
     outer.ids.forEach((id, i) => {
       const w = wallBetween(f, id, outer.ids[(i + 1) % outer.ids.length]); if (!w) return;
-      const { A, L, u, n } = wallFrame(f, w), q = { x: A.x + u.x * L / 2 + n.x * 0.02, y: A.y + u.y * L / 2 + n.y * 0.02 };
+      const { A, L, u, n } = wallAxis(f, w), q = { x: A.x + u.x * L / 2 + n.x * 0.02, y: A.y + u.y * L / 2 + n.y * 0.02 };
       ext.set(w.id, (rest.length ? rest.some(x => pointInPoly(q, x.pts)) : pointInPoly(q, outer.pts)) ? -1 : 1);   // Seite, die nach außen zeigt
       lines[lineOf.get(w.id)].ext = true;
     });
@@ -2865,7 +2888,7 @@ function sketch(f) {
   for (const l of lines) if (l.ext && l.ax) { const w = f.walls.find(x => l.walls.has(x.id) && ext.has(x.id)), { A, n } = wallFrame(f, w), k = ext.get(w.id) * w.thickness / 2; l.at = l.ax === 'h' ? A.x + n.x * k : A.y + n.y * k; }
   for (const ax of ['h', 'v']) { const L = lines.filter(l => l.ext && l.ax === ax), v = L.map(l => l.at), a = Math.min(...v), b = Math.max(...v); for (const l of L) l.step = l.at > a + 0.03 && l.at < b - 0.03; }
   const ground = i => lines[i].ext && (lines[i].ax ? !!def[lines[i].ax] && (def.all || !lines[i].step) : def.h && def.v);
-  return { f, lines, lineOf, ext, fixes, ground, line: w => lineOf.get(w.id) };
+  return { f, lines, lineOf, ext, fixes, ground, line: w => lineOf.get(w.id), models: [] };
 }
 const wallById = (f, id) => f.walls.find(w => w.id === id);
 function faceSide(f, w, p) { const { A, n } = wallFrame(f, w), c = (p.x - A.x) * n.x + (p.y - A.y) * n.y; return Math.abs(c) < w.thickness / 4 ? 0 : Math.sign(c); }
@@ -2873,11 +2896,165 @@ function faceSide(f, w, p) { const { A, n } = wallFrame(f, w), c = (p.x - A.x) *
 function sideAs(f, a, s, b) { const p = wallFrame(f, a).n, q = wallFrame(f, b).n; return s * (p.x * q.x + p.y * q.y < 0 ? -1 : 1); }
 function fixMeasure(f, x) {
   const a = wallById(f, x.a), b = wallById(f, x.b); if (!a || !b) return null;
-  const p = wallFrame(f, a), q = wallFrame(f, b), ka = x.sa * a.thickness / 2, kb = x.sb * b.thickness / 2;
+  return faceGap(f, a, x.sa, b, x.sb);
+}
+function faceGap(f, a, sa, b, sb) {   // Abstand der Fläche sa von Wand a zur Fläche sb von Wand b
+  const p = wallFrame(f, a), q = wallFrame(f, b), ka = sa * a.thickness / 2, kb = sb * b.thickness / 2;
   return Math.abs((q.A.x + q.n.x * kb - p.A.x - p.n.x * ka) * p.n.x + (q.A.y + q.n.y * kb - p.A.y - p.n.y * ka) * p.n.y);
 }
+/* ---------- Wandstärke gleicht sich an ----------
+   Außenmaß und gemessene lichte Maße gelten, die Wandstärke ist nur ungefähr bekannt (Putz). Unbekannt sind je Richtung die
+   Lagen aller Wandflächen; feste Maße, Außenkanten und als gemessen markierte Stärken sind harte Bedingungen, gesucht ist die
+   Lösung mit der kleinsten Änderung der Wandstärken, bei der die Flächen einer geraden Wand möglichst in einer Flucht bleiben. */
+function faceModel(S, n) {
+  const have = S.models.find(m => Math.abs(m.D.x * n.x + m.D.y * n.y) > 0.9998); if (have) return have;
+  const D = n.x < -1e-6 || (Math.abs(n.x) <= 1e-6 && n.y < 0) ? { x: -n.x, y: -n.y } : n;
+  const f = S.f, W = new Map(), up0 = [], up = i => up0[i] === i ? i : (up0[i] = up(up0[i])), joints = [];
+  for (const w of f.walls) {
+    const X = wallFrame(f, w), c = X.n.x * D.x + X.n.y * D.y; if (Math.abs(c) < 0.9998 || X.L < 1e-4) continue;
+    const m = X.A.x * D.x + X.A.y * D.y, k = up0.length; up0.push(k, k + 1);
+    W.set(w.id, { w, k, sg: Math.sign(c), L: X.L, p: [m - w.thickness / 2, m + w.thickness / 2], line: S.line(w), grp: S.line(w) + (S.ext.has(w.id) ? 'e' : 'i') });
+  }
+  for (const nd of f.nodes) {   // Abschnitte einer Wand: ohne anstoßende Querwand läuft die Fläche durch
+    const at = f.walls.filter(w => w.a === nd.id || w.b === nd.id), Q = at.map(w => W.get(w.id)).filter(Boolean); if (Q.length !== 2 || Q[0].line !== Q[1].line) continue;
+    const dir = at.filter(w => !W.has(w.id)).map(w => { const o = N(f, w.a === nd.id ? w.b : w.a); return (o.x - nd.x) * D.x + (o.y - nd.y) * D.y; });
+    for (const s of [0, 1]) { const i = Q[0].k + s, j = Q[1].k + s; if (!nd.cut && !dir.some(d => s ? d > 0.01 : d < -0.01) && Math.abs(Q[0].p[s] - Q[1].p[s]) < 5e-4) up0[up(i)] = up(j); else if (!nd.cut && Q[0].grp === Q[1].grp) joints.push([i, j, Math.abs(thickNom(Q[0].w) - thickNom(Q[1].w)) < 5e-4 ? Q[1].p[s] - Q[0].p[s] : 0]); }
+  }
+  const M = { D, W, up, joints, size: up0.length };
+  M.cls = (id, s) => { const q = W.get(id); return q ? up(q.k + (s * q.sg > 0 ? 1 : 0)) : null; };
+  M.pos = (id, s) => { const q = W.get(id); return s ? q.p[s * q.sg > 0 ? 1 : 0] : (q.p[0] + q.p[1]) / 2; };
+  M.ex = (id, s, k = 1) => s ? [[M.cls(id, s), k]] : [[M.cls(id, 1), k / 2], [M.cls(id, -1), k / 2]];
+  M.gap = (A, B) => [...M.ex(B.w.id, B.s), ...M.ex(A.w.id, A.s, -1)];
+  // harte Bedingungen; skip = Maß, das gerade geändert wird, loose = Außenwände, die rücken dürfen, freeT = Wände mit neuer Stärke
+  M.rows = ({ skip, loose, freeT } = {}) => {
+    const R = [];
+    for (const [id, q] of W) { const e = S.ext.get(id); if (e && S.ground(q.line) && !(loose && loose.has(q.line))) R.push([M.ex(id, e), 0]); if (q.w.tfix && !(freeT && freeT.has(id))) R.push([M.thick(q), 0]); }
+    for (const x of S.fixes) if (x !== skip && W.has(x.a) && W.has(x.b)) { const g = M.pos(x.b, x.sb) - M.pos(x.a, x.sa), e = x.v != null ? x.v - Math.abs(g) : 0; R.push([[...M.ex(x.b, x.sb), ...M.ex(x.a, x.sa, -1)], Math.abs(e) < 0.002 ? e * (Math.sign(g) || 1) : 0]); }
+    for (const x of S.fixes) if (x !== skip && W.has(x.a) !== W.has(x.b)) R.push([W.has(x.a) ? M.ex(x.a, x.sa) : M.ex(x.b, x.sb), 0]);   // Maß zu einer schrägen Wand: Fläche bleibt stehen
+    return R;
+  };
+  M.thick = q => [[up(q.k + 1), 1], [up(q.k), -1]];
+  S.models.push(M); return M;
+}
+function rowReduce(rows, n, wish = []) {   // [[Terme, Wert]] → unabhängige Zeilen; null, wenn sie sich widersprechen. wish = Bedingungen, die nur gelten, wenn sie dazu passen
+  const out = [], must = rows.length;
+  for (const [nr, [T, v]] of [...rows, ...wish].entries()) {
+    const r = new Float64Array(n + 1); for (const [i, k] of T) r[i] += k; r[n] = v;
+    for (const o of out) { const k = r[o.p]; if (k) for (let j = 0; j <= n; j++) r[j] -= k * o.r[j]; }
+    let p = -1, m = 1e-7; for (let j = 0; j < n; j++) if (Math.abs(r[j]) > m) { m = Math.abs(r[j]); p = j; }
+    if (p < 0) { if (nr < must && Math.abs(r[n]) > 1e-5) return null; continue; }
+    const k = r[p]; for (let j = 0; j <= n; j++) r[j] /= k;
+    for (const o of out) { const q = o.r[p]; if (q) for (let j = 0; j <= n; j++) o.r[j] -= q * r[j]; }
+    out.push({ p, r });
+  }
+  return out;
+}
+function facesTied(S, A, B) {   // steht der Abstand fest, egal wie dick die Wände wirklich sind?
+  const M = faceModel(S, wallAxis(S.f, A.w).n); if (!M.W.has(A.w.id) || !M.W.has(B.w.id)) return !!fixPath(S, S.line(A.w), S.line(B.w));
+  M.base = M.base || rowReduce(M.rows(), M.size) || []; const r = new Float64Array(M.size); for (const [i, k] of M.gap(A, B)) r[i] += k;
+  for (const o of M.base) { const k = r[o.p]; if (k) for (let j = 0; j < M.size; j++) r[j] -= k * o.r[j]; }
+  return r.every(v => Math.abs(v) < 1e-7);
+}
+function solveFaces(M, hard, hot, loose) {   // kleinste Quadrate mit Nebenbedingungen → Verschiebung je Fläche
+  const n = M.size, links = [];
+  // Nur was am geänderten Maß hängt, darf wieder in Richtung der eingegebenen Stärke gehen
+  for (const [T] of hard) links.push(T.map(t => t[0])); for (const q of M.W.values()) links.push([M.up(q.k), M.up(q.k + 1)]); for (const j of M.joints) links.push(j.slice(0, 2).map(M.up));
+  const on = new Set(hot); for (let go = true; go;) { go = false; for (const l of links) if (l.some(i => on.has(i))) for (const i of l) if (!on.has(i)) { on.add(i); go = true; } }
+  // Flächen einer geraden Wand bleiben in einer Flucht, wo die festen Maße das zulassen (loose: nur annähernd)
+  const flush = M.joints.map(([i, j, gap]) => [[[M.up(i), 1], [M.up(j), -1]], on.has(M.up(i)) ? gap : 0]);
+  const C = rowReduce(hard, n, loose ? [] : flush); if (!C) return null;
+  const m = n + C.length, K = Array.from({ length: m }, () => new Float64Array(m + 1));
+  const add = (T, w, v) => { for (const [i, a] of T) { K[i][m] += w * a * v; for (const [j, b] of T) K[i][j] += w * a * b; } };
+  const sum = new Map(); for (const q of M.W.values()) sum.set(q.grp, (sum.get(q.grp) || 0) + q.L);
+  for (const q of M.W.values()) add(M.thick(q), Math.max(0.02, q.L / sum.get(q.grp)), on.has(M.up(q.k)) && q.w.tn ? q.w.tn - q.w.thickness : 0);
+  if (loose) for (const [T, v] of flush) add(T, 1, v);
+  for (let i = 0; i < n; i++) K[i][i] += 1e-5;
+  C.forEach((c, k) => { for (let j = 0; j < n; j++) K[n + k][j] = K[j][n + k] = c.r[j]; K[n + k][m] = c.r[n]; });
+  for (let i = 0; i < m; i++) {
+    let p = i; for (let r = i + 1; r < m; r++) if (Math.abs(K[r][i]) > Math.abs(K[p][i])) p = r; if (Math.abs(K[p][i]) < 1e-13) return null; [K[i], K[p]] = [K[p], K[i]];
+    for (let r = i + 1; r < m; r++) { const k = K[r][i] / K[i][i]; if (k) for (let j = i; j <= m; j++) K[r][j] -= k * K[i][j]; }
+  }
+  const x = new Float64Array(m); for (let i = m - 1; i >= 0; i--) { let v = K[i][m]; for (let j = i + 1; j < m; j++) v -= K[i][j] * x[j]; x[i] = v / K[i][i]; }
+  return x;
+}
+const fitBig = c => c.to < 0.03 || c.to > 1.2 ? 99 + Math.abs(c.to - c.nom) : Math.abs(c.to - c.nom) / Math.max(0.06, c.nom * 0.3);   // ab 1 auffällig, ab 99 unmöglich
+/* Abstand A–B soll v werden (oder um d wachsen). only = nur diese Wand (grp) gleicht sich an, set = [[Terme, Wert]] zusätzliche Bedingungen.
+   Ergebnis { M, x, ch } mit den geänderten Wandstärken oder null, wenn es sich widerspricht. */
+function fitPlan(S, A, B, v, o = {}) {
+  const M = faceModel(S, wallAxis(S.f, A.w).n); if (!M.W.has(A.w.id) || (B && !M.W.has(B.w.id))) return null;
+  const hard = M.rows(o), T = B ? M.gap(A, B) : [];
+  if (B) { const g = M.pos(B.w.id, B.s) - M.pos(A.w.id, A.s), sg = Math.sign(g) || 1; hard.push([T, o.d != null ? sg * o.d : sg * v - g]); }
+  for (const r of (o.set ? o.set(M) : [])) { hard.push(r); T.push(...r[0]); }
+  if (o.only != null) for (const q of M.W.values()) if (q.grp !== o.only) hard.push([M.thick(q), 0]);
+  const run = loose => { const x = solveFaces(M, hard, T.map(t => t[0]), loose); if (!x) return null;
+    const ch = []; for (const q of M.W.values()) { const to = r4(q.w.thickness + x[M.up(q.k + 1)] - x[M.up(q.k)]); if (Math.abs(to - q.w.thickness) > 4e-4) ch.push({ q, from: q.w.thickness, nom: thickNom(q.w), to }); }
+    return { S, M, x, ch, near: [A.w.id, B && B.w.id], worst: Math.max(0, ...ch.map(c => fitBig(c))) }; };
+  const P = run(false); if (!P || P.worst < 1) return P; const Q = run(true); return Q && Q.worst < P.worst * 0.8 ? Q : P;   // lieber ein kleiner Absatz als eine unmögliche Wand
+}
+function applyFaces({ S, M, x }) {
+  const f = S.f, D = M.D, by = new Map(), list = [], todo = [], at = p => p.x * D.x + p.y * D.y;
+  for (const q of M.W.values()) { const [a, b] = [0, 1].map(s => q.p[s] + x[M.up(q.k + s)]); q.t = r5(b - a); q.c = (a + b) / 2; by.set(q.line, [...(by.get(q.line) || []), q]); }
+  for (const Q of by.values()) {
+    if (Q.every(q => Math.abs(q.t - q.w.thickness) < 1e-5 && Math.abs(q.c - (q.p[0] + q.p[1]) / 2) < 1e-5)) continue;
+    // die Achse läuft durch die Mitte des längsten Teils, nur die anderen Abschnitte liegen daneben
+    const len = q => Q.reduce((s, o) => s + (Math.abs(o.c - q.c) < 2e-4 ? o.L : 0), 0), k = Q.reduce((m, q) => len(q) > len(m) + 1e-6 ? q : m), d = k.c - at(N(f, k.w.a));
+    list.push({ w: k.w, d: { x: D.x * d, y: D.y * d } }); todo.push(...Q);
+  }
+  moveLines(f, list); const an = roomAnchors(f);
+  for (const q of todo) {
+    const w = q.w, off = (q.c - at(N(f, w.a))) * q.sg; if (Math.abs(off) > 1.5e-4) w.off = r4(off); else delete w.off;
+    if (Math.abs(q.t - w.thickness) > 1e-5) { w.tn = thickNom(w); w.thickness = q.t; } if (w.tn && Math.abs(w.tn - w.thickness) < 1e-4) delete w.tn;
+  }
+  applyRoomAnchors(f, an);
+}
+function lineWord(S, q) {   // Name einer Wand für Hinweise
+  const f = S.f, w = q.w, e = S.ext.get(w.id); if (w.name) return `„${w.name}“`;
+  if (e) { const { n } = wallAxis(f, w), d = { x: n.x * e, y: n.y * e }; return 'Außenwand ' + (Math.abs(d.x) > Math.abs(d.y) ? (d.x > 0 ? 'rechts' : 'links') : d.y > 0 ? 'unten' : 'oben'); }
+  const N2 = ['m', 'n'].map(s => wallSideName(f, w, s)); return N2.some(t => /außen/.test(t)) || N2[0] === N2[1] ? 'Innenwand' : `Wand ${N2.join(' / ')}`;
+}
+function fitLines(S, ch, near = []) {   // je Wand eine Zeile: Name, vorher → nachher (verschieden dicke Abschnitte zusammengefasst)
+  const by = new Map(); for (const c of ch) { const k = c.q.grp, l = by.get(k); if (!l || near.includes(c.q.w.id) || (c.q.L > l.q.L && !near.includes(l.q.w.id))) by.set(k, { ...c, n: new Set([...(l ? l.n : []), cmText(c.to)]) }); else l.n.add(cmText(c.to)); }
+  const L = [...by.values()].map(c => ({ ...c, name: lineWord(S, c.q) })), twice = L.filter(c => S.ext.has(c.q.w.id) && L.some(o => o !== c && o.name === c.name));
+  for (const c of twice) { const r = wallSideName(S.f, c.q.w, S.ext.get(c.q.w.id) > 0 ? 'm' : 'n'); if (!/außen/.test(r)) c.name += ' an ' + r; }   // L-Form: zwei Außenwände auf derselben Seite
+  return L.map(c => ({ ...c, txt: `${c.name} ${cmText(c.from).replace(' cm', '')} → ${[...c.n].map(t => t.replace(' cm', '')).join(' / ')} cm` }));
+}
+const fitText = (S, P, ch = P.ch) => { const L = fitLines(S, ch, P.near); return L.length ? ' Angeglichen: ' + L.slice(0, 3).map(l => l.txt).join(', ') + (L.length > 3 ? ` und ${L.length - 3} weitere` : '') + '.' : ''; };
+async function applyFit(P) {   // nachfragen, wenn eine Wand ungewöhnlich viel dicker oder dünner würde
+  const L = fitLines(P.S, P.ch, P.near), no = P.ch.find(c => fitBig(c) >= 99); if (no) { toast(`Das kann nicht stimmen: ${lineWord(P.S, no.q)} wäre dann ${no.to < 0.03 ? 'nur noch ' : ''}${cmText(Math.max(0, no.to))} dick. Bitte prüfe das Maß.`, 6500); return false; }
+  const big = P.ch.some(c => fitBig(c) > 1);
+  if (big && !await modal({ title: 'Passt das so?', body: h('div', {}, h('p', { class: 'muted', style: 'margin:0 0 8px' }, 'Damit alle festen Maße stimmen, ändern sich die Wandstärken deutlich:'), ...L.map(l => h('div', { style: 'padding:3px 0;font-weight:600' }, l.txt)), h('p', { class: 'muted', style: 'font-size:12px;margin:8px 0 0' }, 'Wenn das nicht sein kann, prüfe das gemessene Maß oder das Außenmaß.')),
+    actions: [{ label: 'Abbrechen', value: false }, { label: 'Ja, übernehmen', value: true, primary: true }] })) return false;
+  if (!guardedMove(P.S.f, () => { applyFaces(P); })) { toast(WALL_BLOCKED, 4500); return false; }
+  return true;
+}
+// Eine der beiden Wände läuft schräg: Es gleicht sich nur eine davon an, ihre Fläche rückt entlang der Maßlinie
+async function fitSkew(f, S, A, B, o, opt) {
+  const plan = (E, d) => { const { n } = wallAxis(f, E.w), k = (E === B ? 1 : -1) * d * (n.x * o.u.x + n.y * o.u.y); return fitPlan(S, E, null, 0, { ...opt, set: M => { const q = M.W.get(E.w.id); return [[M.ex(E.w.id, E.s), k * q.sg]]; } }); };
+  const ch = [B, A].map(E => ({ E, P: plan(E, 0.01) })).filter(q => q.P && q.P.ch.length).map(q => ({ fit: q.E, label: fitLines(S, q.P.ch, q.P.near).map(l => `${l.name} (${cmText(l.from)})`).join(', ') }));
+  if (!ch.length) { await dependentDlg(f, o.path || { fixes: [], ground: true }, o.ax, S, A); return; }
+  const r = await lenDialog(o.title, o.label, fmt(o.L), ch, 'm', `Die Wandstärke gleicht sich an${ch.length > 1 ? '' : ` (${ch[0].label})`}. Außenmaß und feste Maße bleiben.`, { fixed: !!o.fx, drop: () => o.fx && dropFix(f, [o.fx]) }); if (!r) return;
+  if (r.unlock) { dropFix(f, [o.fx]); changed(); toast('Maß gelöst.'); return; }
+  const P = plan(r.choice.fit, r.v - o.L); if (!P) { toast(WALL_BLOCKED, 4500); return; } const txt = fitText(S, P); if (o.fx) dropFix(f, [o.fx]);
+  if (!await applyFit(P)) { if (o.fx) f.fix.push(o.fx); return; }
+  if (o.after) o.after(r.v); setFix(f, A, B, o.fx); changed(); toast(`${o.word || 'Maß'} ${fmt(r.v)} m ist jetzt fest.${txt}`, 7000);
+}
+/* Maß zwischen zwei festgelegten Wänden: der gemessene Wert gilt, die Wandstärken gleichen sich an */
+async function fitDlg(f, S, A, B, o) {
+  const opt = { skip: o.fx, loose: o.loose, set: o.set }, two = A && B && S.line(A.w) !== S.line(B.w), dot = (p, q) => p.x * q.x + p.y * q.y, na = two && wallAxis(f, A.w).n, nb = two && wallAxis(f, B.w).n;
+  if (A && B && !two) { toast('Das ist der Absatz zwischen zwei verschieden dicken Wandabschnitten. Er ergibt sich aus den Wandstärken.', 5000); return; }
+  if (two && Math.abs(dot(na, nb)) < 0.9998) { await fitSkew(f, S, A, B, o, opt); return; }   // schräge Wand
+  const k = two ? Math.abs(dot(na, o.u)) : 1, probe = two && fitPlan(S, A, B, 0, { ...opt, d: 0.01 });
+  if (!probe) { await dependentDlg(f, o.path || { fixes: [], ground: true }, o.ax, S, A); return; }
+  const L = fitLines(S, probe.ch, probe.near), ch = L.length > 1 ? [{ fit: null, label: 'Alle beteiligten Wände gleichmäßig' }, ...L.filter(l => fitPlan(S, A, B, 0, { ...opt, d: 0.01, only: l.q.grp })).map(l => ({ fit: l.q.grp, label: `Nur ${l.name} (${cmText(l.from)})` }))] : null;
+  const r = await lenDialog(o.title, o.label, fmt(o.L), ch, 'm', L.length ? `${L.length > 1 ? 'Die Wandstärken gleichen sich an' : `Die Wandstärke gleicht sich an (${L[0].name}, jetzt ${cmText(L[0].from)})`}. ${o.loose ? 'Die festen Raummaße bleiben.' : 'Außenmaß und feste Maße bleiben.'}` : null, { fixed: !!o.fx, drop: () => o.fx && dropFix(f, [o.fx]) }); if (!r) return;
+  if (r.unlock) { dropFix(f, [o.fx]); changed(); toast('Maß gelöst.'); return; }
+  const P = fitPlan(S, A, B, r.v * k, { ...opt, only: r.choice ? r.choice.fit : null }); if (!P) { toast(WALL_BLOCKED, 4500); return; }
+  const txt = fitText(S, P); if (o.fx) dropFix(f, [o.fx]);
+  if (!await applyFit(P)) { if (o.fx) f.fix.push(o.fx); return; }
+  if (o.after) o.after(r.v); setFix(f, A, B, o.fx, r.v * k); changed(); toast(`${o.word || 'Maß'} ${fmt(r.v)} m ist jetzt fest.${txt}`, txt ? 7000 : undefined);
+}
 function findFix(S, A, B) {
-  const same = (id, s, E) => { const w = wallById(S.f, id); return S.lineOf.get(id) === S.line(E.w) && sideAs(S.f, w, s, E.w) === E.s && Math.abs(w.thickness - E.w.thickness) < 0.002; };
+  const same = (id, s, E) => { const w = wallById(S.f, id), q = sideAs(S.f, w, s, E.w); if (S.lineOf.get(id) !== S.line(E.w) || q !== E.s) return false; if (!s) return id === E.w.id || Math.abs(w.thickness - E.w.thickness) < 0.002; const M = faceModel(S, wallAxis(S.f, E.w).n); return M.cls(id, s) === M.cls(E.w.id, E.s); };
   return S.fixes.find(x => (same(x.a, x.sa, A) && same(x.b, x.sb, B)) || (same(x.a, x.sa, B) && same(x.b, x.sb, A))) || null;
 }
 /* Weg zwischen zwei Wandfluchten über feste Maße (und den starren Außenumriss): null = unabhängig */
@@ -2915,9 +3092,24 @@ function movableEnds(S, A, B, fx, outline) {
   }
   return out.sort((a, b) => a.ext - b.ext);
 }
-function setFix(f, A, B, fx) {
+function setFix(f, A, B, fx, v) {   // v = eingegebenes Maß
   f.fix = (f.fix || []).filter(x => x !== fx && wallById(f, x.a) && wallById(f, x.b));
-  f.fix.push({ id: uid(), a: A.w.id, sa: A.s, b: B.w.id, sb: B.s });
+  const x = { id: uid(), a: A.w.id, sa: A.s, b: B.w.id, sb: B.s }; f.fix.push(x); const m = fixMeasure(f, x); x.v = v != null && Math.abs(m - v) < 0.002 ? v : r4(m);
+}
+/* Nach dem Teilen oder Zusammenwachsen von Wänden: je zwei gegenüberliegende Flächen höchstens ein festes Maß.
+   sp = beim Teilen entstandene Kopien, davon bleiben nur die, deren Wandstücke sich wirklich gegenüberliegen */
+function tidyFixes(f) {
+  if (!(f.fix || []).length) return; const S = sketch(f), seen = new Set(), face = new Map();
+  for (const x of f.fix) if (x.sp) {
+    const a = wallById(f, x.a), b = wallById(f, x.b); if (!a || !b) continue; const { A, L, u } = wallAxis(f, a), t = [b.a, b.b].map(id => (N(f, id).x - A.x) * u.x + (N(f, id).y - A.y) * u.y);
+    if (Math.min(L, Math.max(...t)) - Math.max(0, Math.min(...t)) > 0.05) face.set(x.sp, [...(face.get(x.sp) || []), x]);
+  }
+  f.fix = f.fix.filter(x => {
+    if (x.sp) { const q = face.get(x.sp); if (q ? !q.includes(x) : x.id !== x.sp) return false; }
+    const a = wallById(f, x.a), b = wallById(f, x.b); if (!a || !b || !x.sa || !x.sb) return true;
+    const M = faceModel(S, wallAxis(f, a).n); if (!M.W.has(x.b)) return true; const k = [M.cls(x.a, x.sa), M.cls(x.b, x.sb)].sort((p, q) => p - q).join('|') + '|' + M.D.x.toFixed(3); if (seen.has(k)) return false; seen.add(k); return true;
+  });
+  for (const x of f.fix) delete x.sp;
 }
 const dropFix = (f, list) => { f.fix = (f.fix || []).filter(x => !list.includes(x)); };
 function roomEnds(f, a, b) {
@@ -2931,12 +3123,12 @@ function userDimEnds(f, d) {
   const A = wa && sq(wa) ? { w: wa, s: faceSide(f, wa, d.a) } : null, B = wb && sq(wb) ? { w: wb, s: faceSide(f, wb, d.b) } : null;
   return { u, A, B };
 }
-const endsState = (S, A, B) => findFix(S, A, B) ? 'fix' : S.line(A.w) === S.line(B.w) || fixPath(S, S.line(A.w), S.line(B.w)) ? 'dep' : 'free';
+const endsState = (S, A, B) => findFix(S, A, B) ? 'fix' : S.line(A.w) === S.line(B.w) || facesTied(S, A, B) ? 'dep' : 'free';   // grau nur, wenn auch die Wandstärken dazwischen feststehen
 const DIM_COL = { fix: '#1d2330', wide: '#1d2330', dep: '#8d95a5', free: '#2f6fec', bad: '#e12d39' };
 /* Zustand aller Maße und Wände fürs Zeichnen, nur neu berechnet, wenn sich etwas geändert hat */
 let dimInfoKey = '', dimInfoVal = null;
 function dimInfo(f) {
-  const key = JSON.stringify([f.id, f.nodes, f.walls.map(w => [w.id, w.a, w.b, w.thickness]), f.fix, f.def, f.rooms.map(r => [r.id, r.points]), f.dims.map(d => [d.id, d.a, d.b, d.mode, d.origin])]);
+  const key = JSON.stringify([f.id, f.nodes, f.walls.map(w => [w.id, w.a, w.b, w.thickness, w.off, w.tfix]), f.fix, f.def, f.rooms.map(r => [r.id, r.points]), f.dims.map(d => [d.id, d.a, d.b, d.mode, d.origin])]);
   if (key === dimInfoKey) return dimInfoVal;
   const S = sketch(f), rooms = new Map(), dims = new Map(), free = new Set();
   for (const r of f.rooms) { const st = []; for (const q of roomEdges(r.points)) { const e = roomEnds(f, q.a, q.b); st[q.i] = e.ok ? endsState(S, e.A, e.B) : null; } rooms.set(r.id, st); }
@@ -2949,20 +3141,23 @@ function fixAll(f) {
   const d = defOf(f); d.h = d.v = d.all = true;
   for (const r of f.rooms) roomEdges(r.points).forEach(q => {
     const e = roomEnds(f, q.a, q.b); if (!e.ok) return;
-    if (endsState(sketch(f), e.A, e.B) === 'free') setFix(f, e.A, e.B);
+    const S = sketch(f); if (!findFix(S, e.A, e.B) && S.line(e.A.w) !== S.line(e.B.w) && !fixPath(S, S.line(e.A.w), S.line(e.B.w))) setFix(f, e.A, e.B);
   });
 }
 // Maß folgt schon aus anderen festen Maßen → erklären und Lösen anbieten
-async function dependentDlg(f, path, ax) {
+async function dependentDlg(f, path, ax, S, A) {
+  const tf = S && A ? [...faceModel(S, wallAxis(f, A.w).n).W.values()].filter(q => q.w.tfix).map(q => q.w) : [];
   const vals = path.fixes.map(x => fmt(fixMeasure(f, x)) + ' m').join(' · ');
-  const why = path.fixes.length ? `Es ergibt sich aus den festen Maßen ${vals}${path.ground ? ' und dem festen Außenmaß' : ''}.` : 'Es liegt zwischen zwei Außenwänden, und das Außenmaß ist fest.';
+  const why = path.fixes.length ? `Es ergibt sich aus den festen Maßen ${vals}${path.ground ? ' und dem festen Außenmaß' : ''}${tf.length ? ' sowie den fest eingetragenen Wandstärken' : ''}.` : `Es liegt zwischen zwei Außenwänden, und das Außenmaß ist fest${tf.length ? ', ebenso die Wandstärken' : ''}.`;
   const acts = [{ label: 'OK', value: null, primary: true }];
   if (dimEditing) acts.unshift({ label: 'Maß löschen', value: 'del', danger: true });
   if (path.ground && ax) acts.unshift({ label: '🔓 Außenmaß lösen', value: 'def' });
   if (path.fixes.length) acts.unshift({ label: '🔓 Diese Maße lösen', value: 'fix' });
+  if (tf.length) acts.unshift({ label: '🔓 Wandstärken lösen', value: 'thick' });
   const mv = dimEditing;
   const r = await modal({ title: 'Maß ist schon bestimmt', body: h('p', { class: 'muted', style: 'margin:0' }, why + ' Deshalb lässt es sich nicht einzeln ändern. Ändere eines dieser Maße oder löse es.'), actions: acts });
   if (r === 'del') { hideDim(mv, mv.key); return; }
+  if (r === 'thick') { tf.forEach(w => delete w.tfix); changed(); toast('Wandstärken gelöst. Sie gleichen sich wieder an, wenn du ein gemessenes Maß einträgst.', 4500); }
   if (r === 'fix') { dropFix(f, path.fixes); changed(); toast('Maße gelöst. Jetzt kannst du neu bemaßen.'); }
   if (r === 'def') { defOf(f)[ax] = false; changed(); toast('Außenmaß gelöst. Es wird wieder fest, wenn du es eingibst.'); }
 }
@@ -2970,8 +3165,9 @@ async function dependentDlg(f, path, ax) {
 const WALL_T = [0.10, 0.115, 0.15, 0.175, 0.20, 0.24, 0.30, 0.365, 0.425, 0.49];
 const cmText = v => String(Math.round(v * 1000) / 10).replace('.', ',') + ' cm';
 /* Stärke ändern, ohne feste Maße zu verletzen: die gehaltene Fläche bleibt stehen (Außenwand: außen), die Wand wächst zur
-   anderen Seite, dort per festem Maß angehängte Wände rücken mit. Gibt eine Fehlermeldung zurück oder null. */
-function setThickness(f, w, t, scope = 'line') {
+   anderen Seite, dort per festem Maß angehängte Wände rücken mit. Sind beide Seiten fest, gleichen sich andere Wände an.
+   Ergebnis { err } oder { ws, txt } */
+async function setThickness(f, w, t, scope = 'line') {
   const S = sketch(f), i = S.line(w), D = t - w.thickness, isExt = S.ext.has(w.id), nw = wallFrame(f, w).n;
   let ws = scope === 'one' ? [w] : [...S.lines[i].walls].map(id => wallById(f, id)).filter(x => S.ext.has(x.id) === isExt);
   const run = wallRun(f, w); if (scope !== 'one' && [run.a, run.b].some(id => N(f, id).cut)) { ws = run.walls; scope = 'one'; }   // aufgetrennt: nur dieses Stück
@@ -2983,15 +3179,22 @@ function setThickness(f, w, t, scope = 'line') {
       const k = side[sideAs(f, wallById(f, me), s, w)], g = fixGroup(S, S.lineOf.get(o), x, i);
       k.any = true; if (g.grounded) k.held = true; g.lines.forEach(l => k.lines.add(l));
     }
-    if (side[1].held && side[-1].held) return 'Diese Wandstärke ist durch feste Maße auf beiden Seiten bestimmt. Löse zuerst eines der angrenzenden Maße.';
   }
+  const fit = async () => {
+    const ids = new Set(ws.map(x => x.id)), P = fitPlan(S, { w }, null, 0, { freeT: ids, set: M => ws.filter(x => M.W.has(x.id)).flatMap(x => [[M.thick(M.W.get(x.id)), t - x.thickness], ...(isExt ? [[M.ex(x.id, S.ext.get(x.id)), 0]] : [])]) });
+    if (!P) return { err: 'Diese Wandstärke ist durch feste Maße auf beiden Seiten bestimmt. Löse zuerst eines der angrenzenden Maße.' };
+    const rest = P.ch.filter(c => !ids.has(c.q.w.id)), txt = fitText(S, P, rest); if (!await applyFit({ ...P, ch: rest })) return { err: '' };
+    for (const x of ws) { x.thickness = t; delete x.tn; } return { ws, txt };
+  };
+  if ((side[1].held && side[-1].held) || ws.some(x => x.off)) return fit();
   const hold = side[1].held ? 1 : side[-1].held ? -1 : side[1].any ? 1 : side[-1].any ? -1 : 0, list = [];
   if (hold) {
     list.push({ w, d: { x: -nw.x * hold * D / 2, y: -nw.y * hold * D / 2 } });
     for (const l of side[-hold].lines) if (!side[hold].lines.has(l)) list.push({ w: S.lines[l].w, d: { x: -nw.x * hold * D, y: -nw.y * hold * D } });
   }
-  const ok = guardedMove(f, () => { moveLines(f, list); const an = roomAnchors(f); for (const x of ws) x.thickness = t; applyRoomAnchors(f, an); });
-  return ok ? null : 'Das geht nicht: Die Änderung würde ein festes Maß oder eine andere Wand verletzen. Es wurde nichts geändert.';
+  const ok = guardedMove(f, () => { moveLines(f, list); const an = roomAnchors(f); for (const x of ws) { x.thickness = t; delete x.tn; } applyRoomAnchors(f, an); });
+  if (ok) return { ws, txt: '' }; const r = await fit();
+  return r.err ? { err: 'Das geht nicht: Die Änderung würde ein festes Maß oder eine andere Wand verletzen. Es wurde nichts geändert.' } : r;
 }
 async function thickDialog(w) {
   const f = F(), S = sketch(f), isExt = S.ext.has(w.id);
@@ -3001,17 +3204,20 @@ async function thickDialog(w) {
   WALL_T.forEach(v => chips.append(h('button', { type: 'button', style: 'padding:7px 10px', onclick: () => { inp.value = cmText(v).replace(' cm', ''); paint(); } }, cmText(v))));
   inp.addEventListener('input', paint); paint();
   const n = [...S.lines[S.line(w)].walls].filter(id => S.ext.has(id) === isExt).length;
-  let scope = 'line';
+  let scope = 'line'; const was = inp.value, lock = h('input', { type: 'checkbox', checked: !!w.tfix });
   const sc = n > 1 && !isExt ? h('div', { class: 'field' }, ...[['line', 'Ganze gerade Wand'], ['one', 'Nur dieses Teilstück']].map(([v, l], k) => {
     const rb = h('input', { type: 'radio', name: 'thscope', checked: !k }); rb.onchange = () => scope = v;
     return h('label', { style: 'display:flex;gap:8px;align-items:center;font-size:14px;color:var(--text);padding:4px 0' }, rb, l); })) : null;
   const ok = await modal({ title: 'Wandstärke', body: h('div', {}, chips, h('div', { class: 'field' }, h('label', {}, 'Eigenes Maß (cm)'), inp), sc,
-    h('p', { class: 'muted', style: 'font-size:12px;margin:6px 0 0' }, isExt ? 'Die Außenkante bleibt stehen, die Wand wird nach innen dicker oder dünner.' : 'Feste Maße bleiben erhalten.')),
+    h('label', { style: 'display:flex;gap:8px;align-items:center;font-size:14px;padding:4px 0' }, lock, 'Stärke ist gemessen, nicht angleichen'),
+    h('p', { class: 'muted', style: 'font-size:12px;margin:6px 0 0' }, (w.tn ? `Eingegeben waren ${cmText(w.tn)}, die Stärke hat sich an die gemessenen Maße angeglichen. ` : '') + (isExt ? 'Die Außenkante bleibt stehen, die Wand wird nach innen dicker oder dünner.' : 'Feste Maße bleiben erhalten.'))),
     actions: [{ label: 'Abbrechen', value: false }, { label: 'Übernehmen', value: true, primary: true }] });
   if (!ok) return;
   const v = parseLen(inp.value); if (v == null || v <= 0) { toast('Bitte eine Zahl eingeben.'); return; }
-  const err = setThickness(f, w, clamp(v / 100, 0.01, 2), scope); if (err) { toast(err, 5000); return; }
-  changed(); toast(`Wandstärke jetzt ${cmText(w.thickness)}`);
+  let ws = scope === 'one' ? [w] : wallRun(f, w).walls, txt = '';
+  if (inp.value.trim() !== was) { const r = await setThickness(f, w, clamp(v / 100, 0.01, 2), scope); if (r.err != null) { if (r.err) toast(r.err, 5000); return; } ws = r.ws; txt = r.txt; }
+  for (const x of ws) if (lock.checked) x.tfix = true; else delete x.tfix;
+  changed(); toast(`Wandstärke ${inp.value.trim() !== was ? 'jetzt ' : ''}${cmText(w.thickness)}${lock.checked ? ', fest' : ''}.${txt}`, txt ? 7000 : undefined);
 }
 /* Eckpunkt bzw. Wandlänge über die Seitenleiste: nur, was nicht definiert ist; immer parallel */
 const DEFINED_MSG = 'Diese Wand ist durch feste Maße bestimmt. Ändere das Maß im Plan oder löse es.';
@@ -3024,14 +3230,14 @@ function nodeLocked(S, n, d) {
 function setNodePos(f, n, x, y) {
   const S = sketch(f), d = { x: x - n.x, y: y - n.y }; if (Math.hypot(d.x, d.y) < 5e-4) return;
   if (nodeLocked(S, n, d)) { toast(DEFINED_MSG, 4500); return; }
-  const ok = guardedMove(f, () => { if (!moveCornerParallel(f, n.id, { x, y })) { const an = roomAnchors(f); n.x = r3(x); n.y = r3(y); applyRoomAnchors(f, an); } });
+  const ok = guardedMove(f, () => { if (!moveCornerParallel(f, n.id, { x, y })) { const an = roomAnchors(f); n.x = r5(x); n.y = r5(y); applyRoomAnchors(f, an); } });
   if (!ok) toast(WALL_BLOCKED, 4500);
 }
 function setWallLength(f, w, v) {
   const { u } = wallFrame(f, w), S = sketch(f), run = wallRun(f, w), dl = v - run.len; if (Math.abs(dl) < 5e-4) return;
   for (const [id, s] of [[run.b, 1], [run.a, -1]]) {
     const d = { x: u.x * s * dl, y: u.y * s * dl }, at = f.walls.filter(x => !run.walls.includes(x) && (x.a === id || x.b === id));
-    if (!at.length) { const n = N(f, id); n.x = r3(n.x + d.x); n.y = r3(n.y + d.y); clampOpenings(f); return; }   // freies Wandende
+    if (!at.length) { const n = N(f, id); n.x = r5(n.x + d.x); n.y = r5(n.y + d.y); clampOpenings(f); return; }   // freies Wandende
     const o = at.find(x => { const q = wallFrame(f, x).n; return Math.abs(q.x * u.x + q.y * u.y) > 0.99; }); if (!o) continue;
     const g = fixGroup(S, S.line(o)); if (g.grounded) continue;
     if (!moveGroup(S, g, d)) toast(WALL_BLOCKED, 4500);
@@ -3059,7 +3265,7 @@ async function tapDim(hit) {
 async function lenDialog(title, label, value, choices, unit = 'm', note, lock, zero) {   // lock: { fixed } = Maß kann fest sein
   const inp = h('input', { value: String(value).replace('.', ','), inputmode: 'decimal', style: 'width:100%;font-size:18px' });
   let pick = choices && choices.length ? 0 : -1;
-  const chs = choices && choices.length > 1 ? h('div', { class: 'field' }, h('label', {}, choices.some(c => c.k === 'house') ? 'Was soll sich bewegen?' : choices.some(c => c.edge) ? 'Welche Kante rückt?' : 'Welche Wand rückt?'),
+  const chs = choices && choices.length > 1 ? h('div', { class: 'field' }, h('label', {}, choices.some(c => 'fit' in c) ? 'Welche Wandstärke gleicht sich an?' : choices.some(c => c.k === 'house') ? 'Was soll sich bewegen?' : choices.some(c => c.edge) ? 'Welche Kante rückt?' : 'Welche Wand rückt?'),
     ...choices.map((c, i) => { const rb = h('input', { type: 'radio', name: 'dimside', checked: i === 0 }); rb.onchange = () => pick = i;
       return h('label', { style: 'display:flex;gap:8px;align-items:center;font-size:14px;color:var(--text);padding:4px 0' }, rb, c.label); })) : null;
   const ok = await modal({ title, body: h('div', {}, h('div', { class: 'field' }, h('label', {}, label + ` (${unit})`), inp), chs,
@@ -3104,14 +3310,14 @@ async function editDim(act) {
       return;
     }
     const fx = ok ? findFix(S, A, B) : null, ends = movableEnds(S, A, B, fx, false);
-    if (!ends.length) { await dependentDlg(f, (A && B && fixPath(S, S.line(A.w), S.line(B.w), fx)) || { fixes: [], ground: true }, ax); return; }
+    if (!ends.length) { await fitDlg(f, S, ok && A, ok && B, { fx, ax, L, u, path: A && B && fixPath(S, S.line(A.w), S.line(B.w), fx), title: `Lichtes Maß · ${room.name || 'Raum'}`, label: 'Gemessenes lichtes Maß', word: 'Lichtes Maß' }); return; }
     const nm = e => { const n = sideRoomName(f, e.s > 0 ? b : a, { x: u.x * e.s, y: u.y * e.s }, e.E.w); return (n === 'außen' ? 'Außenwand' : 'Wand zu ' + n) + (e.g.lines.size > 1 ? ' (samt fest bemaßten Wänden)' : ''); };
     const r = await lenDialog(`Lichtes Maß · ${room.name || 'Raum'}`, 'Neues lichtes Maß', fmt(L), ends.map(e => ({ e, label: nm(e) })), 'm', null, ok ? { fixed: !!fx, drop: () => fx && dropFix(f, [fx]) } : null); if (!r) return;
     if (r.unlock) { dropFix(f, [fx]); changed(); toast('Maß gelöst.'); return; }
     const dl = r.v - L, e = r.choice.e;
     if (fx) dropFix(f, [fx]);
     if (Math.abs(dl) > 0.0005 && !moveGroup(S, e.g, { x: u.x * dl * e.s, y: u.y * dl * e.s })) { if (fx) f.fix.push(fx); toast(WALL_BLOCKED, 4500); return; }
-    if (ok) setFix(f, A, B, fx);
+    if (ok) setFix(f, A, B, fx, r.v);
     changed(); toast(`Lichtes Maß ${fmt(r.v)} m${ok ? ' ist jetzt fest' : ''}`); return;
   }
   if (act.type === 'outer') {
@@ -3128,12 +3334,17 @@ async function editDim(act) {
     if (wStart) ch.push({ w: wStart, s: -1, label: horiz ? 'linke Außenwand' : 'obere Außenwand' });
     if (!ch.length) return;
     const S = sketch(f), ax = horiz ? 'h' : 'v', def = defOf(f);
-    if (wEnd && wStart) {   // über feste Innenmaße durchgehend bestimmt?
-      const p = fixPath(S, S.line(wStart), S.line(wEnd), null, true); if (p) { await dependentDlg(f, p, null); return; }
-    }
-    const r = await lenDialog(horiz ? 'Außenmaß Breite' : 'Außenmaß Tiefe', 'Neues Außenmaß', fmt(L), ch, 'm', null, { fixed: !!def[ax] }); if (!r) return;
+    const p = wEnd && wStart && S.ext.has(wEnd.id) && S.ext.has(wStart.id) && fixPath(S, S.line(wStart), S.line(wEnd), null, true);   // über feste Innenmaße durchgehend bestimmt → Wandstärken gleichen sich an
+    const fit = (v, c) => { const E = c.w, O = E === wEnd ? wStart : wEnd, at = S.lines[S.line(E)].at, loose = new Set(S.lines.map((l, i) => i).filter(i => S.lines[i].ext && S.lines[i].ax === ax && Math.abs(S.lines[i].at - at) < 0.005)), d = (v - L) * c.s;
+      return fitPlan(S, { w: wStart }, null, 0, { loose, set: M => [[M.ex(O.id, S.ext.get(O.id)), 0], ...[...M.W.values()].filter(q => loose.has(q.line) && S.ext.has(q.w.id)).map(q => [M.ex(q.w.id, S.ext.get(q.w.id)), d * Math.sign(M.D.x + M.D.y)])] }); };
+    if (p && !fit(L + 0.01, ch[0])) { await dependentDlg(f, p, null, S, wStart && { w: wStart }); return; }
+    const r = await lenDialog(horiz ? 'Außenmaß Breite' : 'Außenmaß Tiefe', 'Neues Außenmaß', fmt(L), ch, 'm', p ? 'Die festen Raummaße bleiben, die Wandstärken gleichen sich an.' : null, { fixed: !!def[ax] }); if (!r) return;
     if (r.unlock) { def[ax] = false; changed(); toast('Außenmaß gelöst.'); return; }
     const dl = r.v - L;
+    if (p && Math.abs(dl) > 0.0005) {
+      const P = fit(r.v, r.choice); if (!P) { toast(WALL_BLOCKED, 4500); return; } const txt = fitText(S, P); if (!await applyFit(P)) return;
+      def[ax] = true; changed(); zoomFit(); toast(`Außenmaß ${fmt(r.v)} m ist jetzt fest.${txt}`, 7000); return;
+    }
     if (Math.abs(dl) > 0.0005 && !moveGroup(S, fixGroup(S, S.line(r.choice.w)), { x: dir.x * dl * r.choice.s, y: dir.y * dl * r.choice.s })) { toast(WALL_BLOCKED, 4500); return; }
     def[ax] = true; changed(); if (Math.abs(dl) > 0.0005) zoomFit();
     toast(`Außenmaß ${fmt(r.v)} m ist jetzt fest`);
@@ -3534,7 +3745,7 @@ function wallSnap(f) {
 function wallUnder(f, p) {
   let best = null, bd = Infinity;
   for (const w of f.walls) {
-    const pr = projOnSeg(p, N(f, w.a), N(f, w.b)), tol = Math.max(w.thickness / 2, (lastPtrType === 'touch' ? 14 : 8) / view.s);
+    const X = wallFrame(f, w), pr = projOnSeg(p, X.A, X.B), tol = Math.max(w.thickness / 2, (lastPtrType === 'touch' ? 14 : 8) / view.s);
     if (pr.d < tol && pr.d < bd) { bd = pr.d; best = w; }
   }
   return best;
@@ -3872,7 +4083,7 @@ function applyDrag(p) {
     const t = { x: r3(ptr.orig.x + g(p.x - ptr.start.x)), y: r3(ptr.orig.y + g(p.y - ptr.start.y)) };
     let par = false; if (ptr.parallel !== false) guardedMove(f, () => { par = moveCornerParallel(f, n.id, t); });
     if (par) { ptr.parallel = true; ptr.snap = null; }
-    else { ptr.parallel = false; const s = snapWorld(f, p, { exclude: new Set([n.id]) }); n.x = r3(s.x); n.y = r3(s.y); ptr.snap = s; }
+    else { ptr.parallel = false; const s = snapWorld(f, p, { exclude: new Set([n.id]) }); n.x = r5(s.x); n.y = r5(s.y); ptr.snap = s; }
   } else if (hh.kind === 'wall') {
     // Wand zieht immer parallel: nur der Anteil quer zur Wand zählt, die ganze Wandflucht rückt mit
     const w = findEl('wall', hh.id, f), L = dist(ptr.orig.a, ptr.orig.b) || 1;
@@ -4713,7 +4924,8 @@ function fillPanel(p) {
     const run = wallRun(f, el);
     p.append(textRow('Bezeichnung', () => el.name, v => run.walls.forEach(w => w.name = v), { placeholder: 'z. B. Außenwand Süd', focus: 'name' }));
     p.append(numRow('Länge', () => run.len, v => setWallLength(f, el, v), { min: 0.05 }));
-    p.append(row('Stärke', h('button', { style: 'width:100%', onclick: () => thickDialog(el) }, cmText(el.thickness) + ' ✏️')));
+    p.append(row('Stärke', h('button', { style: 'width:100%', onclick: () => thickDialog(el) }, cmText(el.thickness) + (el.tfix ? ' 🔒' : '') + ' ✏️')));
+    if (el.tn) p.append(h('div', { class: 'muted', style: 'font-size:12px;margin:-2px 0 6px' }, `Angeglichen an gemessene Maße, eingegeben waren ${cmText(el.tn)}.`));
     p.append(h('div', { class: 'hint' }, dimInfo(f).free.has(el.id) ? '🔵 Diese Wand ist noch frei. Ein Maß im Plan antippen und eingeben, dann ist sie fest.' : '🔒 Diese Wand ist durch feste Maße bestimmt.'));
     p.append(numRow('Höhe', () => el.height, v => run.walls.forEach(w => w.height = v), { allowEmpty: true, placeholder: f.roof ? (roofCap(f, { ...el, height: null }) > 90 ? 'bis ans Dach' : `Decke (${fmt(f.height)})`) : `Stockwerk (${fmt(f.height)})`, min: 0.1 }));
     p.append(h('div', { class: 'btns' },
@@ -5006,8 +5218,8 @@ function renderOverview(p, f) {
   p.append(h('h3', {}, 'Bemaßung'));
   if (f.walls.length > 2) {
     const di = dimInfo(f), d = defOf(f), miss = [!d.h && 'Außenmaß Breite', !d.v && 'Außenmaß Tiefe', di.freeSteps && 'Schenkel der Außenform', di.freeLines && `${di.freeLines} Innenw${di.freeLines > 1 ? 'ände' : 'and'}`].filter(Boolean);
-    p.append(h('div', { class: 'hint' }, miss.length ? `🔵 Noch frei: ${miss.join(', ')}.` : '🔒 Alles fest definiert.',
-      h('div', { style: 'margin-top:6px;font-size:12px' }, h('b', { style: 'color:#4d86f5' }, 'Blau'), ' = frei, ', h('b', {}, 'Schwarz'), ' = fest, ', h('b', { style: 'color:#8d95a5' }, 'Grau'), ' = ergibt sich aus festen Maßen.'),
+    p.append(h('div', { class: 'hint' }, miss.length ? `🔵 Noch frei: ${miss.join(', ')}.` : '🔒 Alle Wände sind fest.', [...di.rooms.values()].some(s => s.includes('free')) ? h('div', { style: 'margin-top:6px' }, 'Blaue Raummaße sind noch nicht nachgemessen. Antippen und das lichte Maß eintragen: Das Außenmaß bleibt, die Wandstärken gleichen sich an.') : null,
+      h('div', { style: 'margin-top:6px;font-size:12px' }, h('b', { style: 'color:#4d86f5' }, 'Blau'), ' = frei oder nicht nachgemessen, ', h('b', {}, 'Schwarz'), ' = fest, ', h('b', { style: 'color:#8d95a5' }, 'Grau'), ' = ergibt sich aus festen Maßen.'),
       h('div', { class: 'btns' }, miss.length ? h('button', { onclick: () => { fixAll(f); changed(); toast('Alles ist jetzt so festgelegt, wie es gezeichnet ist.'); } }, '🔒 Alles festlegen') : null,
         f.fix.length ? h('button', { onclick: () => { f.fix = []; changed(); toast('Innenmaße gelöst. Das Außenmaß bleibt, wie es war.'); } }, '🔓 Innenmaße lösen') : null)));
   }
@@ -5173,7 +5385,7 @@ const rcHP = r => [{ a: 1, b: 0, c: -r.x0 }, { a: -1, b: 0, c: r.x1 }, { a: 0, b
 /* ---------- Außenumriss eines Stockwerks ---------- */
 const ringMemo = new Map();
 function houseRing(f) {   // { walls, t, at(d) } – at(d) = Umriss, um d von der Außenfläche nach innen gerückt; null, wenn die Außenwände nicht geschlossen sind
-  const key = f.nodes.map(n => n.id + n.x + ',' + n.y).join(';') + '|' + f.walls.map(w => w.a + w.b + w.thickness).join(';'), m = ringMemo.get(f.id); if (m && m.key === key) return m.r;
+  const key = f.nodes.map(n => n.id + n.x + ',' + n.y).join(';') + '|' + f.walls.map(w => w.a + w.b + w.thickness + ',' + (w.off || 0)).join(';'), m = ringMemo.get(f.id); if (m && m.key === key) return m.r;
   const r = f.walls.length < 3 ? null : buildRing(f); ringMemo.set(f.id, { key, r }); return r;
 }
 function buildRing(f) {
@@ -5183,12 +5395,12 @@ function buildRing(f) {
   const s = Math.sign(best.A), walls = new Set(), E = [], same = (p, q) => Math.abs(p.u.x * q.u.y - p.u.y * q.u.x) < 0.004 && p.u.x * q.u.x + p.u.y * q.u.y > 0;
   best.ids.forEach((id, i) => {
     const j = (i + 1) % best.ids.length, w = wallBetween(f, id, best.ids[j]), a = best.pts[i], b = best.pts[j], L = dist(a, b); if (L < 1e-6) return; if (w) walls.add(w.id);
-    const e = { a, b, L, u: { x: (b.x - a.x) / L, y: (b.y - a.y) / L }, t: w ? w.thickness / 2 : 0 }, l = E[E.length - 1]; if (l && same(l, e)) { l.b = b; l.L += L; l.t = Math.max(l.t, e.t); } else E.push(e);
+    const e = { a, b, L, u: { x: (b.x - a.x) / L, y: (b.y - a.y) / L }, t: 0, th: w ? w.thickness : 0 }, l = E[E.length - 1]; if (w) e.t = halfTo(f, w, { x: e.u.y * s, y: -e.u.x * s }); if (l && same(l, e)) { l.b = b; l.L += L; l.t = Math.max(l.t, e.t); l.th = Math.max(l.th, e.th); } else E.push(e);
   });
-  if (E.length > 3 && same(E[E.length - 1], E[0])) { const l = E.pop(); E[0].a = l.a; E[0].L += l.L; E[0].t = Math.max(E[0].t, l.t); }
+  if (E.length > 3 && same(E[E.length - 1], E[0])) { const l = E.pop(); E[0].a = l.a; E[0].L += l.L; E[0].t = Math.max(E[0].t, l.t); E[0].th = Math.max(E[0].th, l.th); }
   if (E.length < 3) return null;
   const at = d => E.map((e, i) => { const p = E[(i - 1 + E.length) % E.length], O = q => { const k = q.t - d; return { x: q.a.x + q.u.y * s * k, y: q.a.y - q.u.x * s * k }; }, A = O(p), B = O(e), den = p.u.x * e.u.y - p.u.y * e.u.x; if (Math.abs(den) < 1e-6) return B; const k = ((B.x - A.x) * e.u.y - (B.y - A.y) * e.u.x) / den; return { x: A.x + p.u.x * k, y: A.y + p.u.y * k }; });
-  return { walls, t: 2 * E.reduce((m, e) => e.L > m.L ? e : m).t, at };
+  return { walls, t: E.reduce((m, e) => e.L > m.L ? e : m).th, at };
 }
 const roofBase = f => houseRing(f) ? f : [...floorsBelow(f)].reverse().find(houseRing) || null;
 function ringFrame(R) {   // Hausraster: dreht ein schräg gezeichnetes Haus gerade
@@ -5534,7 +5746,6 @@ const DORM_NEW = [...Object.entries(DORMS), ['zwerch', 'Zwerchhaus']];
 const CLADS = { putz: ['Putz', '#ebe5d9'], holz: ['Holz', '#a5764a'], blech: ['Blech', '#8d959c'], schiefer: ['Schiefer', '#4b5058'] };
 const DF_SIZES = ['55/78', '55/98', '66/98', '66/118', '78/98', '78/118', '78/140', '94/118', '94/140', '114/118', '114/140', '134/98', '134/140'];
 const DT = { c: 0.14, f: 0.16, sh: 0.14, sw: 0.08, of: 0.25, os: 0.15 };   // Wange, Front, Sparren, Überstand vorn und seitlich
-const r4 = v => Math.round(v * 1e4) / 1e4;   // Lage feiner als 1 mm, sonst wird aus 3,05 m Abstand 3,051
 let dormSel = { t: 'win', size: '78/118', form: 'schlepp' };
 const roofAdds = f => (f && f.roof && f.roof.add) || [];
 const offD = (g, off) => off > 0.05 ? off - g.sh + DT.sh : off;
@@ -5904,7 +6115,7 @@ function takeWalls(src, nf, mode, th) {
   const R = houseRing(src); if (mode === 'none' || (mode === 'outer' && !R)) return; nf.def = clone(src.def || nf.def); if (src.origin) nf.origin = clone(src.origin);
   if (mode === 'outer' && th) { const P = R.at(th / 2).map(p => ({ x: r3(p.x), y: r3(p.y) })); P.forEach((p, i) => addWallPts(nf, p, P[(i + 1) % P.length], th)); return; }
   const W = mode === 'outer' ? src.walls.filter(w => R.walls.has(w.id)) : src.walls, map = new Map(); for (const n of src.nodes) if (W.some(w => w.a === n.id || w.b === n.id)) { const id = uid(); map.set(n.id, id); nf.nodes.push({ id, x: n.x, y: n.y }); }
-  for (const w of W) nf.walls.push({ id: uid(), a: map.get(w.a), b: map.get(w.b), thickness: w.thickness, height: null, name: w.name || '', notes: '', props: [] }); healWalls(nf);
+  for (const w of W) nf.walls.push({ id: uid(), a: map.get(w.a), b: map.get(w.b), thickness: w.thickness, height: null, name: w.name || '', notes: '', props: [], ...thickExtra(w) }); healWalls(nf);
 }
 function stairOn(it, hh) { const c = clone(it); c.id = uid(); c.h = r3(hh); c.z = 0; c.notes = ''; c.props = []; c.photos = []; delete c.hold; return c; }   // dieselbe Treppe ein Stockwerk weiter
 const topFloor = () => sortedFloors().pop();
@@ -8403,7 +8614,7 @@ function viewBack() { const v = viewUp; viewUp = null; if (v && v.oy === view.oy
 function wallSides(f, w) {
   const { A, u, n } = wallFrame(f, w), run = wallRun(f, w), out = [];
   for (const r of f.rooms) if (r.points.length > 2) for (const e of roomEdges(r.points)) {
-    if (e.L < 0.05 || Math.abs(e.dx * n.x + e.dy * n.y) > 0.02 * e.L) continue; const c = (e.mx - A.x) * n.x + (e.my - A.y) * n.y; if (Math.abs(Math.abs(c) - w.thickness / 2) > 0.03) continue;
+    if (e.L < 0.05 || Math.abs(e.dx * n.x + e.dy * n.y) > 0.02 * e.L) continue; const c = (e.mx - A.x) * n.x + (e.my - A.y) * n.y; if (!run.walls.some(x => { const q = wallFrame(f, x).A; return Math.abs(Math.abs((e.mx - q.x) * n.x + (e.my - q.y) * n.y) - x.thickness / 2) < 0.03; })) continue;
     const t = [e.a, e.b].map(q => (q.x - A.x) * u.x + (q.y - A.y) * u.y), a = Math.min(...t), b = Math.max(...t); if (Math.min(b, run.to) - Math.max(a, run.from) > 0.05) out.push({ r, e, sd: c > 0 ? 'n' : 'm', a, L: e.L });
   }
   return out.sort((p, q) => p.sd === q.sd ? p.a - q.a : p.sd < q.sd ? 1 : -1);
