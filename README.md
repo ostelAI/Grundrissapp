@@ -82,6 +82,17 @@ Weitere Tasten am PC:
 - Haustür, Fenster und Objekte im Raum gehen mit. Brüstung und *Über Boden* zählen ab dem Boden dieses Raums, auch in der Wandansicht.
 - Kellertreppe: im Keller unter den Raum setzen, sie endet von selbst auf der richtigen Höhe. *Führt hinauf zu* wählt ein anderes Ziel.
 
+**Höhen** (1.2.43): Stockwerk oben anklicken (▾) → *Höhen: Rohbau, Boden, Decke*, oder rechts der Block *Höhen*. Drei Werte eingeben: *Rohbauhöhe* (Rohboden bis Rohdecke, bleibt fest), *Fußbodenaufbau*, *Decke abgehängt um*. Die *fertige Raumhöhe* rechnet sich daraus. Geht auch am Handy.
+- Gilt für alle Räume im Stockwerk. Ein Raum mit anderem Boden oder anderer Decke: Raum anklicken, dort im Block *Höhen* eigene Werte eintragen, leer = wie im Stockwerk.
+- Ändert sich etwas, rücken die Stockwerke darüber, Treppen und Deckenlampen mit. Der Keller wächst nach unten, das Erdgeschoss bleibt auf ±0,00.
+- *Brüstung messen*: ab Rohboden (Fenster bleiben im Rohbau stehen, wenn der Boden dicker wird) oder ab fertigem Boden. Wird beim ersten Mal einmal gefragt.
+- Fenster und Türen, die über die fertige Decke ragen, werden gemeldet.
+
+**Schalter und Steckdosen** (1.2.43): Unter „Objekt“ → *Elektro & Licht* gibt es neben Steckdose und Lichtschalter auch *Schalter + Steckdose*, *Doppelwippe + Steckdose*, *Doppelwippe* und *Dimmer*, ebenso oben in der Wandansicht.
+- Beim Setzen Anzahl im Rahmen und *Senkrecht* wählen. Senkrecht sitzt der oberste Schalter auf 1,05 m. Danach ist rechts jeder Platz im Rahmen einzeln wählbar.
+- *Programm*: Gira E2 anthrazit (Vorgabe) oder weiß, gilt fürs ganze Haus.
+- *Bestellliste*: zählt Rahmen, Einsätze, Wippen und Gerätedosen mit Gira-Nummern, für Raum, Stockwerk oder Haus.
+
 **Zwischengeschoss** (1.2.42): Liegt ein Bereich mindestens 40 cm tiefer oder höher, steht er oben als eigener Reiter zwischen den Stockwerken. Anklicken zeigt nur diesen Bereich, der Rest ist blass (hineintippen = zurück). Noch ein Klick auf den Reiter: *Umbenennen*, *Höhe ändern*, *Bereich dazu zeichnen*, *Entfernen*.
 - Anlegen über ＋ → *Zwischengeschoss*: mit einer Treppe nach unten, als Teil eines Raums (ohne Trennwand, zwei Ecken anklicken) oder als ganzer Raum.
 
@@ -108,7 +119,7 @@ Weitere Tasten am PC:
 
 **Treppenloch:** Im Stockwerk über der Treppe auf das Loch klicken (oder Treppe anklicken → *Kanten im Plan ziehen*). Kanten ziehen oder Maß anklicken. *Erste Stufen zudecken* lässt 2 m Kopfhöhe frei. Das *Treppenauge* der U-Form stellst du bei der Treppe ein.
 
-**Stockwerke:** Das gewählte Stockwerk oben in der Leiste anklicken (▾) oder ein anderes mit der rechten Maustaste. Im Menü stehen *Umbenennen*, *Duplizieren*, *Raumhöhe und Höhenlage* und *Löschen*. Ein neues kommt über das + daneben: Dachgeschoss mit Dach, Stockwerk oben, Keller oder eine Kopie.
+**Stockwerke:** Das gewählte Stockwerk oben in der Leiste anklicken (▾) oder ein anderes mit der rechten Maustaste. Im Menü stehen *Umbenennen*, *Duplizieren*, *Höhen: Rohbau, Boden, Decke* und *Löschen*. Ein neues kommt über das + daneben: Dachgeschoss mit Dach, Stockwerk oben, Keller oder eine Kopie.
 - *Keller* fragt nach Höhe, Wänden (nur Außenwände, alle oder leer) und Wandstärke. Die Außenmaße bleiben gleich, die Kellertreppe kommt auf Wunsch mit. Im Keller ist das Erdgeschoss blass zu sehen und seine Ecken fangen.
 - *Duplizieren* legt die Kopie direkt darüber oder ganz nach oben, im Keller direkt darunter. Die anderen Stockwerke rücken passend, das Erdgeschoss bleibt auf 0,00. Fotos und Verknüpfungen werden nicht kopiert.
 - *Löschen* schließt die Lücke. Liegt ein Anbau auf halber Höhe daneben, bleibt alles stehen. ↶ macht beides rückgängig.
@@ -279,6 +290,17 @@ Objekt `type: 'podest'` (`h` = Oberkante über dem Boden, `build`, `rail`). Eine
 Form (`stair`): gerade, gerade mit Podest (`sland`, Podestlänge `landL`), U-/L-Form mit Podest (`uland`, `lland`; `landN` = Stufen bis zum Podest), viertel-/halbgewendelt, Spindeltreppe (`spiral`).
 Bauart (`build`): `beton`, `massiv`, `stahl` (Stahlwangen), `holz` (Holzwangen), `holm` (Mittelholm), `krag` (nur an der Wand befestigt).
 Dazu Setzstufen (`riser`) und Geländer (`rail`; `railAuto` wählt die freie Seite). 3D: `stairMesh`. Treppen ohne `build` sind über ein ganzes Stockwerk `beton` (unten offen), sonst `massiv` (`stairBuildOf`); alte massive Treppen stellt `normalize` einmal um (`settings.stairV2`).
+
+## Höhen (Technik)
+
+`f.height` = Rohdecke über dem fertigen Boden, `okffb(f)` = Fußbodenaufbau, `rawH(f)` = beides zusammen = Rohbauhöhe. `f.abh` = Decke abgehängt um; am Raum `r.roh`, `r.fbh`, `r.abh`.
+`roomH(f, r)` ist die fertige Raumhöhe, `ceilZ` die Unterkante der Decke. `syncHeights` hält die Rohbauhöhe fest, wenn sich der Aufbau ändert (`f.fbA` = zuletzt eingerechneter Aufbau), `setRaw` ändert sie.
+`settings.zRef` = `roh`/`ffb`: worauf sich Brüstungen beziehen. `slabLike` und `stairFix` halten beim Duplizieren und Löschen von Stockwerken Decken und Treppen passend.
+
+## Schalterprogramm (Technik)
+
+`it.ins` = Einsatz je Platz im Rahmen (`dose`, `wippe`, `serie`, `dimmer`, `netz`, `tv`), von links bzw. oben; fehlt die Liste, gilt die Objektart (`insOf`). `INS` enthält Namen und Artikelnummern, `SWP` die Programme,
+`settings.swp` die Wahl. `gangInit` baut neue Rahmen, `insSet` hält Objektart und Name passend, `matSwitch` zählt für die Materialliste.
 
 ## Zwischengeschoss und Treppe nach unten (Technik)
 
