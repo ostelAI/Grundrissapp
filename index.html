@@ -184,6 +184,7 @@ body.view.elev.full3d #elev{right:var(--safe-r)}
 .hsvg{margin:2px 0 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);padding:8px}
 .hsvg svg{display:block;width:100%;max-width:340px;margin:0 auto}
 .hsvg text{font-size:10.5px;fill:var(--muted)} .hsvg text.b{font-size:12.5px;font-weight:700;fill:var(--ink)} .hsvg text.hi{fill:var(--accent-ink)}
+.hsvg text.b2{font-weight:600;fill:var(--ink)} .hsvg.vor svg{max-width:400px} .hsvg.vor text{font-size:9.5px} .hsvg.vor text.b{font-size:13px}
 .hsvg .ro{fill:#8b8f98} .hsvg .gap{fill:var(--chip)} .hsvg .gk{stroke:#e7dfc9;stroke-width:3} .hsvg .fb{fill:#c79a63} .hsvg .dl{stroke:var(--muted);fill:none} .hsvg .dl.hi{stroke:var(--accent-ink);stroke-width:1.5}
 .row input:not([type=checkbox]):not([type=color]),.row select,.wrow select{width:100%}
 .wrow{margin-bottom:8px}
@@ -611,8 +612,15 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.45';
+const APP_VERSION = '1.2.46';
 const CHANGELOG = [
+  { v: '1.2.46', items: ['Vorsatzwand: eine neue Wand vor eine vorhandene Mauer setzen. Werkzeug „Ausbau“, oben „Wand“, Aufbau wählen und im Plan an die Wand klicken. Oder Wand anklicken und „Wand davorsetzen“ öffnen',
+    'Fertige Aufbauten: Trockenbau weiß oder grün, wedi, OSB, OSB mit Gipskarton, schmal, direkt aufgeklebt und Vorwand mit Platz für Rohre. Jede Schicht lässt sich ändern, ergänzen und umsortieren',
+    'Schnittbild wie beim Fußbodenaufbau: Mauer, Abstand, Profil, Dämmung und Platten mit Maßen. „Schnitt in 3D“ zeigt dasselbe im Raum',
+    'Was an der Mauer steht oder hängt, rückt vor die neue Wand. Das fertige Maß steht grün im Plan, die Mauer bleibt fest',
+    'Materialliste rechnet Platten, Profile, Schrauben, Dübel, Dämmung und Spachtel für Vorsatzwände mit',
+    'Leitungen im Fußboden liegen in 3D jetzt wirklich im Boden und nicht mehr auf der Dusche. Zum Ansehen Leitung anklicken oder im Filter „Boden in 3D durchsichtig“ einschalten',
+    'Bei Abwasser steht dabei, ob das Rohr mit Gefälle in den Fußbodenaufbau passt'] },
   { v: '1.2.45', items: ['Neues Werkzeug „Rohr ↕“ (Taste U): Fallrohr oder Steigleitung mit einem Klick durch alle Stockwerke setzen. Geht für Abwasser, Wasser, Heizung, Strom, Netzwerk und Lüftung, die Stockwerke wählst du oben',
     'Versatz: Ab jedem Stockwerk kann das Rohr an anderer Stelle weiterlaufen, unter der Decke oder im Fußboden',
     'Entlüftung über Dach: Das Fallrohr geht durch die Dachfläche, die Höhe darüber ist einstellbar',
@@ -1021,6 +1029,7 @@ const LIB = [   // s = weitere Suchwörter, as = zeichnet und verhält sich wie 
     { key: 'podest', name: 'Zwischenpodest', ic: '🔳', w: 1.0, d: 1.0, h: 1.4, color: '#b9b6ae' },
     { key: 'schornstein', name: 'Schornstein', ic: '🧱', w: 0.36, d: 0.36, h: 2.6, color: '#b5805f' },
     { key: 'schacht', name: 'Versorgungsschacht', ic: '🗄️', w: 0.9, d: 0.35, h: 2.6, color: '#f1f1ee' },
+    { key: 'vorsatz', name: 'Vorsatzwand', ic: '🧱', w: 2, d: 0.0725, h: 2.6, color: '#f7f6f2', s: 'wand davorsetzen trockenbau gipskarton rigips weiß grün wedi osb vorwand installationswand ständerwand' },
     { key: 'meterriss', name: 'Meterriss', ic: '📐', w: 0.3, d: 0.01, h: 0.02, z: 0.99, color: '#e11d48' },
     { key: 'box', name: 'Objekt', ic: '📦', w: 0.5, d: 0.5, h: 0.5, color: '#9aa5b1' },
   ]},
@@ -1181,7 +1190,7 @@ function undo() { if (!undoStack.length) return; redoStack.push(lastState); rest
 function redo() { if (!redoStack.length) return; undoStack.push(lastState); restore(redoStack.pop()); updateUndoBtns(); }
 function updateUndoBtns() { $('#undoBtn').disabled = !undoStack.length; $('#redoBtn').disabled = !redoStack.length; }
 function changed(rerender = true) {
-  syncHeights(); healWalls(F()); joinEnds(F()); tidyFixes(F()); syncChimneys(); project.floors.forEach(syncDocks); syncDorms(); syncPipes(); syncOpenings(); if (project.floors.some(f => f.items.some(it => it.anc))) { syncChimneys(); project.floors.forEach(syncDocks); syncPipes(); } if (project.floors.map(syncLb).some(Boolean)) syncPipes(); autoRooms(F()); refreshRooms(F()); project.floors.forEach(syncDown); commit(); if (toolsRoof !== hasRoof()) renderTools(); if (zgShown !== zgKey()) renderTabs(); requestDraw(); dirty3d = true; if (rerender) renderPanel();
+  syncHeights(); healWalls(F()); joinEnds(F()); tidyFixes(F()); syncChimneys(); project.floors.forEach(syncDocks); syncDorms(); syncPipes(); syncOpenings(); if (project.floors.some(f => f.items.some(it => it.anc))) { syncChimneys(); project.floors.forEach(syncDocks); syncPipes(); } if (project.floors.map(syncLb).some(Boolean)) syncPipes(); autoRooms(F()); refreshRooms(F()); if (project.floors.some(hasVor)) for (let i = 0; i < 3 && project.floors.map(syncVor).some(Boolean); i++) { syncChimneys(); project.floors.forEach(syncDocks); syncPipes(); } project.floors.forEach(syncDown); commit(); if (toolsRoof !== hasRoof()) renderTools(); if (zgShown !== zgKey()) renderTabs(); requestDraw(); dirty3d = true; if (rerender) renderPanel();
   bauSendRooms(); if (zAsk) askSills();
 }
 
@@ -2200,7 +2209,7 @@ function roomCorners(rooms) {   // Innenecken der Räume mit Richtung ins Raumin
 function placeItem(f, it, p, mode, o = {}) {
   if (mode === 'free') return null;
   const inside = o.room || f.rooms.filter(r => r.points.length > 2 && pointInPoly(p, r.points)).sort((a, b) => Math.abs(polyArea(a.points)) - Math.abs(polyArea(b.points)))[0];
-  const rooms = inside ? [inside] : f.rooms, reach = inside ? Infinity : 1, back = o.back ?? backToWall(it), extra = o.extra || 0, norm = a => ((a % 360) + 360) % 360, rot0 = it.rot, x0 = it.x, y0 = it.y;
+  const VV = hasVor(f), rooms = inside ? [inside] : f.rooms, reach = inside ? Infinity : 1, back = o.back ?? backToWall(it), extra = o.extra || 0, norm = a => ((a % 360) + 360) % 360, rot0 = it.rot, x0 = it.x, y0 = it.y;
   let best = null;
   const offer = (score, mark) => { if (!best || score < best.score - 1e-9) best = { score, x: it.x, y: it.y, rot: it.rot, mark }; };
   if (mode === 'corner') for (const c of roomCorners(rooms)) {
@@ -2209,7 +2218,7 @@ function placeItem(f, it, p, mode, o = {}) {
     const rv = c.dy > 0 ? 0 : 180, rh = c.dx > 0 ? 270 : 90, near = Math.abs(p.y - c.y) <= Math.abs(p.x - c.x);
     let rots = back ? (near ? [rv, rh] : [rh, rv]).map(a => norm(a + extra)) : [rot0 % 90 ? 0 : rot0, norm((rot0 % 90 ? 0 : rot0) + 90)];
     if (o.drag && rots.includes(rot0)) rots = [rot0, ...rots.filter(a => a !== rot0)];
-    const put = a => { it.rot = a; const [hx, hy] = chimHalf(it); it.x = r3(c.x + c.dx * hx); it.y = r3(c.y + c.dy * hy); return !tooBig(f, it); };
+    const put = a => { it.rot = a; const [hx, hy] = chimHalf(it); it.x = r3(c.x + c.dx * hx); it.y = r3(c.y + c.dy * hy); if (VV) { it.x = r3(it.x + c.dx * vorDepth(f, it, { x: c.dx, y: 0 }, c)); it.y = r3(it.y + c.dy * vorDepth(f, it, { x: 0, y: c.dy }, c)); } return !tooBig(f, it); };
     if (!rots.some(put)) put(rots[0]);
     offer(o.drag ? dist(it, p) : dc, { x: c.x, y: c.y, corner: true });
   } else for (const r of rooms) for (const e of r.points.length > 2 ? roomEdges(r.points) : []) {
@@ -2223,6 +2232,7 @@ function placeItem(f, it, p, mode, o = {}) {
     let t = (p.x - e.a.x) * ux + (p.y - e.a.y) * uy; const q = clamp(t, 0, e.L), fits = e.L >= 2 * ht - 1e-6;
     t = gridRound(t); if (fits) { if (t < ht + 0.12) t = ht; else if (t > e.L - ht - 0.12) t = e.L - ht; } else t = e.L / 2;
     it.x = r3(e.a.x + ux * t + nx * hn); it.y = r3(e.a.y + uy * t + ny * hn);
+    if (VV) { const D = vorDepth(f, it, { x: nx, y: ny }, e.a); it.x = r3(it.x + nx * D); it.y = r3(it.y + ny * D); const k = Math.abs(t - ht) < 1e-6 ? vorDepth(f, it, { x: ux, y: uy }, e.a) : Math.abs(e.L - ht - t) < 1e-6 ? -vorDepth(f, it, { x: -ux, y: -uy }, e.b) : 0; it.x = r3(it.x + ux * k); it.y = r3(it.y + uy * k); }
     const d = Math.hypot(p.x - e.a.x - ux * q, p.y - e.a.y - uy * q); if (d > reach) continue;
     offer((o.drag ? dist(it, p) : d) + (fits && !tooBig(f, it) ? 0 : 10) + (turn ? 1 : 0), { x: r3(e.a.x + ux * t), y: r3(e.a.y + uy * t), face: true });
     }
@@ -2360,6 +2370,104 @@ function autoRail(f, it) {
   it.rail = gap(dir) < 0.05 && gap(-dir) < 0.05 ? 'none' : gap(dir) >= gap(-dir) ? 'r' : 'l';
 }
 
+/* ---------- Vorsatzwand ----------
+   Objekt type 'vorsatz': eine Wand vor einer vorhandenen Mauer. Die Rückseite (lokal oben) liegt an der Wandfläche, links = lokal −x, so wie man aus dem Raum daraufschaut.
+   lay = Schichten von der Mauer zum Raum [{ k, d (mm), ins (Dämmung mm), f (Plattenformat), n }], sp = Ständerabstand (m), on = { w, s } Wand und Seite,
+   vr = 'full' von Ecke zu Ecke | 0 ab linker Ecke | 1 ab rechter Ecke, dann vo = Abstand zur Ecke und vl = Länge; hh = eigene Höhe, sonst bis zur Decke.
+   x, y, w, d, h und rot rechnet syncVor nach jeder Änderung daraus neu. Stoßen zwei in einer Ecke zusammen, läuft die zuerst gesetzte durch.
+   Was an der Mauer steht oder hängt, rückt vor die Vorsatzwand (vorDepth in fixItem, chimGaps, snapLines und placeItem); Rohre bleiben dahinter. */
+const isVor = it => !!it && it.type === 'vorsatz', vorsOf = f => f.items.filter(isVor), hasVor = f => f.items.some(isVor);
+const vorMm = L => (L || []).reduce((s, l) => s + (l.d || 0), 0), vorD = it => r5(Math.max(4, vorMm(it.lay)) / 1000);
+const vorN = it => { const v = turnV({ x: 0, y: 1 }, it.rot); return { x: v.x, y: v.y }; }, vorU = it => { const v = turnV({ x: 1, y: 0 }, it.rot); return { x: v.x, y: v.y }; };   // n = in den Raum, u = von links nach rechts
+const vorSkip = it => isVor(it) || isChim(it) || isRiser(it) || isStair(it) || isPod(it) || !!it.lb;   // das rückt nicht davor
+function vorDepth(f, it, n, P) {   // so dick ist die Vorsatzwand, die zwischen der Wandfläche durch P (n = in den Raum) und dem Objekt steht
+  if (vorSkip(it)) return 0; let D = 0, Q = null;
+  for (const v of f.items) {
+    if (!isVor(v) || (it.z || 0) >= v.h - 0.005) continue; const m = vorN(v); if (m.x * n.x + m.y * n.y < 0.999 || Math.abs((v.x - P.x) * n.x + (v.y - P.y) * n.y - v.d / 2) > 0.006) continue;
+    Q = Q || itemCorners(it); const u = vorU(v), T = Q.map(p => (p.x - v.x) * u.x + (p.y - v.y) * u.y), a = Math.min(...T), b = Math.max(...T); if (Math.min(b, v.w / 2) - Math.max(a, -v.w / 2) > Math.min(0.01, (b - a) / 2)) D = Math.max(D, v.d);
+  }
+  return D;
+}
+const vorAx = (f, it, ax, dir, p) => hasVor(f) ? vorDepth(f, it, ax === 'h' ? { x: -dir, y: 0 } : { x: 0, y: -dir }, ax === 'h' ? { x: p, y: 0 } : { x: 0, y: p }) : 0;   // dasselbe für eine waagrechte oder senkrechte Wandfläche bei p
+const vorRef = (f, it, ax, dir, h, p) => h.w && !h.e && p != null ? p - dir * vorAx(f, it, ax, dir, p) : p;
+function vorFace(f, it) {   // Wandfläche hinter der Vorsatzwand: { w, s, P, u, n, lo, hi, rot }
+  const n0 = vorN(it), B = { x: it.x - n0.x * it.d / 2, y: it.y - n0.y * it.d / 2 };
+  const at = (w, s) => { const q = wallFrame(f, w); if (q.L < 1e-4) return null; const n = { x: q.n.x * s, y: q.n.y * s }, P = { x: q.A.x + n.x * w.thickness / 2, y: q.A.y + n.y * w.thickness / 2 }, u = { x: n.y, y: -n.x }, T = [q.A, q.B].map(p => (p.x - P.x) * u.x + (p.y - P.y) * u.y);
+    let rot = Math.atan2(-n.x, n.y) * 180 / Math.PI; const g = Math.round(rot / 90) * 90; rot = r3((((Math.abs(rot - g) < 0.05 ? g : rot) % 360) + 360) % 360); return { w, s, P, u, n, lo: Math.min(...T), hi: Math.max(...T), rot }; };
+  const own = it.on && wallById(f, it.on.w); if (own) { const q = at(own, it.on.s); if (q) return q; }
+  let best = null; for (const w of f.walls) for (const s of [1, -1]) { const q = at(w, s); if (!q || q.n.x * n0.x + q.n.y * n0.y < 0.999) continue; const c = Math.abs((B.x - q.P.x) * q.n.x + (B.y - q.P.y) * q.n.y), t = (B.x - q.P.x) * q.u.x + (B.y - q.P.y) * q.u.y; if (c < 0.06 && t > q.lo - 0.05 && t < q.hi + 0.05 && (!best || c < best.c)) best = { ...q, c }; }
+  return best;
+}
+function vorSeg(f, it, prev = vorsOf(f).slice(0, Math.max(0, vorsOf(f).indexOf(it)))) {   // freies Stück der Wand, auf dem sie stehen kann: a, b entlang u; e0, e1 = jetzige Enden
+  const Q = vorFace(f, it); if (!Q) return null; const { P, u, n } = Q, T = p => (p.x - P.x) * u.x + (p.y - P.y) * u.y, D = p => (p.x - P.x) * n.x + (p.y - P.y) * n.y, tc = T(it), d = vorD(it); let best = null;
+  for (const r of f.rooms) if (r.points.length > 2 && !r.sub) for (const e of roomEdges(r.points)) {
+    if (e.L < 0.05 || Math.abs(e.dx * n.x + e.dy * n.y) > 0.002 * e.L || Math.abs(D({ x: e.mx, y: e.my })) > 0.03 || !pointInPoly({ x: e.mx + n.x * 0.02, y: e.my + n.y * 0.02 }, r.points)) continue;
+    const a = Math.min(T(e.a), T(e.b)), b = Math.max(T(e.a), T(e.b)), over = tc > a - 0.01 && tc < b + 0.01 ? 1e3 : Math.min(b, tc + it.w / 2) - Math.max(a, tc - it.w / 2); if (!best || over > best.over) best = { a, b, over, r };
+  }
+  if (best && best.over < 0.02) best = null; let a = best ? best.a : Q.lo, b = best ? best.b : Q.hi, L = [[a, b]]; const a0 = a, b0 = b;
+  for (const o of [...prev, ...f.items.filter(isChim)]) {
+    const C = itemCorners(o), c0 = Math.min(...C.map(D)), c1 = Math.max(...C.map(D)); let t0 = Math.min(...C.map(T)), t1 = Math.max(...C.map(T));
+    if (isVor(o) && Math.abs(c1) < 0.006) { if (Math.abs(t0 - b0) < 0.006) L[L.length - 1][1] = Math.max(L[L.length - 1][1], t1); if (Math.abs(t1 - a0) < 0.006) L[0][0] = Math.min(L[0][0], t0); continue; }   // Außenecke: um die andere Vorsatzwand herum
+    if (c0 > d - 0.002 || c1 < 0.004 || (isChim(o) && c1 < d + 0.005)) continue;   // ein flacher Schornstein verschwindet dahinter
+    const X = []; C.forEach((p, i) => { const q = C[(i + 1) % C.length], x = D(p), y = D(q); if (x > 0.002 && x < d - 0.002) X.push(T(p)); for (const l of [0.002, d - 0.002]) if ((x - l) * (y - l) < 0) X.push(T(p) + (T(q) - T(p)) * (l - x) / (y - x)); });   // an schrägen Ecken zählt nur das Stück direkt vor der Wand
+    if (!X.length) continue; t0 = Math.min(...X); t1 = Math.max(...X);
+    L = L.flatMap(([p, q]) => t1 < p + 1e-3 || t0 > q - 1e-3 ? [[p, q]] : [[p, t0], [t1, q]].filter(z => z[1] - z[0] > 0.03));
+  }
+  if (!L.length) L = [[a0, b0]]; const S = L.find(z => tc > z[0] - 0.01 && tc < z[1] + 0.01) || L.sort((p, q) => q[1] - q[0] - p[1] + p[0])[0];
+  return { ...Q, a: S[0], b: S[1], tc, e0: tc - it.w / 2, e1: tc + it.w / 2, r: best && best.r };
+}
+function vorFit(f, it, prev) {
+  const d = vorD(it), S = vorSeg(f, it, prev), n0 = vorN(it); if (!S) { it.x = r3(it.x + n0.x * (d - it.d) / 2); it.y = r3(it.y + n0.y * (d - it.d) / 2); it.d = d; delete it.on; vorHigh(f, it); return; }
+  let { a, b } = S; if (it.vr === 0) { a = Math.min(b - 0.05, a + (it.vo || 0)); b = Math.min(b, a + (it.vl || 1)); } else if (it.vr === 1) { b = Math.max(a + 0.05, b - (it.vo || 0)); a = Math.max(a, b - (it.vl || 1)); }
+  const m = (a + b) / 2; it.on = { w: S.w.id, s: S.s }; it.rot = S.rot; it.d = d; it.w = r3(Math.max(0.05, b - a)); it.x = r3(S.P.x + S.u.x * m + S.n.x * d / 2); it.y = r3(S.P.y + S.u.y * m + S.n.y * d / 2); vorHigh(f, it);
+}
+const vorBack = (it, t) => { const u = vorU(it), n = vorN(it), k = t - it.w / 2; return { x: it.x + u.x * k - n.x * it.d / 2, y: it.y + u.y * k - n.y * it.d / 2 }; };   // Punkt an der Rückseite, t ab linkem Ende
+function vorTop(f, it) {   // Oberkante als Linienzug [{ s ab links, z über dem Boden }]
+  const lv = f ? lvAt(f, it) : 0, cap = it.hh || 99; if (!f) return [{ s: 0, z: it.h }, { s: it.w, z: it.h }];
+  const R = f.roof && roofAlong(f, vorBack(it, 0), vorBack(it, it.w)), flat = hasCeil(f) ? f.height : 99; if (!R) { const z = Math.min(cap, r3(f.height - lv)); return [{ s: 0, z }, { s: it.w, z }]; }
+  return capLine(R, Math.min(flat, cap + lv)).map(p => ({ s: p.s, z: Math.max(0, p.z - lv) }));
+}
+function vorHigh(f, it) { it.z = 0; it.color = vorCol(it); it.h = r3(Math.max(0.1, ...vorTop(f, it).map(p => p.z))); }
+function vorHoles(f, it) {   // Fenster, Türen und Durchgänge dahinter: { a, b ab links, z0, z1 über dem Boden, o }
+  if (!f) return []; const n = vorN(it), u = vorU(it), B = vorBack(it, 0), out = [];
+  for (const o of f.openings) { const q = openingFrame(f, o); if (!q) continue; const s = q.n.x * n.x + q.n.y * n.y; if (Math.abs(s) < 0.999) continue; const P = { x: q.c.x + n.x * q.w.thickness / 2, y: q.c.y + n.y * q.w.thickness / 2 }; if (Math.abs((P.x - B.x) * n.x + (P.y - B.y) * n.y) > 0.03) continue;
+    const t = (P.x - B.x) * u.x + (P.y - B.y) * u.y, a = Math.max(0, t - o.width / 2), b = Math.min(it.w, t + o.width / 2), z0 = r3(opLv(f, o) + o.sill - lvAt(f, it)); if (b - a > 0.005 && z0 < it.h - 0.005) out.push({ a: r3(a), b: r3(b), z0: Math.max(0, z0), z1: r3(z0 + o.height), o }); }
+  return out.sort((p, q) => p.a - q.a);
+}
+function syncVor(f) {
+  const L = vorsOf(f); let ch = false; L.forEach((it, i) => { const k = q => [q.x, q.y, q.w, q.d, q.h, q.rot].join(), a = k(it); vorFit(f, it, L.slice(0, i)); if (k(it) !== a) ch = true; }); return ch;
+}
+function vorEdge(f, p, room) {   // nächste Wand im Raum unter dem Zeiger: { r, e, q (Punkt auf der Wandfläche), n }
+  const r = room || roomAt(f, p, true); if (!r) return f.rooms.filter(q => q.points.length > 2 && !q.sub).map(q => vorEdge(f, p, q)).filter(q => q && q.d < 0.6).sort((a, b) => a.d - b.d)[0] || null; let best = null;   // Zeiger auf der Mauer: nächste Raumseite
+  for (const e of roomEdges(r.points)) { if (e.L < 0.1) continue; const q = projOnSeg(p, e.a, e.b); if (!best || q.d < best.d) best = { ...vorE(r, e, q.q), d: q.d }; }
+  return best;
+}
+function vorE(r, e, q = { x: e.mx, y: e.my }) { let n = { x: -e.dy / e.L, y: e.dx / e.L }; if (!pointInPoly({ x: e.mx + n.x * 0.02, y: e.my + n.y * 0.02 }, r.points)) n = { x: -n.x, y: -n.y }; return { r, e, q, n }; }
+const vorsAt = (f, E) => vorsOf(f).filter(v => { const n = vorN(v), u = vorU(v), B = vorBack(v, 0); if (n.x * E.n.x + n.y * E.n.y < 0.999 || Math.abs((E.e.mx - B.x) * n.x + (E.e.my - B.y) * n.y) > 0.03) return false; const T = [E.e.a, E.e.b].map(p => (p.x - B.x) * u.x + (p.y - B.y) * u.y); return Math.min(Math.max(...T), v.w) - Math.max(Math.min(...T), 0) > 0.02; });   // Vorsatzwände an dieser Raumseite
+const vorHit = (f, p, tol = 0) => [...vorsOf(f)].reverse().find(v => { const l = turnV({ x: p.x - v.x, y: p.y - v.y }, -v.rot); return !itemOff(v) && Math.abs(l.x) <= v.w / 2 + tol && Math.abs(l.y) <= v.d / 2 + tol; });
+const vorsIn = (f, r) => vorsOf(f).filter(v => { const n = vorN(v); return roomAt(f, { x: v.x + n.x * (v.d / 2 + 0.02), y: v.y + n.y * (v.d / 2 + 0.02) }, true) === r || pointInPoly(v, r.points); });
+function vorMake(f, E, lay, sp) {   // neue Vorsatzwand auf der Raumseite E, noch nicht im Plan
+  const L = LIBMAP.vorsatz, d = r5(vorMm(lay) / 1000), it = { id: uid(), type: 'vorsatz', name: 'Vorsatzwand' + (E.r.name ? ' ' + E.r.name : ''), x: r3(E.q.x + E.n.x * d / 2), y: r3(E.q.y + E.n.y * d / 2), w: 0.1, d, h: f.height, z: 0, rot: r3(((Math.atan2(-E.n.x, E.n.y) * 180 / Math.PI) % 360 + 360) % 360), color: L.color, lay: clone(lay), sp, vr: 'full', notes: '', props: [] };
+  vorFit(f, it, vorsOf(f)); return it;
+}
+function vorAdd(f, it) {
+  fltShow('t:vorsatz'); const n = vorN(it), B = vorBack(it, 0);
+  for (const o of f.items) if (!vorSkip(o) && !(o.rot % 90) && !(o.hold && Object.keys(o.hold).length) && Math.abs(Math.min(...itemCorners(o).map(p => (p.x - B.x) * n.x + (p.y - B.y) * n.y))) < 0.004) { if (o.place === 'free') o.place = 'wall'; autoHold(f, o); }   // was schon an der Mauer steht, merkt sich die Wand und rückt gleich mit
+  f.items.push(it); vorPush(f, it, 0.25); return it;
+}
+function vorPush(f, it, deep = 99) {   // was in der Vorsatzwand steckt, rückt davor; stand es an der Mauer, merkt es sich die Wand
+  const n = vorN(it), ax = Math.abs(n.x) > 0.5 ? 'h' : 'v', dir = -Math.round(ax === 'h' ? n.x : n.y); let c = 0;
+  for (const [o, v] of vorClash(f, it)) {
+    const g = r3(it.d - v), H = holdOf(o, ax); if (g < -deep || (H && !H.h.auto) || dimSide(o, ax, dir) || dimSide(o, ax, -dir)) continue; c++;
+    if (g < 0.03 && it.on && !(o.rot % 90) && !(it.rot % 90)) { if (o.place === 'free') o.place = 'wall'; o.hold = o.hold || {}; o.hold[ax] = { w: it.on.w, s: it.on.s, dir, v: 0, auto: true }; } else { o.x = r3(o.x + n.x * v); o.y = r3(o.y + n.y * v); }
+  }
+  return c;
+}
+function vorClash(f, it) {   // steht noch mitten in der Vorsatzwand
+  const n = vorN(it), B = vorBack(it, 0), slim = { ...it, w: Math.max(0.02, it.w - 0.02) };
+  return f.items.filter(o => !vorSkip(o) && !itemOff(o) && !isCeilItem(o) && o.type !== 'meterriss' && (o.z || 0) < it.h - 0.01 && itemOverlap(slim, o)).map(o => [o, r3(it.d - Math.min(...itemCorners(o).map(p => (p.x - B.x) * n.x + (p.y - B.y) * n.y)))]).filter(q => q[1] > 0.012);
+}
+
 /* ---------- Schornsteine ----------
    Objekt mit type 'schornstein', je Stockwerk ein Exemplar mit gemeinsamer Kennung cid; syncChimneys hält alle gleich.
    flues = 'one' | 'vent' | 'two', fshape = 'round' | 'square', fs = Zugmaß, over = Höhe über der obersten Decke.
@@ -2409,9 +2517,9 @@ function fixItem(f, it) {
   const K = isChim(it) ? chimAll(it.cid) : isRiser(it) ? riserGroup(it) : [[f, it]]; let ch = false;
   for (const ax of ['h', 'v']) {
     const i = ax === 'h' ? 0 : 1, X = i ? 'y' : 'x', S = {}, R = {};
-    for (const [fl, c] of K) { const H = c.hold && c.hold[ax]; if (!H) continue; if (!wallById(fl, H.w)) { delete c.hold[ax]; continue; } if (it.rot % 90) continue; const p = ancPos(fl, ax, H); if (p == null) delete c.hold[ax]; else if (S[H.dir] == null) S[H.dir] = p - H.dir * H.v; }
+    for (const [fl, c] of K) { const H = c.hold && c.hold[ax]; if (!H) continue; if (!wallById(fl, H.w)) { delete c.hold[ax]; continue; } if (it.rot % 90) continue; const p = vorRef(fl, c, ax, H.dir, H, ancPos(fl, ax, H)); if (p == null) delete c.hold[ax]; else if (S[H.dir] == null) S[H.dir] = p - H.dir * H.v; }
     if (it.rot % 90) continue;
-    for (const [fl, c] of K) for (const d of [-1, 1]) { const a = c.anc && c.anc[ax + d]; if (!a) continue; const p = S[d] == null ? ancPos(fl, ax, a) : null; if (p == null) delete c.anc[ax + d]; else { S[d] = p - d * a.v; R[d] = c; } }
+    for (const [fl, c] of K) for (const d of [-1, 1]) { const a = c.anc && c.anc[ax + d]; if (!a) continue; const p = S[d] == null ? vorRef(fl, c, ax, d, a, ancPos(fl, ax, a)) : null; if (p == null) delete c.anc[ax + d]; else { S[d] = p - d * a.v; R[d] = c; } }
     const k = sizeKey(it, ax); let L = it[k];
     if (S[-1] != null && S[1] != null) {
       const nl = r3(S[1] - S[-1]), own = R[1] || R[-1], was = own && own.ancS && own.ancS[ax], man = was != null && Math.abs(was - L) > 0.0015, a = R[1] ? 1 : -1;
@@ -2451,7 +2559,7 @@ function chimGaps(f, it) {
     for (const w of f.walls) {
       const { A, B, u, n } = wallFrame(f, w); if (Math.abs(u[X]) > 0.02) continue;
       if (Math.min(Math.max(A[Y], B[Y]), it[Y] + ho) - Math.max(Math.min(A[Y], B[Y]), it[Y] - ho) < Math.min(0.02, ho)) continue;
-      const c = A[X] - dir * w.thickness / 2, gap = dir * (c - it[X]) - hp; if (dir * (c - it[X]) <= 0) continue;
+      const c = A[X] - dir * w.thickness / 2; if (dir * (c - it[X]) <= 0) continue; const gap = dir * (c - it[X]) - hp - vorAx(f, it, ax, dir, c);
       if (!best || gap < best.gap) best = { ax, dir, w, s: Math.sign(-dir * n[X]), gap };
     }
     if (best) out.push(best);
@@ -2462,10 +2570,11 @@ function chimGaps(f, it) {
    snapLines sammelt alle waagrechten und senkrechten Linien im Stockwerk, bestLine sucht die nächste für eine Seite des Objekts.
    h = Linien x = p, v = Linien y = p; a–b = Ausdehnung, out = Seite, zu der die Fläche schaut. */
 function snapLines(f, it) {
-  const L = { h: [], v: [] }, add = (ax, p, a, b, ref, out) => { if (p != null) L[ax].push({ ax, p, a: Math.min(a, b), b: Math.max(a, b), ref, out }); }, deg = degreeMap(f), AX = [['h', 'x', 'y'], ['v', 'y', 'x']];
+  const L = { h: [], v: [] }, add = (ax, p, a, b, ref, out) => { if (p != null) L[ax].push({ ax, p, a: Math.min(a, b), b: Math.max(a, b), ref, out }); }, deg = degreeMap(f), AX = [['h', 'x', 'y'], ['v', 'y', 'x']], VV = vorSkip(it) ? [] : vorsOf(f).filter(v => !(v.rot % 90));
   if (project.settings.snapObj === false) return L;
+  for (const v of VV) if (v.vr !== 'full') for (const [ax, X, Y] of AX) if (Math.abs(vorN(v)[X]) < 0.01) for (const k of [-1, 1]) add(ax, v[X] + k * v.w / 2, v[Y] - v.d / 2, v[Y] + v.d / 2, { o: v.id, k }, k);
   for (const w of f.walls) { const { A, B, u, n } = wallFrame(f, w), t = w.thickness / 2; for (const [ax, X, Y] of AX) {
-    if (Math.abs(u[X]) < 0.02) for (const s of [-1, 1]) add(ax, A[X] + n[X] * s * t, A[Y], B[Y], { w: w.id, s }, Math.sign(n[X] * s));
+    if (Math.abs(u[X]) < 0.02) for (const s of [-1, 1]) { const p = A[X] + n[X] * s * t, o = Math.sign(n[X] * s); let F0 = [[Math.min(A[Y], B[Y]), Math.max(A[Y], B[Y])]]; for (const v of VV) { if (Math.abs(vorN(v)[X] - o) > 0.01 || Math.abs(v[X] - o * v.d / 2 - p) > 0.006 || (it.z || 0) >= v.h - 0.005) continue; const a = v[Y] - v.w / 2, b = v[Y] + v.w / 2; add(ax, p + o * v.d, a, b, { w: w.id, s }, o); F0 = F0.flatMap(([c, d]) => [[c, Math.min(d, a)], [Math.max(c, b), d]].filter(q => q[1] - q[0] > 0.02)); } for (const [a, b] of F0) add(ax, p, a, b, { w: w.id, s }, o); }
     else if (Math.abs(u[X]) > 0.98) for (const e of ['a', 'b']) if (deg.get(w[e]) === 1) add(ax, ancPos(f, ax, { w: w.id, e }), A[Y] - t, A[Y] + t, { w: w.id, e }, (e === 'b') === (u[X] > 0) ? 1 : -1); } }
   for (const o of f.openings) { const fr = openingFrame(f, o); if (fr) for (const [ax, X, Y] of AX) if (Math.abs(fr.u[X]) > 0.98) for (const k of [-1, 1]) add(ax, fr.c[X] + k * o.width / 2, fr.c[Y] - fr.w.thickness / 2, fr.c[Y] + fr.w.thickness / 2, { op: o.id, k }, 0); }
   const own = new Set(kin(it).map(q => q[1])); own.add(it);
@@ -2523,13 +2632,13 @@ function ancRow(f, it) {   // in der Leiste: jede Seite fest oder frei
    Griff 0–3 = Ecken (wie itemCorners), 4–7 = Kantenmitten oben, rechts, unten, links. Die gegenüberliegende Seite bleibt stehen. */
 const GRIPS = [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [1, 0], [0, 1], [-1, 0]];
 const ROUND_OBJ = /^(lampe|rauchmelder|pflanze|rundtisch|barhocker|pendel|spot|stehlampe|baum|speicher|hocker|beistelltisch|stehtisch|muelleimer|ventilator|schirm|grill)$/;
-const isRound = it => ROUND_OBJ.test(it.type) || isRiser(it) || (isStair(it) && stairType(it) === 'spiral'), canSize = it => !GANGS.has(it.type) && it.type !== 'meterriss';
+const isRound = it => ROUND_OBJ.test(it.type) || isRiser(it) || (isStair(it) && stairType(it) === 'spiral'), canSize = it => !GANGS.has(it.type) && it.type !== 'meterriss' && !isVor(it);
 const minSize = it => isStair(it) ? (isRun(it) ? [0.4, 0.25] : stairType(it) === 'spiral' ? [0.8, 0.8] : isUStair(it) ? [0.9, 0.6] : [0.8, 0.8]) : isPod(it) ? [0.3, 0.3] : [0.03, 0.03];
 const gripPos = (it, i) => { const v = turnV({ x: GRIPS[i][0] * it.w / 2, y: GRIPS[i][1] * it.d / 2 }, it.rot); return { x: it.x + v.x, y: it.y + v.y }; };
-const itemGrips = it => !canSize(it) || isRiser(it) || !bigEnough(it) ? [] : [0, 1, 2, 3, ...(isRound(it) ? [] : [4, 5, 6, 7].filter(i => (i % 2 ? it.d : it.w) * view.s > 64))];
+const itemGrips = it => isVor(it) ? (it.w * view.s > 40 ? [5, 7] : []) : !canSize(it) || isRiser(it) || !bigEnough(it) ? [] : [0, 1, 2, 3, ...(isRound(it) ? [] : [4, 5, 6, 7].filter(i => (i % 2 ? it.d : it.w) * view.s > 64))];
 function gripAt(x, y) {   // Griff unter dem Zeiger geht vor Maßzahlen
   if (tool !== 'select' || viewOnly() || !selection) return null; const f = F(), near = (p, r) => { const q = w2s(p); return Math.hypot(q.x - x, q.y - y) < r; }, R = lastPtrType === 'touch' ? 18 : 9;
-  if (selection.kind === 'item') { const it = findEl('item', selection.id, f); if (!it || itemOff(it)) return null; const r = Math.min(R, Math.max(5, Math.min(it.w, it.d) * view.s * 0.3)), i = itemGrips(it).find(i => near(gripPos(it, i), r)); return i == null ? null : { kind: 'itemCorner', id: it.id, index: i }; }
+  if (selection.kind === 'item') { const it = findEl('item', selection.id, f); if (!it || itemOff(it)) return null; const r = isVor(it) ? R : Math.min(R, Math.max(5, Math.min(it.w, it.d) * view.s * 0.3)), i = itemGrips(it).find(i => near(gripPos(it, i), r)); return i == null ? null : { kind: 'itemCorner', id: it.id, index: i }; }
   if (selection.kind === 'wall') { const w = findEl('wall', selection.id, f), e = w && wallEnds(f, w).find(e => near(e.p, R)); return e ? { kind: 'wallEnd', id: w.id, end: e.end } : null; }
   return null;
 }
@@ -2542,6 +2651,15 @@ function sizeItem(it, w, d, sx, sy) {   // sx/sy = Seite, die sich bewegt (0 = b
 }
 function reDock(f, it) {   // hängende Treppe nach dem Aufziehen: Lage an der Kante neu merken
   const q = isStair(it) && it.an && podById(f, it.an.id); if (q && isRun(it)) { const E = podEdge(q, it.an.side), W = stairEndW(it, it.an.k); it.an.t = r5((W.x - E.m.x) * E.u.x + (W.y - E.m.y) * E.u.y); }
+}
+function vorDrag(f, it, i, p) {   // Ende ziehen (5 = rechts, 7 = links) oder das ganze Stück an der Wand entlang
+  Object.assign(it, clone(ptr.it0)); const S = vorSeg(f, it); if (!S) return; const dl = (p.x - ptr.start.x) * S.u.x + (p.y - ptr.start.y) * S.u.y, tol = 12 / view.s, H = vorHoles(f, it).flatMap(h => [h.a + S.e0, h.b + S.e0]); let { a, b, e0, e1 } = S;
+  const snap = (v, L) => { const q = keys.alt ? null : [...L, ...H].filter(t => Math.abs(t - v) < tol).sort((x, y) => Math.abs(x - v) - Math.abs(y - v))[0]; return q ?? v; };
+  if (i === 5) e1 = clamp(snap(e0 + gridRound(e1 + dl - e0), [b]), e0 + 0.1, b); else if (i === 7) e0 = clamp(snap(e1 - gridRound(e1 - e0 - dl), [a]), a, e1 - 0.1); else { const w = e1 - e0, x = clamp(snap(e0 + gridRound(dl), [a, b - w]), a, b - w); e0 = x; e1 = x + w; }
+  vorEnds(it, S, e0, e1); vorFit(f, it);
+}
+function vorEnds(it, S, e0, e1) {   // Enden merken: an der Ecke oder mit Abstand
+  const l = e0 - S.a < 0.004, r = S.b - e1 < 0.004; if (l && r) { it.vr = 'full'; delete it.vo; delete it.vl; return; } it.vr = l ? 0 : r ? 1 : it.vr === 1 ? 1 : 0; it.vl = r3(e1 - e0); it.vo = r3(it.vr ? S.b - e1 : e0 - S.a); if (it.vo < 0.002) it.vo = 0;
 }
 function afterSize(f, it, moved = [], hits) { if (it.an) { reDock(f, it); return; } const keep = sidesOf(it, (ax, dir) => moved.some(m => m[0] === ax && m[1] === dir)); for (const [ax, dir] of moved) freeSide(it, ax, dir); if (it.place !== 'free') it.place = placeFromGaps(f, it); setSides(f, it, [...keep, ...hitSides(it, hits)]); }
 const axDir = v => { const ax = Math.abs(v.x) > 0.5 ? 'h' : 'v'; return [ax, Math.sign(ax === 'h' ? v.x : v.y)]; };
@@ -2650,7 +2768,49 @@ function drawChimney(it) {
   ctx.restore();
 }
 // Wandabstände: ausgewählt alle, sonst nur die festen
+function vorStudX(it) {   // Achsen der Ständer ab links
+  const sp = it.sp || 0.625, hw = 0.025, X = [hw]; for (let i = 1; i * sp < it.w - 0.1; i++) X.push(r3(i * sp)); if (it.w > 0.12) X.push(r3(it.w - hw)); return X;
+}
+const vorZat = top => s => { for (let i = 1; i < top.length; i++) if (s <= top[i].s + 1e-6) { const a = top[i - 1], b = top[i]; return a.z + (b.z - a.z) * clamp((s - a.s) / Math.max(1e-6, b.s - a.s), 0, 1); } return top[top.length - 1].z; };   // Oberkante an der Stelle s
+const vorStudAll = (it, H, zAt) => [...vorStudX(it).filter(x => !H.some(h => x > h.a - 0.03 && x < h.b + 0.03 && h.z0 < 0.01 && h.z1 > zAt(x) - 0.01)), ...H.flatMap(h => [h.a - 0.03, h.b + 0.03]).filter(x => x > 0.03 && x < it.w - 0.03)];   // auch neben jeder Öffnung einer
+const vorGaps = (it, H) => { const S = []; let x = 0; for (const h of [...H, { a: it.w, b: it.w }]) { if (h.a - x > 1e-3) S.push([x, h.a]); x = Math.max(x, h.b); } return S; };   // Stücke zwischen den Öffnungen
+function drawVor(f, it) {   // Streifen mit allen Schichten, an Fenstern und Türen unterbrochen
+  const q = w2s(it), s = view.s, D = it.d * s, W = it.w * s, S = vorGaps(it, vorHoles(f, it)), sel = sameRef(selection, 'item', it.id); ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(it.rot * Math.PI / 180); ctx.translate(-W / 2, -D / 2);
+  for (const [a, b] of S) {
+    ctx.save(); ctx.beginPath(); ctx.rect(a * s, 0, (b - a) * s, D); ctx.clip();
+    if (D < 5) { ctx.fillStyle = vorCol(it); ctx.fillRect(a * s, 0, (b - a) * s, D); }
+    else { let y = 0; for (const l of it.lay || []) {
+      const t = l.d / 1000 * s, V = VL[l.k]; ctx.fillStyle = VSTUD.has(l.k) ? '#fbfbf8' : V.c; ctx.fillRect(a * s, y, (b - a) * s, t);
+      if (VSTUD.has(l.k)) {
+        if (l.ins) { const p = Math.min(l.ins, l.d) / 1000 * s; ctx.fillStyle = '#f4e7ae'; ctx.fillRect(a * s, y, (b - a) * s, p); if (p > 5) { ctx.strokeStyle = '#c9ae4c'; ctx.lineWidth = 0.7; ctx.beginPath(); const st = Math.max(4, p * 0.55); for (let x = a * s, i = 0; x <= b * s + st; x += st, i++) i ? ctx.lineTo(x, y + (i % 2 ? p - 0.5 : 0.5)) : ctx.moveTo(x, y + 0.5); ctx.stroke(); } }
+        ctx.strokeStyle = l.k === 'holz' ? '#8a6233' : '#4d5a68'; ctx.lineWidth = Math.min(1.6, Math.max(0.8, t * 0.07));
+        for (const x of vorStudX(it)) { const w = 0.05 * s, x0 = clamp(x - 0.025, 0, Math.max(0, it.w - 0.05)) * s; if (l.k === 'holz') { ctx.fillStyle = V.c; ctx.fillRect(x0, y, w, t); ctx.strokeRect(x0, y, w, t); } else { ctx.beginPath(); ctx.moveTo(x0 + w, y + 0.8); ctx.lineTo(x0, y + 0.8); ctx.lineTo(x0, y + t - 0.8); ctx.lineTo(x0 + w, y + t - 0.8); ctx.stroke(); } }
+      }
+      y += t; if (t > 2 && y < D - 0.5) { ctx.strokeStyle = 'rgba(40,46,58,.45)'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(a * s, y); ctx.lineTo(b * s, y); ctx.stroke(); }
+    } }
+    ctx.restore(); ctx.strokeStyle = sel ? C.sel : C.wallEdge; ctx.lineWidth = sel ? 1.6 : 1; ctx.strokeRect(a * s, 0, (b - a) * s, D);
+  }
+  ctx.restore();
+}
+function drawVorDims(f, it) {   // ausgewählte Vorsatzwand: Länge, Abstand zur Ecke, lichtes Maß bis gegenüber
+  if (!sameRef(selection, 'item', it.id) || viewOnly()) return; const S = vorSeg(f, it); if (!S) return; const at = (t, c) => ({ x: S.P.x + S.u.x * t + S.n.x * c, y: S.P.y + S.u.y * t + S.n.y * c }), sg = -1, D = (t0, t1, k) => { if (t1 - t0 > 0.005) dimLine(at(t0, it.d), at(t1, it.d), sg * -18, fmt(t1 - t0), { force: true, ...dimLook('free'), act: { type: 'vor', id: it.id, k } }); };
+  if (it.vr !== 'full') { D(S.e0, S.e1, 'w'); D(S.a, S.e0, 'l'); D(S.e1, S.b, 'r'); }
+  const o = vorClear(f, it, S); if (o && o.L > 0.3) dimLine(o.A, o.B, 0, `fertig ${fmt(o.L)}`, { force: true, color: '#12805a' });
+}
+function vorClear(f, it, S = vorSeg(f, it)) {   // Platz vor der Vorsatzwand bis zur Wand (oder Vorsatzwand) gegenüber, auf 30 % der Länge, damit die Zahl nicht auf den Raummaßen liegt
+  if (!S || !S.r) return null; const t = S.e0 + (S.e1 - S.e0) * 0.3, A = { x: S.P.x + S.u.x * t + S.n.x * it.d, y: S.P.y + S.u.y * t + S.n.y * it.d }, Z = { x: A.x + S.n.x * 60, y: A.y + S.n.y * 60 }; let L = 99;
+  for (const e of roomEdges(S.r.points)) { const q = segIntersect(A, Z, e.a, e.b); if (q && q.t > 0 && q.u >= 0 && q.u <= 1) L = Math.min(L, q.t * 60); } if (L > 60) return null;
+  const n = { x: -S.n.x, y: -S.n.y }, E = { x: A.x + S.n.x * L, y: A.y + S.n.y * L }; L -= vorDepth(f, { x: E.x, y: E.y, w: 0.02, d: 0.02, rot: it.rot, z: 0, type: 'box' }, n, E); return { A, B: { x: A.x + S.n.x * L, y: A.y + S.n.y * L }, L: r3(L) };
+}
+async function editVorDim(f, act) {
+  const it = findEl('item', act.id, f), S = it && vorSeg(f, it); if (!S) return; const w = S.e1 - S.e0, cur = act.k === 'w' ? w : act.k === 'l' ? S.e0 - S.a : S.b - S.e1;
+  const r = await lenDialog(`${it.name}: ${{ w: 'Länge', l: 'Abstand links', r: 'Abstand rechts' }[act.k]}`, 'Neues Maß', fmt(cur), null, 'm', 'Links und rechts gelten so, wie man aus dem Raum auf die Wand schaut. Rückgängig mit ↶.', { zero: act.k !== 'w' }); if (!r) return; let { e0, e1 } = S;
+  if (act.k === 'w') { const v = clamp(r.v, 0.05, S.b - S.a); if (it.vr === 1) e0 = Math.max(S.a, e1 - v); else { e1 = Math.min(S.b, e0 + v); e0 = e1 - v; } if (r.v > S.b - S.a + 0.002) toast(`Hier sind nur ${fmt(S.b - S.a)} m Platz.`); }
+  else if (r.v + w > S.b - S.a + 0.002) { toast('Dafür ist die Wand zu kurz.'); return; } else if (act.k === 'l') { e0 = S.a + r.v; e1 = e0 + w; it.vr = 0; } else { e1 = S.b - r.v; e0 = e1 - w; it.vr = 1; }
+  vorEnds(it, S, e0, e1); changed();
+}
 function drawChimneyDims(f, it) {
+  if (isVor(it)) { drawVorDims(f, it); return; }
   const sel = sameRef(selection, 'item', it.id), [hx, hy] = chimHalf(it), gaps = chimGaps(f, it);
   // Maßlinie zur freien Seite hin versetzen, damit sie nicht auf den Raummaßen liegt
   const free = ax => { const q = gaps.filter(g => g.ax === ax).sort((a, b) => b.gap - a.gap)[0]; return q ? q.dir : 1; }, fx = free('h'), fy = free('v');
@@ -3275,7 +3435,8 @@ function draw() {
   if (vopt('dimOuter') && view.s > 8) drawOuterDims(f, quads);
   // Objekte
   drawFeeds(f);
-  for (const it of f.items) { if (itemOff(it) || isRiser(it)) continue; ctx.globalAlpha = tool === 'build' && !(it.type === 'hkv' && ausb.tab === 'boden') ? 0.3 : 1; drawItem(it); }
+  for (const it of vorsOf(f)) if (!itemOff(it)) { ctx.globalAlpha = tool === 'build' && ausb.tab !== 'wand' ? 0.45 : 1; drawVor(f, it); }
+  for (const it of f.items) { if (itemOff(it) || isRiser(it) || isVor(it)) continue; ctx.globalAlpha = tool === 'build' && !(it.type === 'hkv' && ausb.tab === 'boden') ? 0.3 : 1; drawItem(it); }
   ctx.globalAlpha = 1;
   drawPipes(f); for (const it of f.items) if (isRiser(it) && !itemOff(it)) drawRiser(it, f); drawStairTags(f);
   // Raumbeschriftung
@@ -4177,6 +4338,7 @@ async function editDim(act) {
   const f = F();
   if (act.type === 'chim') { await editChimDim(f, act); return; }
   if (act.type === 'size') { await editItemSize(f, act); return; }
+  if (act.type === 'vor') { await editVorDim(f, act); return; }
   if (act.type === 'hole' || act.type === 'eye') { await editHoleDim(f, act); return; }
   if (act.type === 'dorm') { await editDormDim(f, act); return; }
   if (act.type === 'opgap') { await openGapDlg(f, act.r, { o: act.id, k: act.k }, act.id); return; }
@@ -4399,6 +4561,8 @@ function drawHighlight(f, ref, color, lw) {
   else if (ref.kind === 'room') {
     pathPoly(el.points); ctx.stroke();
     if (ref === selection && !viewOnly() && !el.auto) for (const p of el.points) { const q = w2s(p); ctx.fillStyle = '#fff'; ctx.fillRect(q.x - 4, q.y - 4, 8, 8); ctx.strokeRect(q.x - 4, q.y - 4, 8, 8); }
+  } else if (ref.kind === 'item' && isVor(el)) {
+    pathPoly(itemCorners(el)); ctx.stroke(); if (ref === selection && !viewOnly() && tool === 'select') for (const i of itemGrips(el)) drawGrip(gripPos(el, i), turnV({ x: GRIPS[i][0], y: 0 }, el.rot), el.vr === 'full' || (i === 7 ? el.vr === 0 : el.vr === 1) && !el.vo);
   } else if (ref.kind === 'item') {
     const q = w2s(el); ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(el.rot * Math.PI / 180);
     const w = Math.max(el.w * view.s, 14) + 6, d = Math.max(el.d * view.s, 14) + 6; ctx.strokeRect(-w / 2, -d / 2, w, d); ctx.restore();
@@ -4522,6 +4686,10 @@ function drawToolPreview(f, deg) {
     if (!isTouch()) { const [it, m] = toolItem(f, mouseW); ctx.save(); ctx.globalAlpha = 0.75; drawRiser(it, f, true); ctx.restore(); if (m) drawSnapMark(m); hud = m && m.pipe ? 'Klick: Rohr ans offene Ende setzen' : 'Klick: ' + riserName(it); }
   } else if (tool === 'pipe') {
     hud = pipePreview(f);
+  } else if (tool === 'build' && ausb.tab === 'wand') {
+    if (!isTouch()) { const v = vorHit(f, mouseW, 4 / view.s), E = !v && vorEdge(f, mouseW), T = vorTpl(ausb.vt); if (v) { pathPoly(itemCorners(v)); ctx.strokeStyle = C.sel; ctx.lineWidth = 2; ctx.stroke(); hud = 'Klick: Aufbau zeigen'; }
+      else if (E && vorNear(E)) { const o = vorTaken(f, E, E.q); if (!o) { const it = vorMake(f, E, vorLay(T[3]), T[4]); ctx.save(); ctx.globalAlpha = 0.65; drawVor(f, it); ctx.restore(); pathPoly(itemCorners(it)); ctx.strokeStyle = C.sel; ctx.lineWidth = 1.5; ctx.stroke(); hud = `Klick: ${T[2]}, ${cm1(it.d)}`; } else hud = 'Klick: Aufbau zeigen'; }
+      else if (E) { pathPoly(E.r.points); ctx.strokeStyle = C.hov; ctx.lineWidth = 2; ctx.stroke(); hud = 'Klick: ' + E.r.name; } }
   } else if (tool === 'build') {
     const r = roomAt(f, mouseW); if (!isTouch() && r && !sameRef(selection, 'room', r.id)) { pathPoly(r.points); ctx.strokeStyle = C.hov; ctx.lineWidth = 2; ctx.stroke(); hud = 'Klick: ' + r.name; }
   } else if (tool === 'riss') {
@@ -4700,7 +4868,7 @@ function hitTest(f, p, opt = {}) {
     if (Math.abs(al) <= o.width / 2 && Math.abs(ac) <= Math.max(fr.w.thickness / 2, tol)) return { kind: 'opening', id: o.id };
   }
   for (let i = f.items.length - 1; i >= 0; i--) {
-    if (itemOff(f.items[i])) continue;
+    if (itemOff(f.items[i]) || isVor(f.items[i])) continue;
     const it = f.items[i], a = -it.rot * Math.PI / 180, dx = p.x - it.x, dy = p.y - it.y;
     const lx = dx * Math.cos(a) - dy * Math.sin(a), ly = dx * Math.sin(a) + dy * Math.cos(a);
     if (Math.abs(lx) <= Math.max(it.w / 2, tol) && Math.abs(ly) <= Math.max(it.d / 2, tol) && (it.type !== 'treppe' || stairPath(it).progress(lx, ly) != null)) return { kind: 'item', id: it.id };
@@ -4713,6 +4881,7 @@ function hitTest(f, p, opt = {}) {
     const g = dimGeom(d), a = w2s(g.P), b = w2s(g.Q), mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     if (projOnSeg(ps, a, b).d < pxTol() || dist(ps, mid) < 22) return { kind: 'dim', id: d.id };
   }
+  const vz = hasVor(f) && vorHit(f, p, 2 / view.s); if (vz) return { kind: 'item', id: vz.id };
   const w = wallUnder(f, p); if (w) return { kind: 'wall', id: w.id };
   if (tool !== 'link') { const q = dormHit(f, p); if (q) return q; }
   if (!opt.noNodes && !viewOnly()) { const ho = stairsInto(f).find(it => holeHas(it, p)); if (ho) return { kind: 'hole', id: ho.id }; }
@@ -4852,6 +5021,7 @@ function toolDown(p, e) {
     }
     // Wände und Ecken sind fest: Ziehen verschiebt die Ansicht, geändert wird nur über die Maße (abschaltbar unter 🧲)
     if (wallsFixed() && (hh.kind === 'wall' || hh.kind === 'node')) { ptr.mode = 'clickpan'; ptr.hit = hh; return; }
+    if (hh.kind === 'item' && hasVor(f)) { const v = findEl('item', hh.id, f); if (isVor(v) && (v.vr === 'full' || !sameRef(selection, 'item', v.id))) { ptr.mode = 'clickpan'; ptr.hit = hh; return; } }   // von Ecke zu Ecke: sitzt fest
     if (/^(pipe|dorm)$/.test(hh.kind) && !sameRef(selection, hh.kind, hh.id)) { ptr.mode = 'clickpan'; ptr.hit = hh; return; }   // erst antippen, dann ziehen
     selection = { kind: hh.kind === 'roomVertex' ? 'room' : hh.kind === 'dimEnd' ? 'dim' : hh.kind === 'itemCorner' ? 'item' : hh.kind === 'wallEnd' ? 'wall' : hh.kind === 'pipePt' ? 'pipe' : hh.kind === 'holeEdge' ? 'hole' : hh.kind, id: hh.id };
     ptr.mode = 'drag'; ptr.hit = hh; if (hh.kind === 'holeEdge') ptr.orig = clone(findEl('hole', hh.id, f).holeOff || null); if (hh.kind === 'pipe' || hh.kind === 'pipePt') ptr.orig = clone(findEl('pipe', hh.id, f));
@@ -4930,6 +5100,8 @@ function toolDown(p, e) {
   } else if (tool === 'shaft') {
     const [it] = toolItem(f, p); fltShow('t:schacht'); for (const fl of project.floors) fl.items.push(fl === f ? it : chimCopy(it, fl)); autoHold(f, it);
     selection = { kind: 'item', id: it.id }; setTool('select'); changed(); openSheet(); toast(`Schacht gesetzt${project.floors.length > 1 ? ', in allen Stockwerken' : ''}. ${isMobile() ? 'Unten' : 'Rechts'} festlegen, welche Leitungen hineinkommen.`, 4500);
+  } else if (tool === 'build' && ausb.tab === 'wand') {
+    vorClick(f, p);
   } else if (tool === 'build') {
     const r = roomAt(f, p); if (!r) { toast('Hier ist kein Raum. Erst mit „Raum“ in den umschlossenen Bereich tippen.'); return; }
     selection = { kind: 'room', id: r.id }; renderPanel(); openSheet(); showRoom(r); requestDraw();
@@ -5017,6 +5189,7 @@ function applyDrag(p) {
     if (Math.abs(dd) > 1e-6) { if (moveGroup(ptr.sk, ptr.group, { x: nx * dd, y: ny * dd })) ptr.applied = off; }
   } else if (hh.kind === 'item' || hh.kind === 'itemCorner') {
     const it = findEl('item', hh.id, f), lb = GANGS.has(it.type) && hh.kind === 'item' && !keys.shift ? lbPick(f, p) : null;
+    if (isVor(it)) { vorDrag(f, it, hh.kind === 'itemCorner' ? hh.index : 0, p); dirty3d = true; return; }
     if (lb && lbFits(f, lb)) { it.lb = { ...lb, ...(ptr.it0.lb && ptr.it0.lb.q != null ? { q: ptr.it0.lb.q } : {}) }; it.z = ptr.it0.z; lbSet(f, it); ptr.snap = null; syncPipes(false); dirty3d = true; return; }   // ins Fenster gezogen
     if (it.lb) { delete it.lb; it.place = 'wall'; it.z = ptr.it0.z; ptr.orig = { ...ptr.orig, x: p.x, y: p.y, back: true }; ptr.start = { ...ptr.start, x: p.x, y: p.y }; }
     if (isPod(it) && it.an) dockRoot(f, it);   // beim Ziehen am Podest kommen alle Treppen mit
@@ -5115,6 +5288,7 @@ function deleteSelection() {
 function duplicateItem() {
   if (selection && selection.kind === 'dorm') { dupDorm(F(), findEl('dorm', selection.id)); return; }
   if (!selection || selection.kind !== 'item') return;
+  if (isVor(findEl('item', selection.id))) { vorCopyDlg(F(), findEl('item', selection.id)); return; }
   const f = F(), it = findEl('item', selection.id, f), c = { ...clone(it), id: uid(), x: r3(it.x + 0.3), y: r3(it.y + 0.3), photos: [] };
   delete c.hold; delete c.anc; delete c.ancS; c.place = 'free'; unlinkItem(c); if (c.lb) { if (f.items.some(q => q !== it && q.lb && q.lb.o === c.lb.o && q.lb.s === -c.lb.s)) c.z = r3(c.z + 0.1); else c.lb.s = -c.lb.s; }
   if (isChim(it)) { const cid = it.cid; c.cid = uid(); delete c.hold; for (const [fl] of chimAll(cid)) if (fl !== f) fl.items.push(chimCopy(c, fl)); }
@@ -5124,7 +5298,7 @@ function duplicateItem() {
 function rotateItem(deg) {
   if (['stair', 'chimney', 'shaft', 'riser', 'item'].includes(tool)) { toolRot = (toolRot + (deg < 0 ? 270 : 90)) % 360; requestDraw(); return; }
   if (!selection || selection.kind !== 'item') return;
-  const it = findEl('item', selection.id); if (it.lb) { it.lb.s = -it.lb.s; changed(); return; } if (it.an && isStair(it)) {   // am Podest: nächste freie Seite
+  const it = findEl('item', selection.id); if (isVor(it)) { toast('Eine Vorsatzwand steht immer an ihrer Mauer und lässt sich nicht drehen.'); return; } if (it.lb) { it.lb.s = -it.lb.s; changed(); return; } if (it.an && isStair(it)) {   // am Podest: nächste freie Seite
     const f = F(), s0 = it.an.side, t0 = it.an.t, q = podById(f, it.an.id), r = roomAt(f, q), go = n => { it.an.side = (s0 + n * (deg < 0 ? 3 : 1)) % 4; it.an.t = t0; delete it.an.c; syncDocks(f); };
     const frei = [1, 2, 3].find(n => { go(n); return !f.items.some(o => o !== it && (isStair(o) || isPod(o)) && itemOverlap(it, o)) && !(r && itemCorners({ ...it, w: it.w - 0.02, d: it.d - 0.02 }).some(c => !pointInPoly(c, r.points))); }); go(frei || 1); changed(); return;
   } if (it.an) dockRoot(F(), it);
@@ -5271,10 +5445,11 @@ function renderToolOpts() {
     placeBtns(); placeHint(); return;
   }
   if (tool === 'build') {
-    if (isMobile() && selection && selection.kind === 'room') return;   // am Handy steht alles in der Leiste unten, oben bleibt Platz für den Plan
-    el.append(...[['boden', '🧱 Fußboden'], ['decke', '⬜ Decke']].map(([v, l]) => btn(l, () => setAusb(v), ausb.tab === v ? 'chip active' : 'chip')));
+    if (isMobile() && selection && /^(room|item)$/.test(selection.kind)) return;   // am Handy steht alles in der Leiste unten, oben bleibt Platz für den Plan
+    el.append(...AUSB_TABS.map(([v, l]) => btn(l, () => setAusb(v), ausb.tab === v ? 'chip active' : 'chip')));
     if (ausb.tab === 'decke') el.append(...[['plat', 'Platten'], ['prof', 'Profile']].map(([k, l]) => btn((ausb[k] ? '✓ ' : '') + l, () => { ausb[k] = !ausb[k]; renderToolOpts(); requestDraw(); })));
-    el.append(btn('📋 Material', () => matDlg(selection && selection.kind === 'room' ? 'room' : 'floor'))); if (mobile) hint('Raum antippen'); return;
+    if (ausb.tab === 'wand') el.append(smallSel(VOR_TPL.map(q => [q[0], q[2]]), vorTpl(ausb.vt)[0], v => { ausb.vt = v; if (!selection || selection.kind !== 'item') renderPanel(); requestDraw(); }, 'Aufbau der nächsten Vorsatzwand'));
+    el.append(btn('📋 Material', () => matDlg(selection && selection.kind === 'room' ? 'room' : 'floor'))); if (mobile) hint(ausb.tab === 'wand' ? 'Wand antippen' : 'Raum antippen'); return;
   }
   if (tool === 'dorm') {
     const fl = F().roof && F().roof.type === 'flach', mk = (title, opts, val, set) => { const e = h('select', { title, style: 'padding:5px 6px' }, opts.map(([v, l]) => h('option', { value: v }, l))); e.value = val; e.onchange = () => set(e.value); return e; }, up = () => { renderToolOpts(); requestDraw(); }; if (fl) dormSel.t = 'win';
@@ -5892,6 +6067,8 @@ function fillPanel(p) {
       [run.a, run.b].some(id => N(f, id).cut) ? h('button', { onclick: () => { for (const id of [run.a, run.b]) delete N(f, id).cut; changed(); toast('Wieder eine Wand.'); } }, '🔗 Wieder verbinden') : null,
       run.walls.length > 1 ? h('button', { title: 'Nur das angetippte Stück zwischen den anstoßenden Wänden löschen', onclick: () => { removeWall(f, el.id); cleanupNodes(f); selection = null; changed(); toast('Teilstück gelöscht. Rückgängig mit ↶.'); } }, '✂ Nur dieses Teilstück löschen') : null));
     if (!elev.on) p.append(h('h3', {}, 'Wandansicht'), h('div', { class: 'btns', style: 'margin-top:4px' }, ['n', 'm'].map(sd => h('button', { class: 'primary', title: 'Diese Seite von vorne zeigen: Schalter, Steckdosen, Türen und Durchgänge setzen', onclick: () => { openWallSide(f, el, sd); closeSheetOnMobile(); } }, '🔲 ' + wallSideName(f, el, sd)))));
+    const VS = wallSides(f, el).map(q => { const E = vorE(q.r, q.e); return [q, E, vorsAt(f, E)]; }).filter(q => q[0].e.L > 0.1), vn = VS.reduce((s, q) => s + q[2].length, 0);
+    if (VS.length) p.append(h('h3', { 'data-sub': vn ? String(vn) : '' }, 'Wand davorsetzen'), h('div', { class: 'list' }, VS.map(([q, E, V]) => h('div', { class: 'it', title: 'Trockenbau, wedi oder OSB vor diese Wand setzen', onclick: () => { if (elev.on) closeElev(); ausb.tab = 'wand'; if (!V.length) { ausb.vt = ausb.vt || 'weiss'; } setTool('build'); if (V.length) vorPick(V[0]); else vorPut(f, E); openSheet(); } }, h('span', { class: 'swatch', style: `background:${V.length ? vorCol(V[0]) : 'transparent'}` }), h('span', { class: 'grow' }, `In „${q.r.name || 'Raum'}“`), h('span', { class: 'sub' }, V.length ? `${vorShort(V[0])} · ${cm1(V[0].d)}` : '+ davorsetzen')))));
     const ops = f.openings.filter(o => run.walls.some(w => w.id === o.wallId));
     if (ops.length) {
       p.append(h('h3', {}, 'Öffnungen in dieser Wand'));
@@ -5927,9 +6104,9 @@ function fillPanel(p) {
       wfl != null ? h('div', {}, h('b', {}, fmt(wfl) + ' m²'), h('span', {}, 'Wohnfläche')) : h('div', {}, h('b', {}, fmt(A * roomH(f, el), 1) + ' m³'), h('span', {}, 'Volumen'))));
     if (wfl != null) p.append(h('div', { class: 'muted', style: 'font-size:12px;margin:-4px 0 10px' }, 'Wohnfläche unter der Schräge: unter 1 m Höhe nichts, 1 bis 2 m zur Hälfte, darüber ganz.'));
     if (cutA > 0.005) p.append(h('div', { class: 'muted', style: 'font-size:12px;margin:-4px 0 10px' }, `Schornstein (${fmt(cutA)} m²) ist abgezogen.`));
-    roomHeights(p, f, el); p.append(h('h3', {}, 'Ausbau'), h('div', { class: 'list' }, h('div', { class: 'it', title: 'Raum tiefer oder höher legen, z. B. Vorraum zum Hauseingang', onclick: () => lvlDlg(f, el) }, h('span', {}, '🪜'), h('span', { class: 'grow' }, 'Bodenhöhe'), h('span', { class: 'sub' }, lvText(lvR(el)))), [['boden', '🧱', 'Fußbodenaufbau', el.fb ? cm1(fbSum(el)) : 'planen'], ['decke', '⬜', 'Decke abhängen', el.dk ? `${cm1(el.dk.drop)} → ${fmt(roomH(f, el))} m` : 'planen']].map(([k, ic, n, t]) => h('div', { class: 'it', onclick: () => openBuild(el, k) }, h('span', {}, ic), h('span', { class: 'grow' }, n), h('span', { class: 'sub' }, t)))),
-      el.fb || el.dk ? h('div', { class: 'btns' }, h('button', { onclick: () => matDlg('room') }, '📋 Material für diesen Raum')) : '');
-    const its = f.items.filter(it => itemIn(f, it, el) && (!hasLvl(f) || roomAt(f, it) === el));
+    roomHeights(p, f, el); p.append(h('h3', {}, 'Ausbau'), h('div', { class: 'list' }, h('div', { class: 'it', title: 'Raum tiefer oder höher legen, z. B. Vorraum zum Hauseingang', onclick: () => lvlDlg(f, el) }, h('span', {}, '🪜'), h('span', { class: 'grow' }, 'Bodenhöhe'), h('span', { class: 'sub' }, lvText(lvR(el)))), [['boden', '🪵', 'Fußbodenaufbau', el.fb ? cm1(fbSum(el)) : 'planen'], ['decke', '⬜', 'Decke abhängen', el.dk ? `${cm1(el.dk.drop)} → ${fmt(roomH(f, el))} m` : 'planen'], ['wand', '🧱', 'Vorsatzwand', (n => n ? `${n} gesetzt` : 'planen')(vorsIn(f, el).length)]].map(([k, ic, n, t]) => h('div', { class: 'it', onclick: () => openBuild(el, k) }, h('span', {}, ic), h('span', { class: 'grow' }, n), h('span', { class: 'sub' }, t)))),
+      vorRoomNote(f, el), el.fb || el.dk || vorsIn(f, el).length ? h('div', { class: 'btns' }, h('button', { onclick: () => matDlg('room') }, '📋 Material für diesen Raum')) : '');
+    const its = f.items.filter(it => !isVor(it) && itemIn(f, it, el) && (!hasLvl(f) || roomAt(f, it) === el));
     if (el.auto) p.append(foldEnd(), h('div', { class: 'hint' }, '🔗 An die Wände gekoppelt – verschiebst du Wände, passt sich der Raum automatisch an.',
       h('div', { class: 'btns' }, h('button', { onclick: () => { el.auto = null; changed(); } }, 'Entkoppeln (frei bearbeiten)'))));
     else if (el.shape) {
@@ -5949,6 +6126,8 @@ function fillPanel(p) {
         h('span', {}, elIcon('item', it)), h('span', { class: 'grow' }, it.name))));
       p.append(list);
     }
+  } else if (kind === 'item' && isVor(el)) {
+    p.append(textRow('Name', () => el.name, v => el.name = v, { focus: 'name' })); vorPanel(p, f, el);
   } else if (kind === 'item') {
     p.append(textRow('Name', () => el.name, v => el.name = v, { focus: 'name' }));
     if (el.an && isStair(el)) p.append(selectRow('Am Podest', [['nach', 'führt vom Boden hinauf'], ['von', 'geht weiter nach oben']], () => el.an.k, v => { const q = podById(f, el.an.id), A = el.an; if (q && v !== A.k) { setDock(f, el, q, v, A.side, A.t); el.steps = null; } }),
@@ -6060,7 +6239,7 @@ const norm1 = t => t.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').rep
 function libTile(it) {
   const pic = h('span', { class: 'ic' }, it.ic), tk = thumbKey(it.key); if (thumbs.get(tk)) pic.replaceChildren(h('img', { src: thumbs.get(tk), alt: '', draggable: 'false' })); else if (!thumbs.has(tk)) pic.dataset.thumb = it.key;
   return h('button', { class: libKey === it.key ? 'active' : '', onclick: () => {
-    const T1 = { treppe: 'stair', schornstein: 'chimney', schacht: 'shaft', meterriss: 'riss', strang: 'riser' }[it.key]; if (T1) { setTool(T1); closeSheetOnMobile(); return; }
+    const T1 = { treppe: 'stair', schornstein: 'chimney', schacht: 'shaft', meterriss: 'riss', strang: 'riser' }[it.key]; if (it.key === 'vorsatz') { selection = null; openBuild(null, 'wand'); closeSheetOnMobile(); return; } if (T1) { setTool(T1); closeSheetOnMobile(); return; }
     libKey = it.key; gangPick(libKey); toolRot = 0; renderPanel(); renderToolOpts(); closeSheetOnMobile(); requestDraw(); } }, pic, it.name);
 }
 function renderLibrary(p) {
@@ -6081,7 +6260,7 @@ function renderLibrary(p) {
 /* Vorschaubilder: das echte 3D-Modell, klein gezeichnet, sobald der Bereich aufgeklappt ist. false = geht nicht, dann bleibt das Zeichen */
 const thumbs = new Map(), thumbKey = k => k + (gangKey(k) ? '|' + (project.settings.swp || '') : ''); let thumbR = null, thumbRun = 0, thumbOff = 0;
 function thumbShot(key) {
-  if (/^(podest|schornstein|schacht|meterriss|strang)$/.test(key)) return false;
+  if (/^(podest|schornstein|schacht|meterriss|strang|vorsatz)$/.test(key)) return false;
   try {
     if (!thumbR) { const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(144, 108, false); r.outputColorSpace = THREE.SRGBColorSpace; const sc = new THREE.Scene(), sun = new THREE.DirectionalLight(0xffffff, 2.4); sun.position.set(2, 4, 3.5); sc.add(new THREE.HemisphereLight(0xffffff, 0x9a968c, 2), sun); thumbR = { r, sc, cam: new THREE.PerspectiveCamera(24, 4 / 3, 0.01, 200) }; }
     const p = { x: 0, y: 0 }, it = key === 'treppe' ? newStair(F(), p) : newItem(F(), key, p), g = itemMesh(it), { r, sc, cam } = thumbR; sc.add(g); g.updateMatrixWorld(true);
@@ -6199,7 +6378,7 @@ function renderOverview(p, f) {
 
   roofSection(p, f);
   if (viewOnly()) {
-    const ro = (l, v) => h('div', { class: 'row ro' }, h('label', {}, l), h('div', {}, v)), mt = f.pipes.length || f.rooms.some(r => r.fb || r.dk) || f.items.some(it => it.type === 'schacht' || isRiser(it) || GANGS.has(it.type));
+    const ro = (l, v) => h('div', { class: 'row ro' }, h('label', {}, l), h('div', {}, v)), mt = f.pipes.length || hasVor(f) || f.rooms.some(r => r.fb || r.dk) || f.items.some(it => it.type === 'schacht' || isRiser(it) || GANGS.has(it.type));
     heightBox(p, f); p.append(h('h3', {}, 'Stockwerk'), ro('Höhenlage', fmt(f.elevation) + ' m'), ro('Deckenstärke', cmText(f.slab)),
       h('div', { class: 'btns', 'data-nofold': 1 }, mt ? h('button', { onclick: () => matDlg('floor') }, '📋 Materialliste') : null),
       h('p', { class: 'muted', style: 'font-size:12px;margin-top:12px' }, 'Am Handy siehst du dir alles an, trägst nachgemessene Raummaße und Rohbauhöhen ein und änderst Maße von Fenstern, Türen und Objekten. Gezeichnet wird am Rechner. ', h('span', { class: 'sync-info' }, syncText()), ` · Version ${APP_VERSION}`));
@@ -6211,7 +6390,7 @@ function renderOverview(p, f) {
   p.append(numRow('Deckenstärke', () => f.slab, v => f.slab = v, { min: 0 }));
   if (!f.roof) joistRows(p, f);
   if (okffb(f) > 0) p.append(h('div', { class: 'muted', style: 'font-size:12px;margin:2px 0 6px' }, `Die Deckenstärke ist mit ${cm1(okffb(f))} Fußbodenaufbau. Rohbau- und Raumhöhe stehen unter „Höhen“.`));
-  if (f.pipes.length || f.rooms.some(r => r.fb || r.dk) || f.items.some(it => it.type === 'schacht' || isRiser(it) || GANGS.has(it.type))) p.append(h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => matDlg('floor') }, '📋 Materialliste')));
+  if (f.pipes.length || hasVor(f) || f.rooms.some(r => r.fb || r.dk) || f.items.some(it => it.type === 'schacht' || isRiser(it) || GANGS.has(it.type))) p.append(h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => matDlg('floor') }, '📋 Materialliste')));
   const dupB = h('button', { onclick: () => dupFloorDlg(f) }); dupB.innerHTML = svg('copy') + 'Duplizieren';
   p.append(h('div', { class: 'btns' }, dupB,
     project.floors.length > 1 ? h('button', { class: 'danger', onclick: () => delFloorDlg(f) }, 'Löschen') : null));
@@ -6362,7 +6541,7 @@ function remapFloorIds(nf) {
   for (const o of nf.openings) o.wallId = map.get(o.wallId);
   for (const r of nf.rooms) if (r.auto) r.auto.nodes = r.auto.nodes.map(x => map.get(x));
   nf.fix = (nf.fix || []).map(x => ({ ...x, id: uid(), a: map.get(x.a), b: map.get(x.b) })).filter(x => x.a && x.b);
-  for (const r of nf.rooms) if (r.st) r.st = map.get(r.st); for (const it of nf.items) { for (const k of ['von', 'nach']) if (it[k]) it[k] = map.get(it[k]); if (it.an) it.an.id = map.get(it.an.id); if (it.lb) it.lb.o = map.get(it.lb.o); it.photos = []; if (isChim(it) || isRiser(it)) { delete it.hold; delete it.anc; delete it.ancS; } else { for (const ax in it.hold || {}) it.hold[ax].w = map.get(it.hold[ax].w); for (const a of Object.values(it.anc || {})) for (const q of ['w', 'o', 'op', 'r']) if (a[q]) a[q] = map.get(a[q]); } }
+  for (const r of nf.rooms) if (r.st) r.st = map.get(r.st); for (const it of nf.items) { for (const k of ['von', 'nach']) if (it[k]) it[k] = map.get(it[k]); if (it.an) it.an.id = map.get(it.an.id); if (it.lb) it.lb.o = map.get(it.lb.o); if (it.on) it.on.w = map.get(it.on.w); it.photos = []; if (isChim(it) || isRiser(it)) { delete it.hold; delete it.anc; delete it.ancS; } else { for (const ax in it.hold || {}) it.hold[ax].w = map.get(it.hold[ax].w); for (const a of Object.values(it.anc || {})) for (const q of ['w', 'o', 'op', 'r']) if (a[q]) a[q] = map.get(a[q]); } }
   for (const r of [...nf.openings.filter(o => o.hold).map(o => o.hold.r), ...nf.dims.filter(d => d.op).flatMap(d => [d.op.a, d.op.b])]) for (const k of ['w', 'o', 'n']) if (r[k]) r[k] = map.get(r[k]);
   for (const r of [...nf.rooms, ...nf.walls, ...nf.openings, ...nf.dims]) { if (r.photos) r.photos = []; delete r.views; delete r.quads; }   // auch Wandfotos in 3D
   for (const p of nf.pipes) { p.photos = []; for (const k of ['e1', 'e2']) if (p[k]) p[k] = map.has(p[k].id) ? { ...p[k], id: map.get(p[k].id) } : null; }
@@ -7280,10 +7459,48 @@ const FL_TPL = [
   ['OSB, Trittschall, Trockenestrich, Parkett (leicht)', [['osb', 22], ['tsd', 20], ['trock', 20], ['parkett', 14]]],
   ['Ohne Heizung: Dämmung, Estrich, Fliesen', [['eps', 80], ['folie'], ['ct', 50], ['fliese', 15]]],
 ];
+// Vorsatzwand, von der Mauer zum Raum
+const VL = {
+  luft: { n: 'Abstand zur Mauer', c: '#eef1f5', d: [5, 10, 15, 20, 30, 50, 80, 100, 120, 150], v: 10 },
+  kleb: { n: 'Ansetzbinder (Batzen)', c: '#d9d0be', d: [5, 10, 15, 20], v: 10 },
+  cw: { n: 'CW-Profile (Ständer)', c: '#b9c3cd', d: [50, 75, 100], v: 50 },
+  cd: { n: 'CD-Profile mit Direktabhänger', c: '#b9c3cd', d: [27], v: 27 },
+  holz: { n: 'Kantholz / Lattung', c: '#d9b27c', d: [24, 30, 40, 60, 80, 100], v: 60 },
+  daemm: { n: 'Dämmplatte', c: '#f2e3a0', d: [20, 30, 40, 50, 60, 80, 100], v: 40 },
+  osb: { n: 'OSB-Platte', c: '#d8b26a', d: [12, 15, 18, 22], v: 15, t: 'OSB' },
+  gkb: { n: 'Gipskarton weiß (GKB)', c: '#f7f6f2', d: [9.5, 12.5, 15, 18], v: 12.5, t: 'weiß' },
+  gkbi: { n: 'Gipskarton grün (GKBI, feuchte Räume)', c: '#a9cfa4', d: [9.5, 12.5, 15, 18], v: 12.5, t: 'grün' },
+  gkf: { n: 'Gipskarton Feuerschutz (GKF)', c: '#efd6d2', d: [12.5, 15, 18], v: 12.5, t: 'Feuerschutz' },
+  gf: { n: 'Gipsfaserplatte', c: '#e6e0cf', d: [10, 12.5, 15, 18], v: 12.5, t: 'Gipsfaser' },
+  wedi: { n: 'wedi Bauplatte', c: '#8fb6dc', d: [4, 6, 10, 12.5, 20, 30, 40, 50, 60, 80, 100], v: 20, t: 'wedi' },
+  fliese: { n: 'Fliesen mit Kleber', c: '#9fb3bd', d: [10, 12, 15], v: 12, t: 'Fliesen' },
+  own: { n: 'Eigene Schicht', c: '#c8c8d0', d: [5, 10, 20, 30, 50], v: 10 },
+};
+const VSTUD = new Set(['cw', 'cd', 'holz']), VBOARD = new Set(['osb', 'gkb', 'gkbi', 'gkf', 'gf', 'wedi']), VGK = new Set(['gkb', 'gkbi', 'gkf']);
+const cwL = ins => [['luft', 10], ['cw', 50, ins]];
+const VOR_TPL = [   // Kürzel, kurzer Name, langer Name, Schichten, Ständerabstand
+  ['weiss', '⬜ Weiß', 'Trockenbau weiß', [...cwL(40), ['gkb', 12.5]], 0.625],
+  ['gruen', '🟩 Grün', 'Trockenbau grün, zweilagig (Bad)', [...cwL(40), ['gkbi', 12.5], ['gkbi', 12.5]], 0.625],
+  ['wedi', '🟦 wedi', 'wedi auf Ständern (Dusche)', [...cwL(40), ['wedi', 20]], 0.6],
+  ['osb', '🟫 OSB', 'OSB und weiß (trägt schwere Lasten)', [...cwL(40), ['osb', 15], ['gkb', 12.5]], 0.625],
+  ['osbg', '', 'OSB und grün', [...cwL(40), ['osb', 15], ['gkbi', 12.5]], 0.625],
+  ['osbo', '', 'nur OSB (Werkstatt, Keller)', [...cwL(0), ['osb', 18]], 0.625],
+  ['schmal', '', 'schmal: CD-Profile und weiß', [['cd', 27], ['gkb', 12.5]], 0.625],
+  ['direkt', '', 'direkt aufgeklebt, weiß', [['kleb', 10], ['gkb', 12.5]], 0.625],
+  ['direktg', '', 'direkt aufgeklebt, grün', [['kleb', 10], ['gkbi', 12.5]], 0.625],
+  ['wedid', '', 'wedi direkt aufgeklebt', [['kleb', 10], ['wedi', 20]], 0.6],
+  ['rohr', '', 'Vorwand mit Platz für Rohre, grün', [['luft', 120], ['cw', 50, 0], ['gkbi', 12.5], ['gkbi', 12.5]], 0.625],
+];
+const vorTpl = k => VOR_TPL.find(q => q[0] === k) || VOR_TPL[0], vorLay = T => T.map(([k, d, ins]) => ({ k, d, ...(ins ? { ins } : {}) }));
+const VOR_SP = [[0.625, '62,5 cm (üblich)'], [0.6, '60 cm (wedi)'], [0.5, '50 cm'], [0.417, '41,7 cm (Fliesen)'], [0.3125, '31,25 cm'], [0.3, '30 cm (dünne wedi-Platten)'], [0.25, '25 cm']];
+const vorSame = (it, T) => JSON.stringify((it.lay || []).map(l => [l.k, l.d, l.ins || 0])) === JSON.stringify(vorLay(T[3]).map(l => [l.k, l.d, l.ins || 0])) && Math.abs((it.sp || 0.625) - T[4]) < 1e-6;
+const vorName = l => l.k === 'own' && l.n ? l.n : VL[l.k].n, vorFront = it => { const L = it.lay || []; return L[L.length - 1] || null; }, vorCol = it => { const l = vorFront(it); return l ? VL[l.k].c : '#f7f6f2'; };
+const vorShort = it => { const T = VOR_TPL.find(q => vorSame(it, q)); if (T && T[1]) return T[1].slice(T[1].indexOf(' ') + 1); const b = [...new Set((it.lay || []).filter(l => VL[l.k].t).map(l => VL[l.k].t))]; return b.length ? b.join(' + ') : 'ohne Platten'; };
 const SCREED = new Set(['ct', 'ca', 'trock']), COVER = new Set(['parkett', 'laminat', 'fliese', 'fluessig']);
 const OSB_F = [['2050x625', 2.05, 0.625, '2,05 × 0,625 m (Nut + Feder)'], ['2500x625', 2.5, 0.625, '2,50 × 0,625 m (Nut + Feder)'], ['2500x675', 2.5, 0.675, '2,50 × 0,675 m (Nut + Feder)'], ['2500x1250', 2.5, 1.25, '2,50 × 1,25 m (stumpf)']];
 const FBH_PIPE = { '14x2': [14, 80], '16x2': [16, 100], '17x2': [17, 100], '20x2': [20, 120] };   // Außendurchmesser mm, Heizkreis höchstens m
 const FBH_VA = [[0.1, '10 cm (Bad, Fensterzone)'], [0.125, '12,5 cm'], [0.15, '15 cm (üblich)'], [0.2, '20 cm (Nebenräume)']];
+const VOR_F = (gk => ({ gkb: gk, gkbi: gk, gkf: gk, osb: OSB_F, gf: [['1500x1000', 1.5, 1, '1,50 × 1,00 m'], ['2500x1250', 2.5, 1.25, '2,50 × 1,25 m']], wedi: [['2500x600', 2.5, 0.6, '2,50 × 0,60 m'], ['1250x600', 1.25, 0.6, '1,25 × 0,60 m']] }))([['2000x1250', 2, 1.25, '2,00 × 1,25 m'], ['2500x1250', 2.5, 1.25, '2,50 × 1,25 m'], ['2600x1250', 2.6, 1.25, '2,60 × 1,25 m'], ['3000x1250', 3, 1.25, '3,00 × 1,25 m'], ['2600x600', 2.6, 0.6, '2,60 × 0,60 m'], ['2000x600', 2, 0.6, '2,00 × 0,60 m']]);   // Plattenformate
 const GKP = [['2000x1250', 2, 1.25, '2,00 × 1,25 m'], ['2500x1250', 2.5, 1.25, '2,50 × 1,25 m'], ['2600x600', 2.6, 0.6, '2,60 × 0,60 m'], ['2000x600', 2, 0.6, '2,00 × 0,60 m (allein tragbar)']];
 const GK_ART = [['gkb', 'GKB (normal)'], ['gkbi', 'GKBI (grün, für Bad)'], ['gkf', 'GKF (Feuerschutz)']];
 // Abhängerabstand in m je Lastklasse 0,15 / 0,30 / 0,50 kN/m²: doppelter Rost nach Abstand der Grundprofile, einfacher nach Abstand der Tragprofile
@@ -7433,6 +7650,42 @@ function matRoof(add, f) {   // Hölzer mit Stückzahl und Längen, auf 10 cm au
   if (T) for (const A of roofGeo(f).adds) if (A.on) { const D = A.D, win = D.t === 'win'; add('Dachfenster und Gauben', 'df' + (win ? D.w + 'x' + D.h + A.flat : D.form + D.w), win ? `${A.flat ? 'Lichtkuppel' : 'Dachfenster'} ${dormSize(D)}` : `${D.cutE && D.form === 'sattel' ? 'Zwerchhaus' : DORMS[D.form]}, ${dormSize(D)}`, 1, 'Stück'); const m2 = win ? 0 : dormClad(roofGeo(f), A); if (m2 > 0.1) add('Dachfenster und Gauben', 'gv' + D.clad, `Gaube verkleiden, ${(CLADS[D.clad] || CLADS.putz)[0]}`, m2, 'm²', { info: 'Wangen und Front ohne Fenster' }); }
   if (T) add('Dachdeckung', 'cov' + f.id, (ROOF_COVERS.find(q => q[0] === f.roof.cover) || ROOF_COVERS[0])[1], T.area, 'm²', { info: 'Dachfläche mit Überständen' });
 }
+function matVor(add, brd, S, floors, room) {   // Vorsatzwände: Platten, Profile, Dämmung, Schrauben, Spachtel
+  const K = 'Vorsatzwand', cw = {}, uw = {}, cdL = [], udL = [], wood = {};
+  for (const f of floors) for (const it of room ? vorsIn(f, room) : vorsOf(f)) {
+    const L = it.lay || [], A = vorArea(f, it), H = vorHoles(f, it), top = vorTop(f, it), zAt = vorZat(top), sp = it.sp || 0.625, st = L.find(l => VSTUD.has(l.k)), hs = [zAt(0), zAt(it.w)], floorL = vorGaps(it, H.filter(h => h.z0 < 0.01)).map(([a, b]) => b - a), topL = top.slice(1).map((p, i) => Math.hypot(p.s - top[i].s, p.z - top[i].z)), sum = a => a.reduce((s, v) => s + v, 0);
+    const doors = H.filter(h => h.z0 < 0.01).sort((a, b) => a.a - b.a), P = [{ x: 0, y: 0 }]; for (const h of doors) if (h.z1 < zAt((h.a + h.b) / 2) - 0.02) P.push({ x: h.a, y: 0 }, { x: h.a, y: h.z1 }, { x: h.b, y: h.z1 }, { x: h.b, y: 0 }); P.push({ x: it.w, y: 0 }, ...[...top].reverse().map(p => ({ x: p.s, y: p.z })));
+    const B = L.filter(l => VBOARD.has(l.k)); let t = 0, nb = 0, last = null, pf = '';
+    for (const l of L) {
+      if (VBOARD.has(l.k)) {
+        const pv = B[B.indexOf(l) - 1], FF = VOR_F[l.k].filter(q => l.f ? q[0] === l.f : pv && pv.k === l.k && pf ? q[0] === pf : q[0] !== '2000x600'), free = !st || (pv && pv.k === 'osb'), wp = l.k === 'wedi', nm = { gkb: 'Gipskartonplatte GKB weiß', gkbi: 'Gipskartonplatte GKBI grün', gkf: 'Gipskartonplatte GKF', gf: 'Gipsfaserplatte', osb: 'OSB/3-Platte', wedi: 'wedi Bauplatte' }[l.k]; let best = null;
+        for (const F0 of FF.length ? FF : VOR_F[l.k]) for (const dir of ['v', 'h']) { if (dir === 'v' && !free && Math.abs(F0[2] / sp - Math.round(F0[2] / sp)) > 0.03) continue; const key = 'v' + l.k + l.d + F0[0], q = layBoards(P, F0[1], F0[2], dir, { stock: clone(S(key)), step: dir === 'h' && !free ? sp : 0, shift: nb % 2 ? F0[2] / 2 : 0, nf: l.k === 'osb' && F0[2] < 1 }), c = q.n * F0[1] * F0[2] + (q.ends + q.longs) * 0.12; if (!best || c < best.c) best = { c, key, F0, q }; }
+        S(best.key); Object.assign(S(best.key), best.q.stock); brd(K, best.key, `${nm} ${mmText(l.d)}, ${best.F0[3]}`, best.q.n, best.F0[1], best.F0[2], A); t += l.d; nb++; pf = best.F0[0]; last = { l, q: best.q };
+        const front = !B.slice(B.indexOf(l) + 1).length, glued = L.some(q => q.k === 'kleb');
+        if (st) {
+          if (wp) add(K, 'vteller' + t, `Schnellbauschrauben mit Dämmstoffteller für wedi, ca. ${Math.ceil((t + 15) / 5) * 5} mm`, A / (sp * 0.3), 'Stück', { pack: 100, pn: 'Paket', info: 'Richtwert alle 30 cm je Ständer' });
+          else { const len = [25, 35, 45, 55, 70].find(v => v >= t + 10) || 70, wd = st.k === 'holz'; add(K, 'vs' + (l.k === 'gf') + wd + len, `${l.k === 'gf' ? 'Gipsfaserschrauben 3,9' : 'Schnellbauschrauben 3,5'} × ${l.k === 'gf' ? Math.max(30, len) : len}${wd ? ', Grobgewinde für Holz' : ', Feingewinde für Metall'}`, A * (front || l.k === 'osb' ? 11 : 4) * 0.625 / sp, 'Stück', { pack: [250, 1000], pn: 'Paket', info: 'vordere Lage alle 25 cm' }); }
+        } else if (!glued && l === B[0]) add(K, 'vkl', 'Kleber für die Platten auf der Mauer', A * 4, 'kg', { pack: 25, pn: 'Sack', info: 'Richtwert 4 kg je m²' });
+      } else if (l.k === 'kleb') { const w = B[0] && B[0].k === 'wedi'; add(K, w ? 'vklw' : 'vkleb', w ? 'Flexkleber für wedi' : 'Ansetzbinder', A * 5, 'kg', { pack: w ? 25 : 30, pn: 'Sack', info: 'Richtwert 5 kg je m²' }); }
+      else if (l.k === 'daemm') add(K, 'vd' + l.d, `Dämmplatte ${l.d} mm`, A * 1.05, 'm²', { pack: r3(Math.max(1, Math.floor(480 / l.d)) * 0.5), pn: 'Paket', info: '5 % Verschnitt' });
+      else if (l.k === 'fliese') { add(K, 'vfli', 'Wandfliesen', A * 1.1, 'm²', { pack: 1.44, pn: 'Paket', info: '10 % Verschnitt' }); add(K, 'vflk', 'Flexkleber für Fliesen', A * 4, 'kg', { pack: 25, pn: 'Sack', info: '4 kg je m²' }); add(K, 'vflf', 'Fugenmörtel', A * 0.5, 'kg', { pack: 5, pn: 'Beutel', info: '0,5 kg je m²' }); }
+      else if (l.k === 'own') add(K, 'vown' + (l.n || '') + l.d, `${vorName(l)}, ${mmText(l.d)}`, A, 'm²');
+    }
+    if (st) {
+      const X = vorStudAll(it, H, zAt), lens = X.flatMap(x => { const T = zAt(x), out = []; let y = 0; for (const h of H.filter(h => x > h.a - 0.001 && x < h.b + 0.001)) { out.push(Math.min(h.z0, T) - y); y = h.z1; } out.push(T - y); return out; }).filter(v => v > 0.05), beam = H.flatMap(h => [h.z0 > 0.05 ? h.b - h.a : 0, h.z1 < zAt((h.a + h.b) / 2) - 0.05 ? h.b - h.a : 0]).filter(Boolean), rails = [...floorL, ...topL, ...beam], band = sum(floorL) + sum(topL) + sum(hs);
+      if (st.k === 'cw') { (cw[st.d] = cw[st.d] || []).push(...lens); (uw[st.d] = uw[st.d] || []).push(...rails); }
+      else if (st.k === 'cd') { cdL.push(...lens); udL.push(...rails); const n = lens.reduce((s, v) => s + Math.max(1, Math.ceil(v / 1.25)), 0); add(K, 'vdir', 'Direktabhänger für CD 60/27', n, 'Stück', { pack: 50, pn: 'Paket', info: 'alle 1,25 m je Profil' }); add(K, 'vln', 'Blechschrauben LN 3,5 × 11', n * 2, 'Stück', { pack: 100, pn: 'Paket', info: '2 je Direktabhänger' }); add(K, 'vdue', 'Drehstiftdübel 6 × 40', n, 'Stück', { pack: 100, pn: 'Paket' }); }
+      else (wood[st.d] = wood[st.d] || []).push(...lens, ...rails);
+      add(K, 'vdue', 'Drehstiftdübel 6 × 40', [...floorL, ...topL, ...hs].reduce((s, l) => s + Math.ceil(l / 0.8) + 1, 0), 'Stück', { pack: 100, pn: 'Paket', info: 'Anschluss an Boden, Decke und Seiten, Richtwert alle 80 cm' });
+      if (st.k !== 'holz') add(K, 'vband' + (st.k === 'cw' ? st.d : 30), `Trennwandband ${st.k === 'cw' ? ({ 50: 50, 75: 70, 100: 95 }[st.d] || st.d) : 30} mm`, band, 'm', { pack: 30, pn: 'Rolle', info: 'unter alle Anschlussprofile' });
+      if (st.ins) add(K, 'vmw' + st.ins, `Trennwand-Dämmplatte Mineralwolle ${st.ins} mm`, A * 1.05, 'm²', { pack: r3(Math.max(1, Math.round(600 / st.ins)) * 0.75), pn: 'Paket', info: '5 % Verschnitt' });
+    }
+    if (last) { const J = last.q.ends + last.q.longs, tile = L.some(l => l.k === 'fliese'); if (last.l.k === 'wedi') add(K, 'vwf', 'wedi-Fugen abdichten (Kleb- und Dichtmasse oder Dichtband)', J + sum(hs) + sum(floorL), 'm', { info: 'Plattenstöße, Ecken und Bodenanschluss, Verbrauch laut Hersteller' }); else if (last.l.k !== 'osb') { add(K, 'vspa', 'Fugenspachtel', A * (B.length > 1 ? 0.5 : 0.3), 'kg', { pack: [5, 25], pn: 'Sack', info: '0,3 kg je m², zweilagig 0,5 kg' }); if (J > 0.05 && !tile) add(K, 'vfb', 'Fugendeckstreifen', J, 'm', { pack: [25, 75], pn: 'Rolle', info: 'alle sichtbaren Fugen' }); add(K, 'vtr', 'Trennstreifen für Decke und Seiten', sum(topL) + sum(hs), 'm', { pack: 50, pn: 'Rolle' }); } }
+  }
+  const bars = (lens, BB) => { const m = Math.max(...lens), ok = BB.filter(b => b >= m - 1e-3); return (ok.length ? ok : [BB[BB.length - 1]]).map(b => cutBars(lens, b)).sort((a, b) => a.n * a.B - b.n * b.B || a.B - b.B)[0]; }, put = (key, nm, lens, BB) => { if (!lens.length) return; const c = bars(lens, BB); add(K, key + c.B, `${nm}, ${fmt(c.B)} m`, c.n, 'Stangen', { info: `${fmt(c.m, 1)} m eingebaut`, unit: 1 }); };
+  for (const d in cw) { put('vcw' + d, `CW-Profil ${d}`, cw[d], [2.6, 2.75, 3, 3.5, 4]); put('vuw' + d, `UW-Profil ${d}`, uw[d], [4]); } put('vcd', 'CD-Profil 60/27', cdL, CD_LEN); put('vud', 'UD-Profil 28/27', udL, [3]);
+  for (const d in wood) add(K, 'vho' + d, `Latte / Kantholz ${d} × 50 mm, gehobelt und trocken`, wood[d].reduce((s, v) => s + v, 0) * 1.1, 'm', { info: '10 % Verschnitt' });
+}
 function matCalc(list, o = {}) {
   const M = new Map(), stock = {}, res = 1 + (project.settings.reserve || 0) / 100, S = k => stock[k] = stock[k] || newStock(), cd = {}, ud = [], rolls = {}, skirt = [];
   const add = (sec, key, n, need, u, x = {}) => { const e = M.get(key) || { sec, key, n, need: 0, u, ...x }; e.need += need; if (x.info) e.info = x.info; M.set(key, e); return e; };
@@ -7480,9 +7733,10 @@ function matCalc(list, o = {}) {
   if (skirt.length) add('Fußboden', 'sockel', 'Sockelleisten', skirt.reduce((a, b) => a + b, 0) * 1.05, 'm', { pack: 2.5, pn: 'Leiste' });
   for (const p in rolls) { const c = cutRolls(rolls[p], packOf('rohr' + p, [100, 200, 500]).sort((a, b) => a - b)), sum = rolls[p].reduce((a, b) => a + b, 0); add('Fußbodenheizung', 'rohr' + p, `Heizrohr ${p.replace('x', ' × ')} mm`, sum, 'm', { buy: c.list.length ? ringText(c.list, 'Rolle', 'Rollen') : 'Rolle zu kurz für den längsten Heizkreis', info: `${rolls[p].length} Heizkreise, jeder aus einem Stück`, pack: [100, 200, 500], pn: 'Rolle' }); }
   if (o.hkv) for (const f of o.hkv) for (const it of f.items) if (it.type === 'hkv') { const n = it.hk || hkvNeed(f, it).reduce((s, [, c]) => s + c.n, 0); if (!n) continue; const H = 'Fußbodenheizung'; add(H, 'hkv' + n, `Heizkreisverteiler mit ${n} Heizkreisen`, 1, 'Stück'); add(H, 'hks' + HKV_W(n), `Verteilerschrank Unterputz, ca. ${Math.round(HKV_W(n) * 1000)} mm breit`, 1, 'Stück', { info: 'Breite je nach Hersteller etwas anders' }); add(H, 'klemm', 'Klemmverschraubungen für das Heizrohr', n * 2, 'Stück', { info: '2 je Heizkreis' }); add(H, 'stell', 'Stellantriebe (wenn je Raum geregelt wird)', n, 'Stück'); }
+  if (o.floors) matVor(add, brd, S, o.floors, o.scope === 'room' ? list[0][1] : null);
   if (o.floors) matSwitch(add, o.floors, o.scope === 'room' ? list[0][1] : null);
   if (o.floors && o.scope !== 'room') { matPipes(add, S, o.floors); for (const f of o.floors) matRoof(add, f); }
-  const rank = e => [/^(gk|rohr|osb\d|lt|ht)/, /^cd/, /^ud$/, /^lv$/, /^(dir|nonius)/, /^kreuz/].findIndex(q => q.test(e.key)) + 1 || 9, out = [...M.values()].sort((a, b) => a.sec === b.sec ? rank(a) - rank(b) : 0);
+  const rank = e => [/^(gk|rohr|osb\d|lt|ht|v(gk|gf|osb|wedi)\S*\dx\d)/, /^(cd|vcw|vuw|vcd|vud|vho)/, /^ud$/, /^lv$/, /^(dir|nonius)/, /^kreuz/].findIndex(q => q.test(e.key)) + 1 || 9, out = [...M.values()].sort((a, b) => a.sec === b.sec ? rank(a) - rank(b) : 0);
   for (const e of out) {
     if (e.L) { const n = Math.ceil(e.need * res - 1e-6); e.buy = `${n} Platten`; e.info = `${fmt(n * e.L * e.W, 1)} m² für ${fmt(e.area, 1)} m², ${Math.max(0, Math.round(100 - 100 * e.area / (n * e.L * e.W)))} % Rest`; e.needT = fmt(e.area, 1) + ' m²'; continue; }
     if (e.unit) { e.buy = `${Math.ceil(e.need * res - 1e-6)} Stangen`; e.needT = e.info; e.info = ''; continue; }
@@ -7723,8 +7977,9 @@ const ausbSub = (f, r) => [r.fb && `Boden ${cm1(fbSum(r))}`, dropOf(f, r) && `De
 function renderBuild(p, f) {
   if (isMobile()) renderToolOpts();
   const r = selection && selection.kind === 'room' ? findEl('room', selection.id, f) : null, xb = h('button', { class: 'icon-btn', title: 'Ausbau schließen', onclick: () => setTool('select') }); xb.innerHTML = svg('x');
-  const title = '🛠 Ausbau' + (r ? ' · ' + r.name : ''); setSheetTitle(title);
-  p.append(h('h2', {}, h('span', { style: 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, title), xb), segBtns([['boden', '🧱 Fußboden'], ['decke', '⬜ Decke']], ausb.tab, setAusb));
+  const vs = ausb.tab === 'wand' && selection && selection.kind === 'item' && findEl('item', selection.id, f), title = '🛠 Ausbau' + (r ? ' · ' + r.name : isVor(vs) ? ' · ' + vs.name : ''); setSheetTitle(title);
+  p.append(h('h2', {}, h('span', { style: 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, title), xb), segBtns(AUSB_TABS, ausb.tab, setAusb));
+  if (ausb.tab === 'wand') { renderVor(p, f, r); return; }
   if (!r) {
     p.append(h('div', { class: 'hint' }, f.rooms.length ? (isTouch() ? 'Raum antippen' : 'Raum im Plan anklicken') + ' oder hier wählen.' : 'Erst Räume anlegen: Werkzeug „Raum“, dann in den umschlossenen Bereich tippen.'));
     p.append(h('div', { class: 'list' }, f.rooms.map(q => h('div', { class: 'it', onclick: () => { selection = { kind: 'room', id: q.id }; renderPanel(); requestDraw(); } }, h('span', { class: 'swatch', style: `background:${q.color}` }), h('span', { class: 'grow' }, q.name), h('span', { class: 'sub' }, ausbSub(f, q) || 'noch offen')))));
@@ -7732,6 +7987,109 @@ function renderBuild(p, f) {
     return;
   }
   (ausb.tab === 'boden' ? buildFloor : buildCeil)(p, f, r);
+}
+const AUSB_TABS = [['boden', '🪵 Fußboden'], ['decke', '⬜ Decke'], ['wand', '🧱 Wand']];
+/* ---------- Ausbau: Vorsatzwand ---------- */
+const vorNear = E => E.d < Math.max(0.7, 40 / view.s);   // nah genug an einer Wand
+const vorTaken = (f, E, q) => vorsAt(f, E).find(v => { const u = vorU(v), t = (q.x - v.x) * u.x + (q.y - v.y) * u.y; return Math.abs(t) <= v.w / 2; });
+const vorPick = it => { selection = { kind: 'item', id: it.id }; renderToolOpts(); renderPanel(); requestDraw(); dirty3d = true; };
+function vorPut(f, E, T = vorTpl(ausb.vt)) {
+  const n0 = vorsOf(f).length, it = vorAdd(f, vorMake(f, E, vorLay(T[3]), T[4])); selection = { kind: 'item', id: it.id }; changed(); renderToolOpts();
+  if (!n0) toast(`${T[2]} gesetzt: ${cm1(it.d)} dick. Was an der Wand steht, rückt davor. ${isMobile() ? 'Unten' : 'Rechts'} den Aufbau ändern.`, 5000); return it;
+}
+function vorClick(f, p) {
+  const v = vorHit(f, p, (lastPtrType === 'touch' ? 12 : 4) / view.s), E = !v && vorEdge(f, p); if (v) { vorPick(v); openSheet(); return; } if (!E) { toast(f.rooms.length ? 'Bitte im Raum nahe an eine Wand klicken.' : 'Erst Räume anlegen: Werkzeug „Raum“, dann in den umschlossenen Bereich tippen.'); return; }
+  if (!vorNear(E)) { selection = { kind: 'room', id: E.r.id }; renderToolOpts(); renderPanel(); openSheet(); requestDraw(); return; }
+  const o = vorTaken(f, E, E.q); if (o) { vorPick(o); openSheet(); return; } vorPut(f, E); openSheet();
+}
+const vorHead = t => h('div', { class: 'muted', style: 'font-size:12.5px;font-weight:600;margin:14px 0 6px' }, t);
+function renderVor(p, f, r) {
+  const it = selection && selection.kind === 'item' ? findEl('item', selection.id, f) : null;
+  if (isVor(it)) { p.append(h('div', { class: 'btns', style: 'margin:0 0 10px' }, h('button', { onclick: () => { selection = null; renderToolOpts(); renderPanel(); requestDraw(); dirty3d = true; } }, '+ Nächste Wand'))); vorPanel(p, f, it); p.append(h('div', { class: 'btns', style: 'margin-top:14px', 'data-nofold': 1 }, h('button', { class: 'ghost danger', onclick: () => { deleteSelection(); renderToolOpts(); } }, 'Vorsatzwand löschen'))); return; }
+  const T = vorTpl(ausb.vt), L = vorsOf(f);
+  p.append(h('div', { class: 'hint' }, r ? 'Wand wählen oder im Plan nahe an die Wand klicken.' : `Aufbau wählen, dann im Plan nahe an eine Wand ${isTouch() ? 'tippen' : 'klicken'}. Jede Schicht lässt sich danach ändern.`),
+    vorHead('Aufbau'), h('div', { class: 'list' }, VOR_TPL.map(q => h('div', { class: 'it' + (q === T ? ' cur' : ''), onclick: () => { ausb.vt = q[0]; renderToolOpts(); renderPanel(); requestDraw(); } }, h('span', { class: 'swatch', style: `background:${VL[q[3][q[3].length - 1][0]].c}` }), h('span', { class: 'grow', style: 'white-space:normal' }, q[2]), h('span', { class: 'sub' }, cm1(vorMm(vorLay(q[3])) / 1000))))));
+  if (r) { const S = roomSides(f, r, roomEdges(r.points)).map(([l, e]) => { const E = vorE(r, e); return [l, E, vorsAt(f, E)]; }), free = S.filter(q => !q[2].length);
+    p.append(vorHead(`Wände in „${r.name}“`), h('div', { class: 'list' }, S.map(([l, E, V]) => h('div', { class: 'it', onclick: () => V.length ? vorPick(V[0]) : vorPut(f, E) }, h('span', { class: 'swatch', style: `background:${V.length ? vorCol(V[0]) : 'transparent'}` }), h('span', { class: 'grow' }, l + ' · ' + fmt(E.e.L) + ' m'), h('span', { class: 'sub' }, V.length ? `${vorShort(V[0])} · ${cm1(V[0].d)}` : '+ davorsetzen')))),
+      h('div', { class: 'btns' }, free.length > 1 ? h('button', { onclick: () => { for (const q of free) vorAdd(f, vorMake(f, q[1], vorLay(T[3]), T[4])); changed(); toast(`Vor ${free.length} Wände gesetzt. Rückgängig mit ↶.`); } }, free.length === S.length ? 'Vor alle Wände setzen' : 'Vor alle übrigen Wände setzen') : null, S.some(q => q[2].length) ? h('button', { class: 'primary', onclick: () => matDlg('room') }, '📋 Material') : null), vorRoomNote(f, r)); return; }
+  if (L.length) p.append(vorHead(`Schon gesetzt (${L.length})`), h('div', { class: 'list' }, L.map(v => vorIt(v))), h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => matDlg('floor') }, '📋 Materialliste')));
+}
+const vorIt = v => h('div', { class: 'it', onclick: () => vorPick(v) }, h('span', { class: 'swatch', style: `background:${vorCol(v)}` }), h('span', { class: 'grow' }, v.name), h('span', { class: 'sub' }, `${vorShort(v)} · ${cm1(v.d)}`));
+function vorRoom(f, r) {   // was vom Raum übrig bleibt: { A, w, d }
+  const L = vorsIn(f, r); if (!L.length) return null; const A = Math.max(0, roomArea(f, r) - L.reduce((s, v) => s + v.w * v.d, 0)), E = roomEdges(r.points); if (E.length !== 4) return { A, n: L.length };
+  const t = E.map(e => Math.max(0, ...vorsAt(f, vorE(r, e)).map(v => v.d))); return { A, n: L.length, w: r3(E[0].L - t[1] - t[3]), d: r3(E[1].L - t[0] - t[2]) };
+}
+const vorRoomNote = (f, r) => { const q = vorRoom(f, r); return q ? h('div', { class: 'hint' }, `Fertig mit Vorsatz${q.n > 1 ? 'wänden' : 'wand'}: ${fmt(q.A)} m²${q.w ? `, ${fmt(Math.max(q.w, q.d))} × ${fmt(Math.min(q.w, q.d))} m` : ''}. Die blauen Raummaße im Plan bleiben die Maße von Mauer zu Mauer.`) : ''; };
+const xesc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function vorSvg(it) {   // Schnitt von oben: Mauer, Profile, Dämmung, Platten, Raum
+  const L = it.lay || [], D = vorMm(L), k = D ? clamp(120 / D, 0.7, 1.7) : 1, x0 = 46, x1 = 208, y0 = 30, H = L.map(l => Math.max(5, l.d * k)), px = (x1 - x0) / 0.86, id = 'vh' + String(it.id).replace(/\W/g, ''), sp = it.sp || 0.625, X = [x0 + 0.1 * px, x0 + (0.1 + sp) * px].concat(sp < 0.33 ? [x0 + (0.1 + 2 * sp) * px] : []), txt = (x, y, t, c = '', an = 'start') => `<text x="${x}" y="${y}" text-anchor="${an}" class="${c}">${xesc(t)}</text>`; let y = y0, o = '', studs = false; const lab = [];
+  L.forEach((l, i) => {
+    const t = H[i], V = VL[l.k], m = y + t / 2; o += `<rect x="${x0}" y="${y}" width="${x1 - x0}" height="${t}" fill="${VSTUD.has(l.k) || l.k === 'luft' ? '#fcfcf9' : V.c}"/>`;
+    if (l.k === 'kleb') o += `<rect x="${x0}" y="${y}" width="${x1 - x0}" height="${t}" fill="#fcfcf9"/>` + [0.12, 0.42, 0.72].map(q => `<ellipse cx="${x0 + q * px}" cy="${m}" rx="15" ry="${t / 2}" fill="${V.c}" stroke="#8d8370" stroke-width=".7"/>`).join('');
+    if (VSTUD.has(l.k)) { studs = true; const p = Math.min(1, (l.ins || 0) / l.d) * t; if (p) { let d = `M${x0} ${y + p - 2}`; const st = clamp(p * 0.3, 5, 11); for (let x = x0, j = 0; x < x1; x += st, j++) d += `C${x + st * 0.7} ${j % 2 ? y + 2 : y + p - 2} ${x + st * 0.3} ${j % 2 ? y + p - 2 : y + 2} ${x + st} ${j % 2 ? y + p - 2 : y + 2}`; o += `<rect x="${x0}" y="${y}" width="${x1 - x0}" height="${p}" fill="#f4e7ae"/><g clip-path="url(#${id}c${i})"><path d="${d}" fill="none" stroke="#c9ae4c"/></g><clipPath id="${id}c${i}"><rect x="${x0}" y="${y}" width="${x1 - x0}" height="${p}"/></clipPath>`; }
+      for (const x of X) if (x + 14 < x1) o += l.k === 'holz' ? `<rect x="${x - 7}" y="${y}" width="14" height="${t}" fill="${V.c}" stroke="#8a6233"/><path d="M${x - 7} ${y}l14 ${t}M${x + 7} ${y}l-14 ${t}" stroke="#8a6233" stroke-width=".6"/>` : `<path d="M${x + 13} ${y + 1.5}H${x}V${y + t - 1.5}H${x + 13}" fill="none" stroke="#3f4d5c" stroke-width="2.4" stroke-linejoin="round"/>`; }
+    if (l.k === 'wedi') o += `<path d="M${x0} ${y + 1}H${x1}M${x0} ${y + t - 1}H${x1}" stroke="#7d868f" stroke-width="2"/>`;
+    if (l.k === 'osb') { let d = ''; for (let j = 0; j < 26; j++) d += `M${x0 + 4 + j * 6.1} ${y + 2 + (j * 37 % 100) / 100 * Math.max(1, t - 4)}l5 ${j % 2 ? 1 : -1}`; o += `<path d="${d}" stroke="#a37c34" stroke-width=".8"/>`; }
+    o += `<path d="M${x0} ${y + t}H${x1}" stroke="#4a5162" stroke-width=".8"/>`; lab.push([m, `${vorNameS(l)}`, mmText(l.d) + (l.ins ? ` · ${l.ins} mm Dämmung` : '')]); y += t; });
+  const yb = y; let ly = 8; const T = lab.map(([m, a, b], i) => { const r = lab.length - 1 - i, v = Math.max(ly + 8, Math.min(m, yb + 22 - r * 25)); ly = v + 17; return `<path d="M${x1} ${m}L${x1 + 9} ${v}h4" fill="none" stroke="var(--muted)" stroke-width=".7"/>${txt(x1 + 16, v, a, 'b2')}${txt(x1 + 16, v + 11, b)}`; }).join(''), h1 = Math.max(yb + (studs ? 40 : 22), ly + 4), hs = Array.from({ length: 16 }, (_, i) => `M${x0 - 24 + i * 13} ${y0}l26 -26`).join(''), box = h('div', { class: 'hsvg vor' });
+  box.innerHTML = `<svg viewBox="0 0 352 ${r3(h1)}" role="img" aria-label="Schnitt durch die Vorsatzwand, ${cm1(it.d)} dick"><clipPath id="${id}m"><rect x="${x0}" y="4" width="${x1 - x0}" height="${y0 - 4}"/></clipPath><rect x="${x0}" y="4" width="${x1 - x0}" height="${y0 - 4}" fill="#d9a184"/><path d="${hs}" stroke="#a8674a" clip-path="url(#${id}m)"/><path d="M${x0} ${y0}H${x1}" stroke="#4a5162" stroke-width="1.6"/><text x="${(x0 + x1) / 2}" y="21" text-anchor="middle" style="fill:#4b2517;font-weight:700">Mauer</text>${o}<path d="M${x0} ${yb}H${x1}" stroke="#1f232b" stroke-width="1.8"/>
+    ${D ? `<path class="dl hi" d="M36 ${y0}V${yb}M32 ${y0}h8M32 ${yb}h8"/>${txt(30, (y0 + yb) / 2 + 4, fmt(D / 10, Math.round(D * 10) % 10 ? 2 : D % 10 ? 1 : 0), 'b hi', 'end')}${txt(30, (y0 + yb) / 2 + 15, 'cm', '', 'end')}` : ''}${studs ? `<path class="dl" d="M${X[0]} ${yb + 10}H${X[1]}M${X[0]} ${yb + 6}v8M${X[1]} ${yb + 6}v8"/>${txt((X[0] + X[1]) / 2, yb + 22, 'Ständer alle ' + cm1(sp), '', 'middle')}${txt((x0 + x1) / 2, yb + 35, 'Raum', 'b2', 'middle')}` : txt((x0 + x1) / 2, yb + 15, 'Raum', 'b2', 'middle')}${T}</svg>`; return box;
+}
+const vorNameS = l => l.k === 'own' && l.n ? l.n.slice(0, 22) : { luft: 'Abstand', kleb: 'Ansetzbinder', cw: `CW-Profil ${fmt(l.d, 0)}`, cd: 'CD-Profil 60/27', holz: 'Kantholz', daemm: 'Dämmplatte', osb: 'OSB-Platte', gkb: 'Gipskarton weiß', gkbi: 'Gipskarton grün', gkf: 'Gipskarton GKF', gf: 'Gipsfaserplatte', wedi: 'wedi Bauplatte', fliese: 'Fliesen', own: 'Eigene Schicht' }[l.k];
+function vorArea(f, it) {   // sichtbare Fläche ohne Fenster und Türen
+  const T = vorTop(f, it); let A = 0; for (let i = 1; i < T.length; i++) A += (T[i].s - T[i - 1].s) * (T[i].z + T[i - 1].z) / 2; for (const h of vorHoles(f, it)) A -= (h.b - h.a) * Math.max(0, Math.min(h.z1, it.h) - h.z0); return Math.max(0, r3(A));
+}
+function vorWarn(f, it) {
+  const L = it.lay || [], W = [], stud = L.find(l => VSTUD.has(l.k)), i0 = L.indexOf(stud), sp = it.sp || 0.625, wd = L.filter(l => l.k === 'wedi').reduce((s, l) => s + l.d, 0), gk = L.filter(l => VBOARD.has(l.k) && l.k !== 'wedi'), r = roomAt(f, { x: it.x + vorN(it).x * it.d, y: it.y + vorN(it).y * it.d }, true), wet = r && /bad|wc|dusch|wasch|toilet/i.test(r.name || ''), ext = it.on && houseRing(f) && houseRing(f).walls.has(it.on.w);
+  if (!L.some(l => VBOARD.has(l.k) || l.k === 'own')) W.push('Vorne fehlt noch eine Platte: „+ Schicht hinzufügen“.');
+  if (stud && stud.ins > stud.d) W.push(`${stud.ins} mm Dämmung passen nicht in ${fmt(stud.d, 0)} mm Profile.`);
+  if (stud && wd && !gk.length && wd < 20 && sp > 0.301) W.push('wedi unter 20 mm braucht Ständer alle 30 cm. Sonst 20 mm nehmen.'); else if (stud && wd && sp > 0.601) W.push('Für wedi dürfen die Ständer höchstens 60 cm auseinander sein.');
+  if (L.some(l => l.k === 'wedi' && l.d < 10) && stud && !gk.length) W.push('wedi mit 4 oder 6 mm nur vollflächig auf festen Grund kleben.'); if (L.some(l => l.k === 'kleb') && wd && wd < 20) W.push('wedi unter 20 mm nicht auf Batzen setzen, sondern vollflächig kleben.');
+  if (stud && L.some(l => l.k === 'fliese') && gk.length === 1 && !wd && VGK.has(gk[0].k) && sp > 0.42) W.push('Für Fliesen auf nur einer Gipskartonlage: Ständer alle 41,7 cm oder zweilagig beplanken.');
+  if (wet && gk.length && gk.some(l => l.k === 'gkb') && !wd) W.push('Im Bad besser grüne Platten oder wedi nehmen.');
+  const back = L.slice(0, i0 < 0 ? L.findIndex(l => VBOARD.has(l.k)) : i0 + 1).reduce((s, l) => s + l.d, 0) / 1000, n = vorN(it), u = vorU(it), B = vorBack(it, 0);
+  for (const o of f.items) if (isRiser(o)) { const D = itemCorners(o).map(p => (p.x - B.x) * n.x + (p.y - B.y) * n.y), t = (o.x - B.x) * u.x + (o.y - B.y) * u.y; if (t > 0 && t < it.w && Math.min(...D) < it.d && Math.max(...D) > back + 0.002) W.push(`„${o.name}“ steht ${cm1(Math.max(...D) - back)} zu weit vor. Abstand zur Mauer vergrößern oder die Vorlage „Vorwand mit Platz für Rohre“ nehmen.`); }
+  if (ext && (L.some(l => l.k === 'daemm' || l.ins))) W.push('Das ist eine Außenwand. Dämmung innen kann hinter der Platte feucht werden: Dampfbremse und Aufbau vorher mit einem Fachbetrieb klären.');
+  return W;
+}
+function vorPanel(p, f, it) {
+  const L = it.lay = it.lay || [], upd = fn => { fn(); changed(); }, ORD = Object.keys(VL), stud = L.find(l => VSTUD.has(l.k)), cur = VOR_TPL.find(q => vorSame(it, q)), use = T => upd(() => { it.lay = vorLay(T[3]); it.sp = T[4]; ausb.vt = T[0]; }), m2 = vorArea(f, it);
+  p.append(h('div', { class: 'stat' }, h('div', {}, h('b', {}, cm1(it.d)), h('span', {}, 'dick')), h('div', {}, h('b', {}, fmt(it.w) + ' m'), h('span', {}, 'lang')), h('div', {}, h('b', {}, fmt(m2, 1) + ' m²'), h('span', {}, 'Fläche'))));
+  p.append(vorSvg(it)); for (const w of vorWarn(f, it)) p.append(h('div', { class: 'hint warn' }, '⚠️ ' + w));
+  const C = vorClash(f, it); if (C.length) p.append(h('div', { class: 'hint warn' }, `⚠️ Steckt in der Vorsatzwand: ${C.slice(0, 3).map(([o, v]) => `${o.name} (${cm1(v)})`).join(', ')}${C.length > 3 ? ` und ${C.length - 3} weitere` : ''}.`, h('div', { class: 'btns' }, h('button', { onclick: () => { const k = vorPush(f, it); if (k) changed(); if (k < C.length) toast('Was feste Maße hat, bleibt stehen. Erst das Maß lösen.', 4000); } }, 'Davor rücken'))));
+  const rest = VOR_TPL.filter(q => !q[1]), more = smallSel([['', cur && cur[1] ? 'andere Vorlage …' : cur ? cur[2] : 'eigener Aufbau'], ...rest.filter(q => q !== cur).map(q => [q[0], q[2]])], '', v => v && use(vorTpl(v)), 'Weitere Vorlagen'); more.style.width = '100%';
+  p.append(h('div', { class: 'btns', style: 'margin:0 0 6px', 'data-nofold': 1 }, VOR_TPL.filter(q => q[1]).map(q => h('button', { class: cur === q ? 'primary' : '', title: q[2], onclick: () => use(q) }, q[1]))), more);
+  const add = h('select', { class: 'addlay', style: 'margin-top:8px' }, h('option', { value: '' }, '+ Schicht hinzufügen …'), ORD.map(k => h('option', { value: k }, VL[k].n)));
+  add.onchange = () => { const k = add.value; if (!k) return; let i = L.length; if (!VBOARD.has(k)) while (i > 0 && ORD.indexOf(L[i - 1].k) > ORD.indexOf(k)) i--; else while (i > 0 && L[i - 1].k === 'fliese') i--; upd(() => L.splice(i, 0, { k, d: VL[k].v })); };
+  const rows = L.map((l, i) => {
+    const V = VL[l.k], ctl = [], own = async () => { const v = parseLen(await promptDlg(vorName(l), 'Dicke in mm', fmt(l.d, l.d % 1 ? 1 : 0)) || ''); if (v > 0) upd(() => l.d = v); else renderPanel(); };
+    ctl.push(smallSel([...[...new Set([...V.d, l.d])].sort((a, b) => a - b).map(v => [v, mmText(v)]), ...(l.k === 'cw' || l.k === 'cd' ? [] : [['own', 'eigene Dicke …']])], l.d, v => v === 'own' ? own() : upd(() => { l.d = +v; if (l.ins > l.d) l.ins = 0; }), 'Dicke'));
+    if (VSTUD.has(l.k)) ctl.push(smallSel([[0, 'ohne Dämmung'], ...[20, 25, 40, 50, 60, 80, 100].filter(v => v <= l.d || v === l.ins).map(v => [v, v + ' mm Dämmung'])], l.ins || 0, v => upd(() => { if (+v) l.ins = +v; else delete l.ins; }), 'Dämmung zwischen den Profilen'));
+    if (VOR_F[l.k]) ctl.push(smallSel([['', 'Format automatisch (★)'], ...VOR_F[l.k].map(q => [q[0], q[3]])], l.f || '', v => upd(() => { if (v) l.f = v; else delete l.f; }), 'Plattenformat'));
+    if (l.k === 'own') { const n = h('input', { value: l.n || '', placeholder: 'Bezeichnung' }); n.onchange = () => upd(() => l.n = n.value.trim()); ctl.push(n); }
+    const mv = (d, t, tt) => h('button', { class: 'x', title: tt, disabled: i + d < 0 || i + d >= L.length, onclick: () => upd(() => { [L[i], L[i + d]] = [L[i + d], L[i]]; }) }, t);
+    return h('div', { class: 'lay' }, h('span', { class: 'bar', style: `background:${V.c};height:${clamp(l.d * 0.7, 8, 60)}px` }), h('div', { class: 'mid' }, h('b', {}, vorName(l)), h('div', { class: 'ctl' }, ctl)), h('div', { class: 'mvs' }, mv(-1, '▲', 'Näher an die Mauer'), mv(1, '▼', 'Näher an den Raum'), h('button', { class: 'x', title: 'Schicht entfernen', onclick: () => upd(() => L.splice(i, 1)) }, '✕')));
+  });
+  p.append(h('div', { style: 'margin-top:10px' }, h('div', { class: 'lays' }, h('div', { class: 'cap' }, 'hinten: Mauer'), rows, h('div', { class: 'cap' }, 'vorne: Raum')), add));
+  const G = [];
+  if (stud) { const e = row('Ständer alle', smallSel(VOR_SP, VOR_SP.reduce((a, b) => Math.abs(b[0] - (it.sp || 0.625)) < Math.abs(a[0] - (it.sp || 0.625)) ? b : a)[0], v => upd(() => it.sp = +v), 'Abstand der Ständer')); e.classList.add('w'); G.push(e); }
+  G.push(selectRow('Höhe', [['', f.roof ? 'bis ans Dach / zur Decke' : 'bis zur Rohdecke'], ['1', 'eigene Höhe']], () => it.hh ? '1' : '', v => { if (v) it.hh = Math.min(1.2, it.h); else delete it.hh; })); if (it.hh) G.push(numRow('Oberkante', () => it.hh, v => it.hh = r3(v), { min: 0.1 }));
+  const S = vorSeg(f, it), full = S ? S.b - S.a : it.w;
+  G.push(selectRow('Länge', [['full', `ganze Wand (${fmt(full)} m)`], ['0', 'ab linker Ecke'], ['1', 'ab rechter Ecke']], () => String(it.vr ?? 'full'), v => { if (v === 'full') { it.vr = 'full'; delete it.vo; delete it.vl; } else { it.vr = +v; it.vl = it.vl || r3(Math.min(1, full)); it.vo = 0; } }));
+  if (it.vr !== 'full') G.push(numRow('Stück', () => it.vl, v => it.vl = r3(Math.min(v, full)), { min: 0.05 }), numRow('Abstand zur Ecke', () => it.vo || 0, v => it.vo = r3(v), { min: 0 }), h('div', { class: 'muted', style: 'font-size:12px;margin:0 0 6px' }, 'Links und rechts wie beim Blick auf die Wand. Mit „Auswählen“ lassen sich die Enden auch im Plan ziehen.'));
+  p.append(h('h3', { 'data-sub': `${it.vr === 'full' ? 'ganze Wand' : fmt(it.w) + ' m'}, ${it.hh ? fmt(it.h) + ' m hoch' : 'raumhoch'}` }, 'Größe und Ständer'), h('div', {}, G));
+  const r = S && S.r; p.append(h('div', { class: 'btns', 'data-nofold': 1 }, h('button', { class: 'primary', title: '3D auf 1,20 m Höhe aufschneiden: Mauer, Profile, Dämmung und Platten sind zu sehen', onclick: () => vorCut(f, it) }, '🧊 Schnitt in 3D'), h('button', { onclick: () => matDlg('room', r) }, '📋 Material'), r && roomEdges(r.points).length > 1 ? h('button', { onclick: () => vorCopyDlg(f, it) }, 'Für andere Wände übernehmen …') : null), r ? vorRoomNote(f, r) : '');
+}
+function vorCut(f, it) {   // 3D aufgeschnitten, Kamera schräg von oben davor
+  ui.cut = true; $('#cut3d').checked = true; dirty3d = true; if (walk.active) stopWalk(); closeSheetOnMobile(); if (viewMode === '2d') setViewMode(isMobile() || isPhone() ? '3d' : 'split');
+  const n = vorN(it), u = vorU(it), lv = lvAt(f, it), top = f.elevation + Math.min(1.2, it.h + lv), k = Math.min(it.w * 0.2, 0.6), c = { x: it.x - u.x * k, y: it.y - u.y * k }; let go = 0; const fly = () => { if (!T3.cam) { if (go++ < 20) setTimeout(fly, 150); return; } T3.fitted = true; nav.fly = { t: 0, target: new THREE.Vector3(c.x, top - 0.1, c.y), pos: new THREE.Vector3(c.x + n.x * 1.15 + u.x * 0.45, top + 1.15, c.y + n.y * 1.15 + u.y * 0.45) }; }; setTimeout(fly, 60);
+}
+async function vorCopyDlg(f, it) {
+  const S0 = vorSeg(f, it), r = S0 && S0.r; if (!r) { toast('Dafür muss die Vorsatzwand in einem Raum stehen.'); return; } const L = roomSides(f, r, roomEdges(r.points)).map(([l, e]) => { const E = vorE(r, e); return [l, E, vorsAt(f, E)]; }).filter(q => !q[2].includes(it)).map(q => [...q, h('input', { type: 'checkbox' })]);
+  if (!L.length) { toast('Hier gibt es keine andere Wand.'); return; } const body = h('div', {}, L.map(([l, E, V, cb]) => h('label', { style: 'display:flex;gap:10px;padding:6px 2px;align-items:center' }, cb, h('span', { style: 'flex:1' }, `${l} · ${fmt(E.e.L)} m`), h('span', { class: 'muted', style: 'font-size:12px' }, V.length ? 'wird ersetzt' : ''))));
+  if (!await modal({ title: 'Vorsatzwand übernehmen für', body, actions: [{ label: 'Abbrechen', value: false }, { label: 'Übernehmen', value: true, primary: true }], focus: false })) return; let n = 0;
+  for (const [, E, V, cb] of L) if (cb.checked) { n++; f.items = f.items.filter(q => !V.includes(q)); for (const v of V) removeLinksTo('item', v.id); const c = vorMake(f, E, it.lay, it.sp); if (it.hh) c.hh = it.hh; vorAdd(f, c); }
+  if (n) { changed(); toast(`Für ${n} ${n > 1 ? 'Wände' : 'Wand'} übernommen. Rückgängig mit ↶.`); }
 }
 function buildFloor(p, f, r) {
   const start = T => { r.fb = { layers: T.map(([k, d]) => ({ k, d: d || 0, ...(k === 'fbh' ? { va: 0.15, pipe: '16x2' } : {}) })) }; changed(); };
@@ -7788,16 +8146,16 @@ async function copyDlg(f, r, key) {
 }
 
 /* ---------- Materialliste ---------- */
-async function matDlg(scope = 'floor') {
-  const r = selection && selection.kind === 'room' ? findEl('room', selection.id, F()) : null; if (scope === 'room' && !r) scope = 'floor';
+async function matDlg(scope = 'floor', r0) {
+  const r = r0 || (selection && selection.kind === 'room' ? findEl('room', selection.id, F()) : null); if (scope === 'room' && !r) scope = 'floor';
   const body = h('div', { class: 'mat' }); let rows = [];
   const floors = () => scope === 'house' ? sortedFloors() : [F()], rooms = () => scope === 'room' ? [[F(), r]] : floors().flatMap(f => f.rooms.filter(q => q.points.length > 2).map(q => [f, q]));
   const name = () => scope === 'room' ? r.name : scope === 'floor' ? F().name : project.name, plain = () => [`Materialliste ${name()}`, ...rows.map(q => q[0] ? `\n${q[0]}` : `- ${q[1].n}: ${q[1].buy} (Bedarf ${q[1].needT})`)].join('\n');
   const draw = () => {
-    const M = matCalc(rooms(), { hkv: scope === 'room' ? null : floors(), scope, floors: floors() }); for (const e of M) { e.needT = e.needT.replace(/ (?=\S+$)/, '\u00a0'); e.buy = e.buy.replace(/à (\S+) /g, 'à\u00a0$1\u00a0'); } rows = []; const ORDER = ['Dachstuhl', 'Dachdeckung', 'Deckenbalken', 'Fußboden', 'Fußbodenheizung', 'Abgehängte Decke', 'Versorgungsschacht', 'Wasser & Heizung', 'Abwasser', 'Strom & Netzwerk', 'Schalter & Steckdosen', 'Lüftung'], secs = [...new Set(M.map(e => e.sec))].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)), rv = h('input', { type: 'number', min: 0, max: 30, step: 1, value: project.settings.reserve || 0, style: 'width:64px' });
+    const M = matCalc(rooms(), { hkv: scope === 'room' ? null : floors(), scope, floors: floors() }); for (const e of M) { e.needT = e.needT.replace(/ (?=\S+$)/, '\u00a0'); e.buy = e.buy.replace(/à (\S+) /g, 'à\u00a0$1\u00a0'); } rows = []; const ORDER = ['Dachstuhl', 'Dachdeckung', 'Deckenbalken', 'Fußboden', 'Fußbodenheizung', 'Abgehängte Decke', 'Vorsatzwand', 'Versorgungsschacht', 'Wasser & Heizung', 'Abwasser', 'Strom & Netzwerk', 'Schalter & Steckdosen', 'Lüftung'], secs = [...new Set(M.map(e => e.sec))].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)), rv = h('input', { type: 'number', min: 0, max: 30, step: 1, value: project.settings.reserve || 0, style: 'width:64px' });
     rv.onchange = () => { project.settings.reserve = clamp(parseFloat(rv.value) || 0, 0, 30); commit(); draw(); };
     body.innerHTML = ''; body.append(h('div', { class: 'noprint matbar' }, segBtns([r ? ['room', r.name] : null, ['floor', F().name], project.floors.length > 1 ? ['house', 'Ganzes Haus'] : null].filter(Boolean), scope, v => { scope = v; draw(); }), h('label', {}, 'Reserve ', rv, ' %')));
-    if (!M.length) { body.append(h('div', { class: 'hint' }, 'Hier ist noch nichts geplant. Werkzeug „Ausbau“ wählen, Raum antippen und Fußboden oder Decke festlegen. Leitungen zeichnest du mit „Leitung“.' + (scope === 'room' && F().pipes.length ? ' Vorhandene Leitungen stehen in der Liste für das Stockwerk.' : ''))); return; }
+    if (!M.length) { body.append(h('div', { class: 'hint' }, 'Hier ist noch nichts geplant. Werkzeug „Ausbau“ wählen, Raum antippen und Fußboden, Decke oder Vorsatzwand festlegen. Leitungen zeichnest du mit „Leitung“.' + (scope === 'room' && F().pipes.length ? ' Vorhandene Leitungen stehen in der Liste für das Stockwerk.' : ''))); return; }
     for (const s of secs) {
       rows.push([s]); const t = h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, s), h('th', {}, 'Bedarf'), h('th', {}, 'Kaufen'))));
       for (const e of M.filter(q => q.sec === s)) {
@@ -7880,13 +8238,19 @@ const curSize = () => pipeSet.s[pipeSet.m] || MED[pipeSet.m].std, curLage = () =
 const pipeOff = p => fltOff('m:' + p.m) && !sameRef(selection, 'pipe', p.id);
 // Anschlusshöhen über Fertigfußboden: [Wasser / Heizung, Abwasser]
 const CONN = { waschbecken: [0.55, 0.5], wc: [1.0, 0.2], bidet: [0.2, 0.1], dusche: [1.1, -0.05], badewanne: [0.7, 0.05], kueche: [0.5, 0.45], insel: [0.3, 0.3], spuele: [0.5, 0.45], geschirrspueler: [0.5, 0.45], waschmaschine: [0.75, 0.6], trockner: [0.75, 0.6], therme: [1.2, 0.5], speicher: [0.8, 0.1], hkv: [0.45, 0.45], heizung: [0.15, 0.15], waermepumpe: [0.4, 0], eckkueche: [0.5, 0.45], urinal: [1.0, 0.45], waschturm: [0.75, 0.6], ausguss: [1.0, 0.45], heizkessel: [1.2, 0.2], hauswasser: [1.05, 0.5] };
-const runZ = (f, p) => p.lage === 'wand' ? p.z ?? 0.3 : p.lage === 'decke' ? r3(f.height - 0.05) : -r3(Math.max(0.04, okffb(f) - 0.03));
+const pipeOd = p => sizOf(p.m, p.s)[2] / 1000;
+const runZ = (f, p) => p.lage === 'wand' ? p.z ?? 0.3 : p.lage === 'decke' ? r3(f.height - Math.max(0.05, pipeOd(p) + 0.02)) : -r3(Math.max(0.04, okffb(f) - 0.03, pipeOd(p) + 0.01));   // Unterkante; ein dickes Rohr bleibt ganz im Boden bzw. unter der Decke
 /* Gefälle beim Abwasser: z0 = Höhe am tiefen Ende, von dort steigt das Rohr. Das tiefe Ende liegt am Fallrohr oder Schacht, sonst an der Leitung, in die es mündet. p.flow dreht es um, p.sl = cm je m. */
 const flowRank = (f, e) => { if (!e) return 1; if (e.k === 'pipe') return 2; const it = f.items.find(q => q.id === e.id); return !it ? 1 : it.type === 'schacht' || isRiser(it) ? 3 : 0; };
 const flowOf = (f, p) => p.flow || (flowRank(f, p.e2) >= flowRank(f, p.e1) ? 1 : -1), fallK = p => p.m === 'ab' ? p.sl ?? slopeOf(sizOf(p.m, p.s)[0]) : 0;
 function fallOf(f, p, n = 0) {
-  const k = fallK(p) / 100, T = pipeRun(p), dir = flowOf(f, p), e = dir > 0 ? p.e2 : p.e1, q = e && e.k === 'pipe' && n < 8 ? f.pipes.find(o => o.id === e.id) : null; let z0 = runZ(f, p) - (p.lage === 'decke' ? T * k : 0);
-  if (q && q.lage === p.lage) z0 = Math.max(z0, runZOn(f, q, dir > 0 ? p.pts[p.pts.length - 1] : p.pts[0], n + 1)); return { k, T, dir, z0, at: l => z0 + k * (dir > 0 ? T - l : l) };
+  const k = fallK(p) / 100, T = pipeRun(p), dir = flowOf(f, p), e = dir > 0 ? p.e2 : p.e1, q = e && e.k === 'pipe' && n < 8 ? f.pipes.find(o => o.id === e.id) : null; const j = dir > 0 ? p.pts[p.pts.length - 1] : p.pts[0]; let z0 = runZ(f, p);
+  if (q && q.lage === p.lage) z0 = p.lage === 'wand' ? Math.max(z0, runZOn(f, q, j, n + 1)) : runZOn(f, q, j, n + 1); else if (p.lage !== 'wand') z0 = fallLow(f, p); return { k, T, dir, z0, at: l => z0 + k * (dir > 0 ? T - l : l) };
+}
+function fallLow(f, p, n = 0) {   // tiefes Ende so weit unten, dass auch das hohe Ende (und jede Leitung, die hier mündet) noch im Boden bzw. unter der Decke liegt
+  const k = fallK(p) / 100, T = pipeRun(p), dir = flowOf(f, p); let z = p.lage === 'decke' ? runZ(f, p) - k * T : Math.min(runZ(f, p), -(pipeOd(p) + 0.01) - k * T);
+  if (n < 6) for (const o of f.pipes) if (o !== p && o.m === 'ab' && o.lage === p.lage) { const d = flowOf(f, o), e = d > 0 ? o.e2 : o.e1; if (!e || e.k !== 'pipe' || e.id !== p.id) continue; const l = alongPipe(p, d > 0 ? o.pts[o.pts.length - 1] : o.pts[0]); z = Math.min(z, fallLow(f, o, n + 1) - k * (dir > 0 ? T - l : l)); }
+  return z;
 }
 function alongPipe(p, pt) { let s = 0, b = null; const P = pipeCurve(p); for (let i = 1; i < P.length; i++) { const r = projOnSeg(pt, P[i - 1], P[i]), l = dist(P[i - 1], P[i]); if (!b || r.d < b.d) b = { d: r.d, s: s + r.t * l }; s += l; } return b ? b.s : 0; }
 const runZOn = (f, p, q, n = 0) => p.m === 'ab' ? fallOf(f, p, n).at(alongPipe(p, q)) : runZ(f, p);
@@ -8187,7 +8551,7 @@ function fallArrow(a, b, m) {   // Abwasser: Pfeil in Fließrichtung, von a nach
   ctx.save(); ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(c.x + u.x * 7, c.y + u.y * 7); ctx.lineTo(c.x - u.x * 4 - u.y * 5, c.y - u.y * 4 + u.x * 5); ctx.lineTo(c.x - u.x * 4 + u.y * 5, c.y - u.y * 4 - u.x * 5); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = MED.ab.c; ctx.lineWidth = 1.4; ctx.stroke(); ctx.restore();
 }
 function riserMesh(f, it, cut) {
-  const g = new THREE.Group(), a = it.rot * Math.PI / 180, xray = tool === 'pipe' || tool === 'riser', V = (p, q) => new THREE.Vector3(p.x + q.x * Math.cos(a), p.z, p.y + q.x * Math.sin(a)), path = riserPath(f, it);
+  const g = new THREE.Group(), a = it.rot * Math.PI / 180, xray = tool === 'pipe' || tool === 'riser' || (selection && selection.kind === 'item' && f.items.some(q => q.id === selection.id && q.cid === it.cid)), V = (p, q) => new THREE.Vector3(p.x + q.x * Math.cos(a), p.z, p.y + q.x * Math.sin(a)), path = riserPath(f, it);
   for (const q of riserParts(it)) {
     const mm = mat(MED[q.m].c, { roughness: 0.5, ...(xray ? { depthTest: false, transparent: true, opacity: 0.85 } : {}) }), r = Math.max(0.006, q.r), put = m => { m.castShadow = true; if (xray) m.renderOrder = 5; g.add(m); };
     for (let i = 1; i < path.length; i++) {
@@ -8249,9 +8613,9 @@ function pipe3(f, p, z0) {   // Verlauf mit Bögen und Höhensprüngen als Punkt
 }
 function pipes3D(f, fg) {
   if (vopt('pipes3D') === false && tool !== 'pipe' && tool !== 'riser') return;
-  const V = (a, b, c) => new THREE.Vector3(a, b, c), xray = tool === 'pipe' || tool === 'riser';
+  const V = (a, b, c) => new THREE.Vector3(a, b, c);
   for (const p of f.pipes) {
-    if (pipeOff(p)) continue; const g = new THREE.Group(), z0 = p.lage === 'boden' ? 0.015 : runZ(f, p), path = pipe3(f, p, z0), a = endInfo(f, p, p.e1), b = endInfo(f, p, p.e2), parts = medParts(p.m), od = sizOf(p.m, p.s)[2] / 1000; g.userData.ref = refOf('pipe', p.id, f.id);
+    if (pipeOff(p)) continue; const xray = tool === 'pipe' || tool === 'riser' || sameRef(selection, 'pipe', p.id), g = new THREE.Group(), path = pipe3(f, p, runZ(f, p)), a = endInfo(f, p, p.e1), b = endInfo(f, p, p.e2), parts = medParts(p.m), od = sizOf(p.m, p.s)[2] / 1000; g.userData.ref = refOf('pipe', p.id, f.id);
     parts.forEach((m, i) => {
       const r = Math.max(0.009, od / 2), o = parts.length > 1 ? (i ? 1 : -1) * Math.max(0.025, r + 0.006) : 0, mm = mat(MED[m].c, { roughness: 0.5, ...(xray ? { depthTest: false, transparent: true, opacity: 0.85 } : {}) }), P = path.map(q => V(q.x + o, q.z + r, q.y + o)); if (a.v > 0.01) P.unshift(V(P[0].x, a.z, P[0].z)); if (b.v > 0.01) P.push(V(P[P.length - 1].x, b.z, P[P.length - 1].z));
       if (a.it && isRiser(a.it)) { const c = riserPt(a.it, m); P.unshift(V(c.x, P[0].y, c.y)); } if (b.it && isRiser(b.it)) { const c = riserPt(b.it, m), l = P[P.length - 1]; P.push(V(c.x, l.y, c.y)); }
@@ -8292,10 +8656,19 @@ function pipePanel(p, f, el) {
     if (fallK(el) < st - 1e-6) p.append(h('div', { class: 'hint warn' }, `⚠️ Für ${sizOf(el.m, el.s)[1]} sind mindestens ${fmt(st, 1)} cm je m üblich.`));
     if (hi.low > 0.02 && el.lage === 'wand') p.append(h('div', { class: 'hint warn' }, `⚠️ Der Ablauf von „${hi.name}“ liegt ${cm1(hi.low)} tiefer als das Rohr dort ankommt. Rohr tiefer legen.`));
   }
-  if (el.m === 'ab') { const k = fallK(el), need = L.run * k / 100 + sizOf(el.m, el.s)[2] / 1000, r = roomAt(f, pipeMid(el)), sp = r && r.fb && r.fb.layers.length ? r3(fbSum(r) - ['ct', 'ca', 'trock', ...COVER].reduce((s, q) => { const l = fbLay(r, q); return s + (l ? l.d / 1000 : 0); }, 0)) : null;
-    p.append(h('div', { class: 'hint' + (el.lage === 'boden' && sp != null && need > sp ? ' warn' : '') }, `Mit ${fmt(k, 1)} cm je m sind das ${fmt(L.run * k, 1)} cm Höhenunterschied. Mit Rohr und Muffe brauchst du etwa ${cm1(need)} Platz.${el.lage === 'boden' && sp != null ? ` Unter dem Estrich sind in „${r.name}“ ${cm1(sp)} frei${need > sp ? ': Das reicht nicht.' : '.'}` : ''}`)); }
+  if (el.m === 'ab') { const k = fallK(el), need = L.run * k / 100 + pipeOd(el), r = roomAt(f, pipeMid(el));
+    p.append(h('div', { class: 'hint' }, `Mit ${fmt(k, 1)} cm je m sind das ${fmt(L.run * k, 1)} cm Höhenunterschied. Mit Rohr und Muffe brauchst du etwa ${cm1(need)} Platz.`)); if (el.lage === 'boden') p.append(...pipeFit(f, el, r, need)); }
+  if (el.lage === 'boden' && !vopt('glassFloor')) p.append(h('div', { class: 'btns' }, h('button', { title: 'Macht die Böden in 3D durchsichtig, damit man die Rohre darin sieht', onclick: () => { flt.opt.glassFloor = true; flt.pre = ''; fltChanged(); if (viewMode === '2d') setViewMode(isMobile() ? '3d' : 'split'); } }, '🧊 Im Boden zeigen (3D durchsichtig)')));
   if (el.m === 'el') p.append(h('div', { class: 'hint' }, 'Querschnitt, Absicherung und Anschluss legt der Elektriker fest.'));
   p.append(h('div', { class: 'hint' }, el.bend === 'free' ? 'Ändern mit dem Werkzeug „Auswahl“: Einen Punkt ziehen formt die Kurve, dazwischen ziehen setzt einen neuen Punkt, Doppelklick auf einen Punkt entfernt ihn.' : 'Ändern mit dem Werkzeug „Auswahl“: Ein Stück ziehen verschiebt es parallel, ein Eckpunkt versetzt die Ecke. Hängt ein Ende an einem Objekt, wandert es mit.'));
+}
+function pipeFit(f, el, r, need) {   // Abwasser im Fußboden: wie tief, und reicht der Aufbau?
+  const F1 = fallOf(f, el), deep = r3(-F1.z0), top = r3(-(F1.z0 + F1.k * F1.T)), bu = buildUp(f, r), S = ['ct', 'ca', 'trock', ...COVER].reduce((s, q) => { const l = r && fbLay(r, q); return s + (l ? l.d / 1000 : 0); }, 0), sp = r && r.fb && r.fb.layers.length ? r3(fbSum(r) - S) : null, base = !sortedFloors().some(q => q.elevation < f.elevation - 0.01);
+  const say = (t, w) => [h('div', { class: 'hint' + (w ? ' warn' : '') }, `Die Unterkante liegt ${Math.abs(deep - top) > 0.004 ? `${cm1(top)} bis ${cm1(deep)}` : cm1(deep)} unter dem fertigen Boden. ${t}`)];
+  if (bu < 0.005) return say('Trag beim Stockwerk unter „Höhen“ den Fußbodenaufbau ein, dann prüfe ich, ob das Rohr hineinpasst.');
+  if (deep <= bu + 0.001) return sp != null && need > sp + 0.001 ? say(`⚠️ Unter dem Estrich sind in „${r.name}“ nur ${cm1(sp)} frei, das Rohr braucht ${cm1(need)}.`, true) : say(`Das passt in den Fußbodenaufbau (${cm1(bu)}).`);
+  if (base) return say(`⚠️ Das sind ${cm1(deep - bu)} mehr als der Fußbodenaufbau (${cm1(bu)}): Dafür müsste die Bodenplatte auf. Sonst waagerecht hinter einer Vorsatzwand führen.`, true);
+  return say(`⚠️ Der Fußbodenaufbau ist nur ${cm1(bu)} hoch. ${deep > f.slab + 0.001 ? 'Das Rohr käme unten aus der Decke heraus.' : `Die restlichen ${cm1(deep - bu)} müssten in die Rohdecke, das darf nur der Statiker freigeben.`} Üblich ist: Rohr „unter der Decke“ im Stockwerk darunter oder waagerecht hinter einer Vorsatzwand.`, true);
 }
 function pipeSection(p, f) {
   const R = f.items.filter(isRiser); if (!f.pipes.length && !R.length) return; p.append(h('h3', {}, `Leitungen (${f.pipes.length + R.length})`)); const G = {};
@@ -8416,6 +8789,33 @@ function mat(color, o = {}) {
   if (!T3.mats.has(k)) T3.mats.set(k, new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...o }));
   return T3.mats.get(k);
 }
+function vorMesh(f, it, cut) {   // Ursprung = linkes Ende an der Mauer; x nach rechts, z in den Raum
+  const g = new THREE.Group(), lv = lvAt(f, it), O = vorBack(it, 0), H = vorHoles(f, it), W = it.w; g.position.set(O.x, lv, O.y); g.rotation.y = -it.rot * Math.PI / 180;
+  const top = cut ? capLine(vorTop(f, it), Math.max(0.05, cut - lv)) : vorTop(f, it), zAt = vorZat(top);
+  const slab = (s0, s1, z0, z1, m, lo = 0, dn = 0) => {   // Platte von s0 bis s1 mit Löchern, z0…z1 = Tiefe ab Mauer
+    const X = [...new Set([s0, s1, ...H.flatMap(h => [h.a, h.b]), ...top.map(p => p.s)].filter(v => v >= s0 - 1e-6 && v <= s1 + 1e-6).map(r5))].sort((a, b) => a - b);
+    for (let i = 1; i < X.length; i++) { const a = X[i - 1], b = X[i]; if (b - a < 1e-3) continue; const c = (a + b) / 2, ta = zAt(a) - dn, tb = zAt(b) - dn; let y = lo; const put = (y0, y1a, y1b) => { if (Math.max(y1a, y1b) - y0 < 1e-3) return;
+        if (Math.abs(y1a - y1b) < 1e-3) { const q = box(b - a, y1a - y0, z1 - z0, m); q.position.set(c, (y0 + y1a) / 2, (z0 + z1) / 2); g.add(q); }
+        else { const sh = new THREE.Shape([[a, y0], [b, y0], [b, Math.max(y0, y1b)], [a, Math.max(y0, y1a)]].map(q => new THREE.Vector2(...q))), q = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: z1 - z0, bevelEnabled: false }), m); q.position.z = z0; q.castShadow = q.receiveShadow = true; g.add(q); } };
+      for (const h of H.filter(h => c > h.a && c < h.b)) { put(y, Math.min(h.z0, ta), Math.min(h.z0, tb)); y = Math.max(y, h.z1); } put(y, ta, tb); }
+  };
+  const own = tool === 'build' && ausb.tab === 'wand' && sameRef(selection, 'item', it.id), peel = !cut && !walk.active && own; if (!cut && !peel) { slab(0, W, 0, it.d, mat(vorCol(it))); return g; }
+  const F0 = (it.lay || []).filter(l => !VSTUD.has(l.k) && l.k !== 'luft').length; let z = 0, n = 0;
+  for (const l of it.lay || []) {
+    const t = l.d / 1000, V = VL[l.k], z1 = z + t; if (l.k === 'luft') { z = z1; continue; }
+    if (VSTUD.has(l.k)) {
+      const metal = l.k !== 'holz', m = mat(metal ? '#c6ccd2' : V.c, metal ? { roughness: 0.45, metalness: 0.35 } : {}), P = (x0, x1, y0, y1, a, b, mm = m) => { if (x1 - x0 < 1e-4 || y1 - y0 < 1e-3) return; const q = box(x1 - x0, y1 - y0, b - a, mm); q.position.set((x0 + x1) / 2, (y0 + y1) / 2, (a + b) / 2); g.add(q); }, S = vorGaps(it, H), sheet = 0.004;
+      const stud = (x, y0, y1) => { const x0 = clamp(x - 0.025, 0, Math.max(0, W - 0.05)), fl = metal ? 0.045 : 0.05; if (!metal) { P(x0, x0 + fl, y0, y1, z, z1); return; } P(x0, x0 + sheet, y0, y1, z, z1); P(x0, x0 + fl, y0, y1, z, z + sheet); P(x0, x0 + fl, y0, y1, z1 - sheet, z1); };
+      const rail = (x0, x1, y, up) => { if (metal) { P(x0, x1, up ? y : y - sheet, up ? y + sheet : y, z, z1); P(x0, x1, up ? y : y - 0.04, up ? y + 0.04 : y, z - 5e-4, z + 0.003); P(x0, x1, up ? y : y - 0.04, up ? y + 0.04 : y, z1 - 0.003, z1 + 5e-4); } else P(x0, x1, up ? y : y - 0.05, up ? y + 0.05 : y, z, z1); };
+      const X = vorStudAll(it, H, zAt);
+      for (const x of X) { const T = zAt(x) - (cut ? 0.001 : 0.003); let y = 0.003; for (const h of H.filter(h => x > h.a - 0.001 && x < h.b + 0.001)) { stud(x, y, Math.min(h.z0, T)); y = Math.max(y, h.z1); } stud(x, y, T); }
+      for (const [a, b] of vorGaps(it, H.filter(h => h.z0 < 0.01))) rail(a, b, 0, true); if (!cut) for (let i = 1; i < top.length; i++) if (Math.abs(top[i].z - top[i - 1].z) < 1e-3) rail(top[i - 1].s, top[i].s, top[i].z, false); for (const h of H) { if (h.z0 > 0.05 && h.z0 < zAt((h.a + h.b) / 2)) rail(h.a, h.b, h.z0, false); if (h.z1 < zAt((h.a + h.b) / 2) - 0.05) rail(h.a, h.b, h.z1, true); }
+      if (l.ins) slab(peel ? W * 0.18 : 0, W, z + 0.005, z + Math.max(0.01, Math.min(l.ins, l.d) / 1000 - 0.005), mat('#f1dc86', { roughness: 1 }), 0.005, 0.006);
+    } else { n++; slab(peel ? W * (0.3 + 0.45 * n / Math.max(1, F0)) : 0, W, z, z1, mat(V.c, l.k === 'wedi' ? { roughness: 0.95 } : {})); }
+    z = z1;
+  }
+  return g;
+}
 function box(w, hh, d, m) { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.max(w, 0.001), Math.max(hh, 0.001), Math.max(d, 0.001)), m); me.castShadow = true; me.receiveShadow = true; return me; }
 function floorsFor3D() {
   const cur = F(), fl = sortedFloors();
@@ -8502,7 +8902,7 @@ function build3D() {
     // Räume (Bodenplatte)
     for (const r of zones(f)) {
       if (r.points.length < 3) continue;
-      const th = f.joist && joistRing(f) ? 0.025 : Math.max(f.slab, 0.02), mats = [mat(r.color, { roughness: 0.9 }), mat('#bdb8ad')], rg = new THREE.Group();
+      const th = f.joist && joistRing(f) ? 0.025 : Math.max(f.slab, 0.02), glass = !walk.active && vopt('glassFloor') ? { transparent: true, opacity: 0.28, depthWrite: false } : null, mats = [mat(r.color, { roughness: 0.9, ...glass }), mat('#bdb8ad', glass || {})], rg = new THREE.Group();
       rg.userData.ref = refOf('room', r.id, f.id); fg.add(rg);
       for (const shape of roomShapes(r.points, stairsInto(f), lowIn(f, r))) {
         const m = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: th, bevelEnabled: false }), mats);
@@ -8527,6 +8927,7 @@ function build3D() {
     // Objekte
     for (const it of f.items) {
       if (itemOff(it)) continue; if (isRiser(it)) { if (vopt('pipes3D') !== false || tool === 'riser' || tool === 'pipe') { const ig = riserMesh(f, it, cut); ig.userData.ref = refOf('item', it.id, f.id); fg.add(ig); } continue; }
+      if (isVor(it)) { const ig = vorMesh(f, it, cut); ig.userData.ref = refOf('item', it.id, f.id); fg.add(ig); continue; }
       if (isChim(it)) { const ig = (it.type === 'schacht' ? shaftMesh : chimneyMesh)(f, it, cut); ig.userData.ref = refOf('item', it.id, f.id); fg.add(ig); const lv = lvAt(f, it); if (lv < 0) { const b = box(it.w, -lv, it.d, mat(it.color)); b.position.y = lv / 2; ig.add(b); } continue; }
       const ig = itemMesh(it); ig.position.set(it.x, it.z + lvAt(f, it), it.y); ig.rotation.y = -it.rot * Math.PI / 180;
       ig.userData.ref = refOf('item', it.id, f.id); fg.add(ig);
@@ -8689,7 +9090,7 @@ function wallSideName(f, w, sd) {
 }
 
 function highlight3D() {
-  if (!selection || (elev.on && selection.kind === 'wall')) return;   // in der Wandansicht bleibt die Wand ungefärbt
+  if (!selection || (elev.on && selection.kind === 'wall') || (selection.kind === 'item' && (ui.cut || tool === 'build') && isVor(findEl('item', selection.id)))) return;   // in der Wandansicht bleibt die Wand ungefärbt
   const sw = selection.kind === 'wall' && wallById(F(), selection.id), keys = new Set(sw ? (viewOnly() ? secWalls(F(), sw) : wallRun(F(), sw).walls).map(w => 'wall:' + w.id) : [selection.kind + ':' + selection.id]);
   T3.group.traverse(o => {
     if (o.userData.ref && keys.has(o.userData.ref.kind + ':' + o.userData.ref.id)) {
@@ -8770,6 +9171,7 @@ function solidSegments(f) {
     for (const [g0, g1] of gaps) { push(s, g0); s = Math.max(s, g1); }
     push(s, L);
   }
+  for (const v of vorsOf(f)) { const n = vorN(v), H = vorHoles(f, v).filter(h => h.z0 < 0.25 && h.z1 > 1.7), at = t => { const p = vorBack(v, t); return { x: p.x + n.x * v.d / 2, y: p.y + n.y * v.d / 2 }; }; let x = 0; for (const h of [...H, { a: v.w, b: v.w }]) { if (h.a - x > 1e-3) segs.push({ a: at(x), b: at(h.a), t: v.d / 2 }); x = Math.max(x, h.b); } }
   for (const it of f.items) if (isChim(it)) itemCorners(it).forEach((a, i, Q) => segs.push({ a, b: Q[(i + 1) % 4], t: 0 }));
   return segs;
 }
@@ -9350,13 +9752,13 @@ function elevLbEntry(g, q, it) {   // Dose in der Laibung: schmaler Streifen an 
   const c = g.at(it), r = c > q.c, W = Math.min(0.2, (q.b - q.a) / 2); return { o: it, kind: 'item', id: it.id, lb: q, r, d: q.d, c, a: r ? q.b - W : q.a, b: r ? q.b : q.a + W, z0: it.z + q.d, z1: it.z + q.d + it.h, mount: true };
 }
 function elevItems(g) {   // Objekte an dieser Wandfläche; back = auf der Rückseite der Wand
-  const out = [], ops = g.f.items.some(it => it.lb) ? elevOpenings(g) : [];
+  const m0 = { x: g.n.x * g.k, y: g.n.y * g.k }, p0 = g.P(0), out = [], ops = g.f.items.some(it => it.lb) ? elevOpenings(g) : [];
   for (const it of g.f.items) {
-    if (isStair(it) || isPod(it) || it.type === 'meterriss' || isChim(it) || isRiser(it) || itemOff(it)) continue;
+    if (isStair(it) || isPod(it) || it.type === 'meterriss' || isChim(it) || isRiser(it) || isVor(it) || itemOff(it)) continue;
     if (it.lb) { const q = ops.find(q => q.id === it.lb.o); if (q && (q.o.type !== 'window' || elevLb(g, q, 0).k === it.lb.k)) out.push(elevLbEntry(g, q, it)); continue; }
     const Q = itemCorners(it), d = Q.map(p => ((p.x - g.A.x) * g.n.x + (p.y - g.A.y) * g.n.y) * g.k - g.t / 2), X = Q.map(g.at), c = g.at(it); if (c < 0 || c > g.L) continue;
     const near = Math.min(...d), far = Math.max(...d), back = -far - g.t, h0 = hasLvl(g.f) ? lvAt(g.f, it) - g.lv : 0; const e = { o: it, kind: 'item', id: it.id, d: h0, c, a: Math.min(...X), b: Math.max(...X), z0: it.z + h0, z1: it.z + h0 + it.h, mount: isMount(it) };
-    if (near > -0.06 && near < 0.13) out.push(e); else if (e.mount && back > -0.06 && back < 0.13) out.push({ ...e, back: true });
+    const nv = near - vorDepth(g.f, it, m0, p0); if (nv > -0.06 && nv < 0.13) out.push(e); else if (e.mount && back > -0.06 && back < 0.13) out.push({ ...e, back: true });
   }
   return out.sort((p, q) => (q.b - q.a) * (q.z1 - q.z0) - (p.b - p.a) * (p.z1 - p.z0));
 }
@@ -9417,7 +9819,7 @@ function renderElevBar() {
     btn('⇄' + (elevMobile() ? '' : ' Rückseite'), elevFlip, false, 'Andere Seite dieser Wand zeigen'), btn('⚡' + (elevMobile() ? '' : ' Leitungszonen'), () => { elev.zones = !elev.zones; renderElevBar(); requestDraw(); }, elev.zones, 'Übliche Installationszonen einblenden')));
   if (viewOnly()) { elev.tool = null; elevHint(); return; }
   const pick = k => { elev.tool = elev.tool === k ? null : k; gangPick(k); if (elev.tool) { selection = { kind: 'wall', id: g.w.id }; renderPanel(); closeSheetOnMobile(); } renderElevBar(); requestDraw(); };
-  const more = h('select', { title: 'Weitere Objekte an die Wand setzen' }, h('option', { value: '' }, '+ mehr …'), LIB.filter(c => !/^Garten/.test(c.cat)).map(c => h('optgroup', { label: c.cat }, c.items.filter(i => i.z !== 'ceil' && !/treppe|schornstein|auto|baum/.test(i.key)).map(i => h('option', { value: i.key }, i.ic + ' ' + i.name)))));
+  const more = h('select', { title: 'Weitere Objekte an die Wand setzen' }, h('option', { value: '' }, '+ mehr …'), LIB.filter(c => !/^Garten/.test(c.cat)).map(c => h('optgroup', { label: c.cat }, c.items.filter(i => i.z !== 'ceil' && !/treppe|schornstein|auto|baum|vorsatz/.test(i.key)).map(i => h('option', { value: i.key }, i.ic + ' ' + i.name)))));
   const std = ELEV_TOOLS.some(([k]) => k === elev.tool); more.value = elev.tool && !std ? elev.tool : ''; more.onchange = () => { elev.tool = more.value || null; gangPick(elev.tool); renderElevBar(); requestDraw(); };
   el.append(h('div', { class: 'erow escroll' }, ELEV_TOOLS.map(([k, l]) => btn(l, () => pick(k), elev.tool === k)), more));
   const op = $('#elevOpts'); op.innerHTML = ''; if (elev.tool) op.append(h('div', { class: 'erow' }, gangKey(elev.tool) ? [h('span', { class: 'muted' }, gangOpts(elev.tool)[0]), ...gangOpts(elev.tool)[1].map(([n, l]) => btn(l, () => { elev.gang = n; renderElevBar(); requestDraw(); }, elev.gang === n)), elev.gang > 1 ? btn('↕ Senkrecht', () => { elev.vert = !gangVert(elev.tool); renderElevBar(); requestDraw(); }, gangVert(elev.tool)) : null] : null,
@@ -9436,6 +9838,7 @@ function drawElev() {
   c.fillStyle = '#ffffff'; c.fillRect(...rect(0, 0, g.L, g.H));
   const sd = g.k > 0 ? 'n' : 'm'; for (const w of g.walls) { const id = w.views && w.views[w === g.w ? sd : (wallFrame(g.f, w).n.x * g.n.x + wallFrame(g.f, w).n.y * g.n.y > 0) === (sd === 'n') ? 'n' : 'm'], img = id && wallPhotoMat(id, w.quads && w.quads[id]).map.image; if (!img || !img.width) continue;
     const X = [w.a, w.b].map(i => g.at(N(g.f, i))), a = Math.min(...X), b = Math.max(...X); c.save(); c.beginPath(); c.rect(...rect(0, 0, g.L, g.H)); c.clip(); c.globalAlpha = 0.75; c.drawImage(img, ...rect(a, 0, b, g.H)); c.restore(); }
+  if (hasVor(g.f)) elevVor(c, g, px, pz, s);
   const fb = g.room && g.room.fb && fbSum(g.room) > 0.002 ? g.room.fb.layers : null;
   if (fb) { let z = 0; c.save(); c.beginPath(); c.rect(px(0) - 14, pz(0), g.L * s + 28, 24); c.clip(); for (const l of [...fb].reverse()) if (l.d) { const a = pz(z), b = pz(z -= l.d / 1000); c.fillStyle = FL[l.k].c; c.fillRect(px(0) - 14, a, g.L * s + 28, b - a); } c.restore(); }
   else { const bu = g.room ? buildUp(g.f, g.room) : 0; if (bu > 0.002) { c.fillStyle = '#d9cfbb'; c.fillRect(px(0) - 14, pz(0), g.L * s + 28, Math.min(24, bu * s)); } c.fillStyle = C.wallHatch; c.fillRect(px(0) - 14, pz(0) + Math.min(24, bu * s), g.L * s + 28, 5); } c.fillStyle = C.wallHatch; c.globalAlpha = 0.5; c.fillRect(px(0) - 14, pz(g.H) - 4, g.L * s + 28, 4); c.globalAlpha = 1;
@@ -9455,6 +9858,18 @@ function drawElev() {
   if (sel) { const [x, y, w, hh] = rect(sel.a, sel.z0, sel.b, sel.z1); c.strokeStyle = C.sel; c.lineWidth = 2; c.strokeRect(x - 3, y - 3, w + 6, hh + 6); elevSelDims(c, g, sel, ops, px, pz); }
   if (elev.tool && elev.mouse && !isTouch()) elevGhost(c, g, ops, items, rect, px, pz, s);
   for (const q of elev.guides) { c.save(); c.setLineDash([5, 4]); c.strokeStyle = '#e0479e'; c.lineWidth = 1; c.beginPath(); if (q.x != null) { c.moveTo(px(q.x), pz(0)); c.lineTo(px(q.x), pz(g.H)); } else { c.moveTo(px(0), pz(q.z)); c.lineTo(px(g.L), pz(q.z)); } c.stroke(); c.restore(); }
+}
+function elevVor(c, g, px, pz, s) {   // Vorsatzwand auf dieser Wand: Farbe der vorderen Platte, Ständer angedeutet; quer anstoßende als schmaler Streifen
+  const m = { x: g.n.x * g.k, y: g.n.y * g.k }, p0 = g.P(0), dep = p => (p.x - p0.x) * m.x + (p.y - p0.y) * m.y, txts = []; let xl = 0; c.save(); c.beginPath(); c.rect(px(0), pz(g.H), g.L * s, g.H * s); c.clip();
+  for (const v of [...vorsOf(g.f)].sort((a, b) => Math.abs(vorN(b).x * m.x + vorN(b).y * m.y) - Math.abs(vorN(a).x * m.x + vorN(a).y * m.y))) {
+    if (itemOff(v)) continue; const n = vorN(v), C4 = itemCorners(v), X = C4.map(g.at), D = C4.map(dep), a = Math.min(...X), b = Math.max(...X), par = n.x * m.x + n.y * m.y > 0.999; if (b < 0.001 || a > g.L - 0.001) continue;
+    if (par ? Math.abs(Math.min(...D)) > 0.03 : Math.abs(n.x * m.x + n.y * m.y) > 0.01 || Math.min(...D) > 0.25 || Math.max(...D) < 0.05) continue; const dz = lvAt(g.f, v) - g.lv, T = vorTop(g.f, v);
+    if (!par) { if (a < 0.02) xl = Math.max(xl, b); c.fillStyle = '#e3e6ec'; c.fillRect(px(a), pz(v.h + dz), (b - a) * s, v.h * s); c.strokeStyle = '#8b93a3'; c.lineWidth = 1; c.strokeRect(px(a), pz(v.h + dz), (b - a) * s, v.h * s); continue; }
+    const at = q => px(g.at(vorBack(v, q))), out = () => { c.beginPath(); c.moveTo(at(0), pz(dz)); for (const p of T) c.lineTo(at(p.s), pz(p.z + dz)); c.lineTo(at(v.w), pz(dz)); c.closePath(); }; c.globalAlpha = 0.55; c.fillStyle = vorCol(v); out(); c.fill(); c.globalAlpha = 1;
+    if ((v.lay || []).some(l => VSTUD.has(l.k))) { c.save(); out(); c.clip(); c.strokeStyle = 'rgba(77,90,104,.35)'; c.setLineDash([5, 5]); c.lineWidth = 1; for (const x of vorStudX(v)) { c.beginPath(); c.moveTo(at(x), pz(dz)); c.lineTo(at(x), pz(v.h + dz)); c.stroke(); } c.restore(); }
+    c.strokeStyle = '#6b7484'; c.lineWidth = 1; out(); c.stroke(); if ((b - a) * s > 90) txts.push([`Vorsatzwand ${vorShort(v)} · ${cm1(v.d)}`, a, pz(Math.min(...T.map(p => p.z)) + dz) + 7]);
+  }
+  c.font = '600 11px Inter, system-ui'; c.fillStyle = '#4d5a68'; c.textAlign = 'left'; c.textBaseline = 'top'; for (const [t, a, y] of txts) c.fillText(t, px(Math.max(a, xl, 0)) + 8, y); c.restore();
 }
 function elevSlope(c, g, px, pz) {   // was über der Dachschräge liegt, gehört nicht mehr zur Wand
   const P = g.prof, top = pz(g.H) - 8, a = P[0], b = P[P.length - 1]; c.save(); c.beginPath(); c.moveTo(px(0) - 16, top); c.lineTo(px(g.L) + 16, top); c.lineTo(px(g.L) + 16, pz(b.z)); for (const p of [...P].reverse()) c.lineTo(px(p.x), pz(p.z)); c.lineTo(px(0) - 16, pz(a.z)); c.closePath(); c.fillStyle = C.paper; c.fill();
@@ -9546,7 +9961,7 @@ function elevNew(g, key, X, Z) {   // neues Objekt an der Wand; X, Z = gewünsch
   if (L.z != null && !['heizung', 'meterriss', 'hkv'].includes(key)) it.z = r3(clamp(Z - it.h / 2, 0, Math.max(0, g.H - it.h)) + (g.room ? 0 : g.lv)); else it.z = L.z || 0;
   elevMoveItem(g, it, clamp(X, Math.min(it.w / 2, g.L / 2), Math.max(g.L - it.w / 2, g.L / 2)), it.d / 2); return it;
 }
-function elevMoveItem(g, it, X, off) { if (it.anc && elevAxis(g)) for (const d of [-1, 1]) delete it.anc[elevAxis(g) + d]; const p = g.P(X), m = { x: g.n.x * g.k, y: g.n.y * g.k }; if (off == null) off = (it.x - g.P(0).x) * m.x + (it.y - g.P(0).y) * m.y; it.x = r3(p.x + m.x * off); it.y = r3(p.y + m.y * off); }
+function elevMoveItem(g, it, X, off) { if (it.anc && elevAxis(g)) for (const d of [-1, 1]) delete it.anc[elevAxis(g) + d]; const p = g.P(X), m = { x: g.n.x * g.k, y: g.n.y * g.k }, D = () => hasVor(g.f) ? vorDepth(g.f, it, m, g.P(0)) : 0; if (off == null) off = (it.x - g.P(0).x) * m.x + (it.y - g.P(0).y) * m.y - D(); it.x = r3(p.x + m.x * off); it.y = r3(p.y + m.y * off); const d = D(); if (d) { it.x = r3(it.x + m.x * d); it.y = r3(it.y + m.y * d); } }
 function elevSnap(g, X, Z, it, ops, items, key) {   // Fang: übliche Höhen, Flucht mit anderen Dosen, 1-cm-Raster
   const tol = (lastPtrType === 'touch' ? 16 : 9) / elev.T.s, near = (v, l) => l.filter(t => Math.abs(t - v) < tol).sort((a, b) => Math.abs(a - v) - Math.abs(b - v))[0]; elev.guides = [];
   const o = items.filter(q => q.mount && q.id !== (it && it.id)), z = near(Z, [...elevStd(key, it), ...o.map(q => r3((q.z0 + q.z1) / 2))]), x = near(X, o.filter(q => !q.lb).map(q => r3(q.c)));
@@ -9683,6 +10098,7 @@ function elevNearest(x, y, z) {   // knapp neben eine kleine Dose getippt: sie i
 function pick3D(ref, pt, o) {
   const f = floorById(ref.floorId); if (!f) return; if (ref.kind === 'roof') { showRoofPanel(f); return; }
   if (ref.kind === 'wall') { const w = wallById(f, ref.id); if (w) { const { A, u, n } = wallFrame(f, w), c = (pt.x - A.x) * n.x + (pt.z - A.y) * n.y, cam = (T3.cam.position.x - pt.x) * n.x + (T3.cam.position.z - pt.z) * n.y, k = Math.abs(c) > w.thickness / 2 - 0.004 ? Math.sign(c) : Math.sign(cam) || 1, s = (pt.x - A.x) * u.x + (pt.z - A.y) * u.y; openElev(f, w, { x: n.x * k, y: n.y * k }, { x: A.x + u.x * s + n.x * k * w.thickness / 2, y: A.y + u.y * s + n.y * k * w.thickness / 2 }); if (viewOnly()) elevNearest(pt.x, pt.z, pt.y - f.elevation); return; } }
+  if (ref.kind === 'item') { const v = findEl('item', ref.id, f), w = isVor(v) && v.on && wallById(f, v.on.w); if (w && !(tool === 'build' && ausb.tab === 'wand') && !ui.cut) { const n = vorN(v), k = (pt.x - v.x) * n.x + (pt.z - v.y) * n.y + v.d / 2; openElev(f, w, n, { x: pt.x - n.x * k, y: pt.z - n.y * k }); if (viewOnly()) elevNearest(pt.x, pt.z, pt.y - f.elevation); return; } }   // Vorsatzwand: Wandansicht der Mauer dahinter
   if (viewOnly() && /^(item|opening)$/.test(ref.kind)) {   // Fenster, Dose, Hängendes: gleich in der Wandansicht zeigen, dort sind die Maße änderbar
     const el = findEl(ref.kind, ref.id, f); if (el && (ref.kind === 'opening' || isMount(el) || el.z > 0.05) && elevShow(f, ref.kind, el, { x: T3.cam.position.x, y: T3.cam.position.z })) return;
   }
@@ -10084,7 +10500,7 @@ const openOff2 = o => fltOff('o:' + o.type) && !sameRef(selection, 'opening', o.
 function fltShow(...keys) {   // neu Gesetztes darf nicht sofort im Filter verschwinden
   const k = keys.filter(fltOff); if (!k.length) return; k.forEach(q => delete flt.off[q]); flt.pre = ''; lsWrite('grundrissplaner.filter.' + project.id, flt); dirty3d = true;
 }
-const FLT_BAU = { treppe: 'Treppen', podest: 'Podeste', schornstein: 'Schornsteine', schacht: 'Schächte', meterriss: 'Meterriss' };   // Objektarten, die zum Bau gehören
+const FLT_BAU = { treppe: 'Treppen', podest: 'Podeste', schornstein: 'Schornsteine', schacht: 'Schächte', vorsatz: 'Vorsatzwände', meterriss: 'Meterriss' };   // Objektarten, die zum Bau gehören
 const FLT_CATS = (seen => LIB.map(c => [c.cat, [...new Set(c.items.map(i => i.as || i.key))].filter(t => !FLT_BAU[t] && t !== 'strang' && !seen.has(t) && seen.add(t))]))(new Set());
 const FLT_PRE = [
   ['all', 'Alles zeigen'],
@@ -10124,7 +10540,7 @@ function renderFilter(p, f) {
   if (cats.length) p.append(h('details', { class: 'fone', ...(ui.fone ? { open: true } : {}), ontoggle: e => { ui.fone = e.target.open; } }, h('summary', {}, 'Einzelne Objekte wählen'),
     cats.map(([c, , pr]) => grp(c, pr.map(t => keys((LIBMAP[t] || LIBMAP.box).name, ['t:' + t], num(t)))))));
   const med = Object.keys(MED).filter(m => all.some(q => q.pipes.some(x => x.m === m) || q.items.some(x => isRiser(x) && x.m === m)));
-  p.append(grp('Leitungen', [...med.map(m => keys(MED[m].n, ['m:' + m], count(f.pipes, x => x.m === m) + count(f.items, x => isRiser(x) && x.m === m))), med.length ? opt('auch in 3D', 'pipes3D', true) : null]));
+  p.append(grp('Leitungen', [...med.map(m => keys(MED[m].n, ['m:' + m], count(f.pipes, x => x.m === m) + count(f.items, x => isRiser(x) && x.m === m))), med.length ? opt('auch in 3D', 'pipes3D', true) : null, med.length ? opt('Boden in 3D durchsichtig', 'glassFloor', false) : null]));
   p.append(grp('Bauteile', [...[['door', 'Türflügel'], ['window', 'Fenster']].map(([t, l]) => hasO(t) ? keys(l, ['o:' + t], count(f.openings, o => o.type === t)) : null),
     ...Object.entries(FLT_BAU).map(([t, l]) => has(t) ? keys(l, ['t:' + t], num(t)) : null),
     all.some(q => q.rooms.some(r => fbLay(r, 'fbh'))) ? opt('Heizrohre im Boden', 'showFbh') : null, all.some(q => q.rooms.some(r => r.dk)) ? opt('Deckenprofile', 'showDk') : null,
@@ -10249,10 +10665,10 @@ function drawWallSideDims(f, w) {   // ausgewählte Wand: lichtes Maß des Absch
    Gezeichnet wird am Rechner, aber vorhandene Fenster, Türen, Dosen und Objekte lassen sich vor Ort nachmessen und eintragen. */
 function itemWall(f, it) {   // Wandfläche, an der ein Objekt hängt oder steht
   if (it.lb) { const o = opById(f, it.lb.o), fr = o && openingFrame(f, o); return fr ? { w: fr.w, k: it.lb.k, t: o.offset, d: 0 } : null; }
-  if (/^(treppe|podest|meterriss)$/.test(it.type) || isChim(it) || isRiser(it)) return null; const Q = itemCorners(it); let best = null;
+  if (/^(treppe|podest|meterriss|vorsatz)$/.test(it.type) || isChim(it) || isRiser(it)) return null; const Q = itemCorners(it), VV = hasVor(f); let best = null;
   for (const w of f.walls) {
     const { A, L, u, n } = wallFrame(f, w), t = (it.x - A.x) * u.x + (it.y - A.y) * u.y; if (t < -0.02 || t > L + 0.02) continue;
-    for (const k of [1, -1]) { const D = Q.map(p => ((p.x - A.x) * n.x + (p.y - A.y) * n.y) * k - w.thickness / 2), lo = Math.min(...D), d = Math.abs(lo) + (Math.max(...D) - lo) / 2; if (lo > -0.06 && lo < 0.13 && (!best || d < best.d)) best = { w, k, t, d }; }
+    for (const k of [1, -1]) { const D = Q.map(p => ((p.x - A.x) * n.x + (p.y - A.y) * n.y) * k - w.thickness / 2), v = VV ? vorDepth(f, it, { x: n.x * k, y: n.y * k }, { x: A.x + n.x * k * w.thickness / 2, y: A.y + n.y * k * w.thickness / 2 }) : 0, lo = Math.min(...D) - v, d = Math.abs(lo) + (Math.max(...D) - v - lo) / 2; if (lo > -0.06 && lo < 0.13 && (!best || d < best.d)) best = { w, k, t, d }; }
   }
   return best;
 }
@@ -10302,14 +10718,21 @@ function renderView(p, f, kind, el) {
     else if (E.length === 4) p.append(ro('Breite × Tiefe', `${fmt(Math.max(...xs) - Math.min(...xs))} × ${fmt(Math.max(...ys) - Math.min(...ys))} m`)); else if (!el.shape || el.shape.type !== 'circle') p.append(ro('Wandlängen', E.map(e => fmt(e.L)).join(' · ') + ' m'));
     p.append(ro('Bodenhöhe', el.lvl ? lvText(el.lvl) + ' als „' + f.name + '“' : ''), ro('Bodenbelag', el.floorMaterial), ''); roomHeights(p, f, el);
     if (el.fb && el.fb.layers.length) p.append(h('h3', {}, 'Schichten im Boden'), list(el.fb.layers.map(l => h('div', { class: 'it', style: 'cursor:default' }, h('span', { class: 'swatch', style: `background:${FL[l.k].c}` }), h('span', { class: 'grow' }, FL[l.k].n), h('span', { class: 'sub' }, l.d ? fmt(l.d, l.d % 1 ? 1 : 0) + ' mm' : '')))));
-    if (el.fb || el.dk) B.push(h('button', { onclick: () => matDlg('room') }, '📋 Material'));
-    const its = f.items.filter(q => itemIn(f, q, el)); if (its.length) p.append(h('h3', {}, `Im Raum (${its.length})`), list(its.map(q => it1(elIcon('item', q), q.name, '', go('item', q)))));
+    const vs = vorsIn(f, el); if (vs.length) p.append(h('h3', {}, `Vorsatzwände (${vs.length})`), vorRoomNote(f, el), list(vs.map(v => it1('🧱', vorShort(v), cm1(v.d), go('item', v)))));
+    if (el.fb || el.dk || vs.length) B.push(h('button', { onclick: () => matDlg('room') }, '📋 Material'));
+    const its = f.items.filter(q => !isVor(q) && itemIn(f, q, el)); if (its.length) p.append(h('h3', {}, `Im Raum (${its.length})`), list(its.map(q => it1(elIcon('item', q), q.name, '', go('item', q)))));
   } else if (kind === 'item' && isRiser(el)) {
     const L = riserAll(el.cid), E = riserEnds(el), con = L.flatMap(([fl, c]) => riserLinks(fl, c)), g = chimGaps(f, el).filter(q => q.gap < 12), W = { 'h-1': 'links', h1: 'rechts', 'v-1': 'oben', v1: 'unten' }, H = chimHalf(el);
     p.append(stat([[sizOf(el.m, el.s)[1], 'Größe'], [fmt(riserLen(el)) + ' m', 'Länge'], [String(con.length), con.length === 1 ? 'Anschluss' : 'Anschlüsse']]), ro('Medium', MED[el.m].n), ro('Geht von', L[0][0].name + (E.down ? ', durch den Boden' : '')), ro('Bis', E.vent ? 'über Dach (Entlüftung)' : L[L.length - 1][0].name));
     for (const [i, [fl, c]] of L.entries()) if (c.vs) p.append(ro('Versatz', `${fmt(dist(c, L[i - 1][1]))} m ab „${fl.name}“`));
     if (g.length) p.append(h('h3', { 'data-sub': g.slice(0, 3).map(q => fmt(q.gap)).join(' · ') + ' m' }, 'Abstand zur Wand'), h('div', {}, g.map(q => ro(W[q.ax + q.dir], `${fmt(q.gap)} m, bis Rohrmitte ${fmt(q.gap + H[q.ax === 'h' ? 0 : 1])} m`))));
     if (con.length) p.append(h('h3', {}, `Angeschlossen (${con.length})`), list(con.map(q => { const o = q.k === 'e1' ? q.p.e2 : q.p.e1, t = o && findEl(o.k, o.id, q.f); return it1('〰️', medName(q.p.m, q.p.s) + (t ? ' · ' + elName(q.f, o.k, t) : ''), q.f.name, () => selectRef({ floorId: q.f.id, kind: 'pipe', id: q.p.id })); })));
+  } else if (kind === 'item' && isVor(el)) {
+    const w = el.on && wallById(f, el.on.w); p.append(stat([[cm1(el.d), 'Dicke'], [fmt(el.w) + ' m', 'Länge', () => editVorDim(f, { id: el.id, k: 'w' })], [fmt(el.h) + ' m', 'Höhe', async () => { const q = await lenDialog(el.name + ': Höhe', 'Oberkante über dem Boden', fmt(el.h), null, 'm', 'Höher als der Raum geht nicht. Rückgängig mit ↶.'); if (!q) return; if (q.v < 0.1) { toast('Das Maß ist zu klein.'); return; } if (q.v >= f.height - lvAt(f, el) - 0.005) delete el.hh; else el.hh = r3(q.v); changed(); }]]), note(), vorSvg(el));
+    for (const t of vorWarn(f, el)) p.append(h('div', { class: 'hint warn' }, '⚠️ ' + t)); const S = vorSeg(f, el); if (el.vr !== 'full' && S) p.append(roE('Abstand links', fmt(S.e0 - S.a) + ' m', () => editVorDim(f, { id: el.id, k: 'l' })), roE('Abstand rechts', fmt(S.b - S.e1) + ' m', () => editVorDim(f, { id: el.id, k: 'r' })));
+    p.append(h('h3', {}, 'Schichten von der Mauer zum Raum'), list((el.lay || []).map(l => h('div', { class: 'it', style: 'cursor:default' }, h('span', { class: 'swatch', style: `background:${VL[l.k].c}` }), h('span', { class: 'grow', style: 'white-space:normal' }, vorName(l) + (l.ins ? `, ${l.ins} mm Dämmung` : '')), h('span', { class: 'sub' }, mmText(l.d))))));
+    if ((el.lay || []).some(l => VSTUD.has(l.k))) p.append(ro('Ständer', 'alle ' + cm1(el.sp || 0.625))); if (S && S.r) { p.append(vorRoomNote(f, S.r)); B.push(h('button', { onclick: () => matDlg('room', S.r) }, '📋 Material')); }
+    if (w && !elev.on) B.unshift(h('button', { class: 'primary', onclick: () => { closeSheetOnMobile(); openElev(f, w, vorN(el), vorBack(el, el.w / 2)); } }, '🔲 An der Wand zeigen')); B.push(h('button', { onclick: () => vorCut(f, el) }, '🧊 Schnitt in 3D'));
   } else if (kind === 'item') {
     const m = v => fmt(v) + ' m', mount = isMount(el) && el.type !== 'meterriss', own = !isChim(el) && !/^(treppe|meterriss)$/.test(el.type) && !GANGS.has(el.type); p.append(stat([[m(el.w), 'Breite', own && edt('w')], [m(el.d), 'Tiefe', own && edt('d')], [m(el.h), 'Höhe', own && edt('h')]])); if (own || mount) p.append(note()); if (!elev.on && itemWall(f, el)) B.unshift(atWall());
     if (mount) p.append(roE('Höhe Mitte', m(el.z + el.h / 2) + ' über Boden', edt('zc'))); else if (el.z > 0.005 && own) p.append(roE('Unterkante', m(el.z) + ' über Boden', edt('z')));

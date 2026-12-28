@@ -83,6 +83,13 @@ Weitere Tasten am PC:
 - Haustür, Fenster und Objekte im Raum gehen mit. Brüstung und *Über Boden* zählen ab dem Boden dieses Raums, auch in der Wandansicht.
 - Kellertreppe: im Keller unter den Raum setzen, sie endet von selbst auf der richtigen Höhe. *Führt hinauf zu* wählt ein anderes Ziel.
 
+**Vorsatzwand** (1.2.46): Werkzeug *Ausbau* → *Wand*, Aufbau wählen und im Plan nahe an die Wand klicken. Geht auch über die Wand (*Wand davorsetzen*) oder den Raum (*Vor alle Wände setzen*).
+- *Aufbauten*: Trockenbau weiß/grün, wedi, OSB, OSB mit Gipskarton, CD-Profile, direkt aufgeklebt, Vorwand mit Platz für Rohre. Schichten lassen sich ändern, ergänzen, umsortieren.
+- *Schnittbild* zeigt Mauer, Abstand, Profil, Dämmung und Platten. *Schnitt in 3D* schneidet die Wand im Modell auf.
+- *Größe*: von Ecke zu Ecke oder nur ein Stück, bis zur Decke oder mit eigener Höhe. Bei Dachschrägen folgt sie dem Dach.
+- Objekte an der Mauer rücken davor, Rohre bleiben dahinter. Steht ein Rohr zu weit vor, kommt ein Hinweis.
+- Blaue Raummaße gelten weiter von Mauer zu Mauer, das fertige Maß steht grün im Plan.
+
 **Senkrechtes Rohr** (1.2.45): Werkzeug *Rohr ↕*. Oben Medium, Größe und die Stockwerke (von, bis) wählen, dann in den Plan klicken. Mit *Wand* oder *Ecke* rückt es von selbst an die Wand, der Abstand lässt sich als blaues Maß eingeben.
 - *Anschließen*: mit *Leitung* vom Objekt bis zum Rohr ziehen. Es nimmt nur Leitungen vom selben Medium an, Leerrohre auch Kabel.
 - *Unten* und *Oben*: durch den Boden, bis zum Anschluss, bis zur Decke, über Dach (Entlüftung) oder eigene Höhe.
@@ -306,6 +313,12 @@ Objekt `type: 'podest'` (`h` = Oberkante über dem Boden, `build`, `rail`). Eine
 Form (`stair`): gerade, gerade mit Podest (`sland`, Podestlänge `landL`), U-/L-Form mit Podest (`uland`, `lland`; `landN` = Stufen bis zum Podest), viertel-/halbgewendelt, Spindeltreppe (`spiral`).
 Bauart (`build`): `beton`, `massiv`, `stahl` (Stahlwangen), `holz` (Holzwangen), `holm` (Mittelholm), `krag` (nur an der Wand befestigt).
 Dazu Setzstufen (`riser`) und Geländer (`rail`; `railAuto` wählt die freie Seite). 3D: `stairMesh`. Treppen ohne `build` sind über ein ganzes Stockwerk `beton` (unten offen), sonst `massiv` (`stairBuildOf`); alte massive Treppen stellt `normalize` einmal um (`settings.stairV2`).
+
+## Vorsatzwand (Technik)
+
+Objekt `type: 'vorsatz'`. `lay` = Schichten von der Mauer zum Raum `[{ k, d (mm), ins, f, n }]`, `sp` = Ständerabstand, `on: { w, s }` = Wand und Seite, `vr` = `full` | 0 | 1 (ab linker/rechter Ecke) mit `vo` und `vl`, `hh` = eigene Höhe. Lage, Länge, Dicke und Höhe rechnet `syncVor` nach jeder Änderung neu.
+`vorDepth` rückt Objekte davor (`fixItem`, `chimGaps`, `snapLines`, `placeItem`), `vorHoles` liefert Fenster und Türen, `vorTop` die Oberkante unter dem Dach. `vorSvg` = Schnittbild, `vorMesh` = 3D, `matVor` = Materialliste. Vorlagen stehen in `VOR_TPL`, Schichten in `VL`.
+Leitungen im Fußboden: `runZ` begrenzt die Höhe auf unter dem Boden, `xray` zeigt gewählte Leitungen durch, `glassFloor` macht den Boden durchsichtig.
 
 ## Senkrechtes Rohr und Gefälle (Technik)
 
