@@ -611,8 +611,15 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.44';
+const APP_VERSION = '1.2.45';
 const CHANGELOG = [
+  { v: '1.2.45', items: ['Neues Werkzeug „Rohr ↕“ (Taste U): Fallrohr oder Steigleitung mit einem Klick durch alle Stockwerke setzen. Geht für Abwasser, Wasser, Heizung, Strom, Netzwerk und Lüftung, die Stockwerke wählst du oben',
+    'Versatz: Ab jedem Stockwerk kann das Rohr an anderer Stelle weiterlaufen, unter der Decke oder im Fußboden',
+    'Entlüftung über Dach: Das Fallrohr geht durch die Dachfläche, die Höhe darüber ist einstellbar',
+    'Leitungen im Plan bis zum Rohr ziehen, dann sind sie angeschlossen. An einem offenen Leitungsende gibt es rechts den Knopf „Senkrechtes Rohr“',
+    'Abwasser hat jetzt sichtbares Gefälle, auch in 3D. Der Pfeil zeigt die Fließrichtung, das Gefälle lässt sich ändern und umdrehen',
+    'Materialliste rechnet senkrechte Rohre, Bögen, Reinigungsrohr und Dachdurchführung mit',
+    'Leitungen verbinden sich nur noch mit Leitungen vom selben Medium'] },
   { v: '1.2.44', items: ['60 neue Objekte, z. B. Eck-Kleiderschrank, Schrank mit Schiebetüren, Einbauschrank, offener Kleiderschrank, Sideboard, Vitrine, Babybett, Küche über Eck, Gefriertruhe, Werkbank',
     'Objektliste nach Bereichen sortiert, mit Suche und Bildern der 3D-Modelle',
     'Rechts ist alles zugeklappt. Öffnest du einen Abschnitt, schließt sich der vorherige',
@@ -772,6 +779,7 @@ const ICONS = {
   cut: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.6 7.6 20 17M8.6 16.4 20 7"/>',
   build: '<path d="M3 6.5h18M3 11h18M3 15.5h18M3 20h18"/><path d="M7 6.5 9 11M15 6.5l2 4.5M6 15.5l1.5 4.5M14 15.5l1.5 4.5"/><path d="M3 3h18"/>',
   pipe: '<path d="M3 7h9a4 4 0 0 1 4 4v10M3 12h7a1.5 1.5 0 0 1 1.5 1.5V21"/><path d="M3 5v9M9.5 21h8.5"/>',
+  riser: '<path d="M9 3v18M15 3v18M7 3h10M7 21h10M15 10h6M15 14h6"/>',
   shaft: '<rect x="3" y="4" width="18" height="16" rx="1.5"/><circle cx="8.5" cy="12" r="3"/><circle cx="14.5" cy="9" r="1.3"/><circle cx="18" cy="9" r="1.3"/><circle cx="14.5" cy="14.5" r="1.3"/><circle cx="18" cy="14.5" r="1.3"/>',
   riss: '<path d="M2.5 13h19"/><path d="M12 13 7.5 5.5h9z"/><path d="M4 20.5h16M7 17v3.5M17 17v3.5"/>',
   rotate: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
@@ -987,6 +995,7 @@ const LIB = [   // s = weitere Suchwörter, as = zeichnet und verhält sich wie 
     { key: 'waermepumpe', name: 'Wärmepumpe (außen)', ic: '🌬️', w: 1.15, d: 0.45, h: 0.95, color: '#e4e6e8' },
     { key: 'speicher', name: 'Warmwasserspeicher', ic: '🛢️', w: 0.65, d: 0.65, h: 1.6, color: '#e4e6e8' },
     { key: 'puffer', name: 'Pufferspeicher', ic: '🛢️', as: 'speicher', w: 0.9, d: 0.9, h: 1.9, color: '#5d7796' },
+    { key: 'strang', name: 'Fallrohr / Steigleitung', ic: '↕️', w: 0.125, d: 0.125, h: 2.6, color: '#8a6a35', s: 'senkrechtes rohr abwasser wasser heizung lüftung entlüftung steigrohr' },
     { key: 'hkv', name: 'Heizkreisverteiler', ic: '♨️', w: 0.725, d: 0.12, h: 0.75, z: 0.35, color: '#eef0f1' },
     { key: 'hauswasser', name: 'Hauswasserstation', ic: '🚰', w: 0.75, d: 0.25, h: 0.4, z: 0.9, color: '#b4bac0', s: 'wasseruhr wasserzähler filter' },
     { key: 'lueftung', name: 'Lüftungsgerät', ic: '🌬️', w: 0.75, d: 0.55, h: 0.85, z: 1.1, color: '#eef0f1', s: 'kwl wohnraumlüftung' },
@@ -2160,22 +2169,22 @@ function podMesh(g, q) {
    { op, k } Kante einer Öffnung, { o, k } Kante eines Objekts, { r, k } Rand eines Raums. dim = eingegebenes Maß. Sind in einer Richtung beide Seiten fest,
    ergibt sich die Größe daraus. it.ancS = { r: Drehung, h, v: zuletzt so berechnete Größe }: ändert sie jemand von Hand, löst sich eine Seite. */
 const PLACES = [['corner', '📐 Ecke', 'Sitzt fest in der Raumecke'], ['wall', '🧱 Wand', 'Steht fest an der Wand'], ['free', '✥ Frei', 'Steht frei im Raum']];
-const PLACE_DEF = { treppe: 'corner', podest: 'corner', schornstein: 'corner', schacht: 'corner', dusche: 'corner', badewanne: 'corner', kueche: 'corner', kuehlschrank: 'corner', waschmaschine: 'corner', schrank: 'corner', ecksofa: 'corner', duschkabine: 'corner', duschglas: 'corner', hochschrank: 'corner', trockner: 'corner', couchtisch: 'free', rundtisch: 'free', barhocker: 'free', buerostuhl: 'free', pendel: 'free', spot: 'free', stehlampe: 'free', baum: 'free', auto: 'free', freiwanne: 'free', fahrrad: 'free', waermepumpe: 'free',
+const PLACE_DEF = { strang: 'wall', treppe: 'corner', podest: 'corner', schornstein: 'corner', schacht: 'corner', dusche: 'corner', badewanne: 'corner', kueche: 'corner', kuehlschrank: 'corner', waschmaschine: 'corner', schrank: 'corner', ecksofa: 'corner', duschkabine: 'corner', duschglas: 'corner', hochschrank: 'corner', trockner: 'corner', couchtisch: 'free', rundtisch: 'free', barhocker: 'free', buerostuhl: 'free', pendel: 'free', spot: 'free', stehlampe: 'free', baum: 'free', auto: 'free', freiwanne: 'free', fahrrad: 'free', waermepumpe: 'free',
   tisch: 'free', stuhl: 'free', sessel: 'free', insel: 'free', lampe: 'free', rauchmelder: 'free', pflanze: 'free', teppich: 'free', box: 'free',
   hocker: 'free', beistelltisch: 'free', stehtisch: 'free', hochstuhl: 'free', waeschestaender: 'free', buegelbrett: 'free', ventilator: 'free', strahler: 'free', feuchtraum: 'free', motorrad: 'free', gartentisch: 'free', gartenstuhl: 'free', liege: 'free', schirm: 'free', grill: 'free', hecke: 'free',
   schwebeschrank: 'corner', spiegelkleider: 'corner', eckschrank: 'corner', einbauschrank: 'corner', ankleide: 'corner', kinderschrank: 'corner', eckbank: 'corner', eckschreibtisch: 'corner', eckkueche: 'corner', vorratsschrank: 'corner', sbs: 'corner', gefrierschrank: 'corner', gefriertruhe: 'corner', waschturm: 'corner', kellerregal: 'corner', puffer: 'corner', heizkessel: 'corner' };
 const L_OBJ = { ecksofa: [0.95, 0.95], eckschrank: [0.6, 0.6], eckkueche: [0.6, 0.6], eckschreibtisch: [0.7, 0.6], eckbank: [0.5, 0.5] };   // über Eck: Tiefe an der Rückwand, Tiefe an der Seitenwand
 const placeSel = {};
 let toolRot = 0;
-const toolKey = () => tool === 'stair' ? (stairDir === 'down' ? 'treppeab' : 'treppe') : tool === 'chimney' ? 'schornstein' : tool === 'shaft' ? 'schacht' : libKey;
+const toolKey = () => tool === 'stair' ? (stairDir === 'down' ? 'treppeab' : 'treppe') : tool === 'chimney' ? 'schornstein' : tool === 'shaft' ? 'schacht' : tool === 'riser' ? 'strang' : libKey;
 const placeMode = () => placeSel[toolKey()] || PLACE_DEF[toolKey()] || 'wall';
 const canHold = it => !!it;
 const tooBig = (f, it) => chimGaps(f, it).some(g => g.gap < -0.01);
 const bigEnough = it => Math.min(it.w, it.d) * view.s > 24;   // sonst verdecken die Eckpunkte das Objekt
-const kin = it => isChim(it) ? chimAll(it.cid) : [[project.floors.find(f => f.items.includes(it)) || F(), it]];
+const kin = it => isChim(it) ? chimAll(it.cid) : isRiser(it) ? riserGroup(it) : [[project.floors.find(f => f.items.includes(it)) || F(), it]];
 const placeOf = (f, it) => it.place || (isStair(it) || isPod(it) || isChim(it) ? placeFromGaps(f, it) : 'free');
 function placeFromGaps(f, it) { const g = chimGaps(f, it).filter(q => Math.abs(q.gap) < 0.004), n = new Set(g.map(q => q.ax)).size; return n === 2 ? 'corner' : n ? 'wall' : 'free'; }
-const backToWall = it => !isStair(it) && !isPod(it) && !isChim(it);   // Rückseite (lokal oben) gehört an die Wand
+const backToWall = it => !isStair(it) && !isPod(it) && !isChim(it) && !isRiser(it);   // Rückseite (lokal oben) gehört an die Wand
 function roomCorners(rooms) {   // Innenecken der Räume mit Richtung ins Rauminnere
   const out = [];
   for (const r of rooms) { if (r.points.length < 3) continue; const E = roomEdges(r.points); E.forEach((e, i) => {
@@ -2305,7 +2314,7 @@ function drawStairTags(f) {   // nur wo es hinunter geht, sonst ist es ohnehin k
 function toolItem(f, p) {
   toolHits = [];
   if (tool === 'stair' && stairDir === 'down') return downItem(f, p);
-  const at = snapWorld(f, p, { geo: false }), it = tool === 'stair' ? newStair(f, at) : tool === 'chimney' ? newChimney(f, at) : tool === 'shaft' ? newShaft(f, at) : newItem(f, libKey, at); if (tool === 'item' && gangKey(libKey)) gangInit(it, libKey, elev.gang, gangVert(libKey));
+  const at = snapWorld(f, p, { geo: false }), it = tool === 'stair' ? newStair(f, at) : tool === 'chimney' ? newChimney(f, at) : tool === 'shaft' ? newShaft(f, at) : tool === 'riser' ? newRiser(f, at) : newItem(f, libKey, at); if (isRiser(it)) { const o = riserEndAt(f, p, it.m); if (o) { it.x = o.x; it.y = o.y; it.place = 'free'; return [it, { ...o, corner: true }]; } } if (tool === 'item' && gangKey(libKey)) gangInit(it, libKey, elev.gang, gangVert(libKey));
   if (isPod(it)) {
     podInit(f, it); let S = null; for (const s of f.items) if (isStair(s) && !s.nach && !itemOff(s)) { const W = stairEndW(s, 'nach'), l = dist(W, p); if (l < 0.8 && (!S || l < S.l)) S = { s, W, l }; }
     if (S) { it.w = r3(S.W.w); it.d = r3(Math.max(0.9, S.W.w)); it.an = { id: S.s.id, k: 'nach', side: 2, t: 0 }; dockPod(it, S.s, it.an); return [it, { x: S.W.x, y: S.W.y, face: true }, S.s]; }
@@ -2361,6 +2370,17 @@ const CHIM_SIZE = { round: { one: [0.36, 0.36], vent: [0.50, 0.36], two: [0.64, 
 const CHIM_PROPS = ['name', 'x', 'y', 'w', 'd', 'rot', 'flues', 'fshape', 'fs', 'over', 'color', 'place', 'bau', 'media'];
 let chimKind = 'one', chimForm = 'round', chimSize = null;
 const isChim = it => !!it && (it.type === 'schornstein' || it.type === 'schacht');
+/* ---------- Senkrechtes Rohr (Fallrohr, Steigleitung) ----------
+   Objekt type 'strang', je Stockwerk ein Exemplar mit gleicher cid: m = Medium, s = Größe, x / y = Rohrmitte.
+   zu = unten: null (von selbst) | 'boden' | Höhe; zo = oben: null | 'decke' | 'dach' | Höhe, jeweils über dem Boden des untersten / obersten Stockwerks; over = über Dach.
+   vs = ab diesem Stockwerk versetzt, vl = 'decke' | 'boden': dort läuft das Stück zur neuen Stelle. Ohne vs steht das Exemplar genau über dem unteren. */
+const isRiser = it => !!it && it.type === 'strang';
+const RIS_PROPS = ['name', 'auto', 'm', 's', 'zu', 'zo', 'over'];
+const riserAll = cid => sortedFloors().map(f => [f, f.items.find(it => isRiser(it) && it.cid === cid)]).filter(q => q[1]);
+function riserGroup(it) {   // Exemplare, die genau übereinander stehen
+  const L = riserAll(it.cid), i = L.findIndex(q => q[1] === it); if (i < 0) return [[F(), it]];
+  let a = i, b = i; while (a > 0 && !L[a][1].vs) a--; while (b < L.length - 1 && !L[b + 1][1].vs) b++; return L.slice(a, b + 1);
+}
 const chimOn = (f, cid) => f.items.find(it => isChim(it) && it.cid === cid);
 const chimAll = cid => project.floors.map(f => [f, chimOn(f, cid)]).filter(q => q[1]);
 const ancOf = (it, ax, dir) => { for (const [, c] of kin(it)) if (c.anc && c.anc[ax + dir]) return c.anc[ax + dir]; return null; };
@@ -2386,7 +2406,7 @@ function leansOn(f, o, it, n = 0) { if (o === it || o.id === it.id) return true;
 /* Lage und Größe aus den festen Seiten. true = hat sich etwas geändert */
 function fixItem(f, it) {
   if (it.anc && (it.an || it.lb || (it.ancS && it.ancS.r !== it.rot))) { delete it.anc; delete it.ancS; }
-  const K = isChim(it) ? chimAll(it.cid) : [[f, it]]; let ch = false;
+  const K = isChim(it) ? chimAll(it.cid) : isRiser(it) ? riserGroup(it) : [[f, it]]; let ch = false;
   for (const ax of ['h', 'v']) {
     const i = ax === 'h' ? 0 : 1, X = i ? 'y' : 'x', S = {}, R = {};
     for (const [fl, c] of K) { const H = c.hold && c.hold[ax]; if (!H) continue; if (!wallById(fl, H.w)) { delete c.hold[ax]; continue; } if (it.rot % 90) continue; const p = ancPos(fl, ax, H); if (p == null) delete c.hold[ax]; else if (S[H.dir] == null) S[H.dir] = p - H.dir * H.v; }
@@ -2456,7 +2476,7 @@ function snapLines(f, it) {
 function bestLine(it, L, ax, dirs, lim = 1e9) {   // lim = größter Weg in Richtung der Seite
   const i = ax === 'h' ? 0 : 1, X = i ? 'y' : 'x', Y = i ? 'x' : 'y', H = chimHalf(it), px = 1 / view.s; let best = null;
   for (const l of L[ax]) {
-    const gap = Math.max(l.a - it[Y] - H[1 - i], it[Y] - H[1 - i] - l.b), on = gap < 0.02; if (gap > 4) continue;
+    const gap = Math.max(l.a - it[Y] - H[1 - i], it[Y] - H[1 - i] - l.b), on = gap < 0.02; if (gap > (isRiser(it) ? 0.6 : 4)) continue;
     for (const dir of dirs) {
       if (l.ref.w && !l.ref.e && gap < -0.02 && l.out === dir) continue;   // Rückseite einer Wand: dafür müsste das Objekt durch sie hindurch
       const d = l.p - it[X] - dir * H[i], a = Math.abs(d) / px; if (a > (on ? 12 : 7) || d * dir > lim + 1e-6) continue;
@@ -2503,10 +2523,10 @@ function ancRow(f, it) {   // in der Leiste: jede Seite fest oder frei
    Griff 0–3 = Ecken (wie itemCorners), 4–7 = Kantenmitten oben, rechts, unten, links. Die gegenüberliegende Seite bleibt stehen. */
 const GRIPS = [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [1, 0], [0, 1], [-1, 0]];
 const ROUND_OBJ = /^(lampe|rauchmelder|pflanze|rundtisch|barhocker|pendel|spot|stehlampe|baum|speicher|hocker|beistelltisch|stehtisch|muelleimer|ventilator|schirm|grill)$/;
-const isRound = it => ROUND_OBJ.test(it.type) || (isStair(it) && stairType(it) === 'spiral'), canSize = it => !GANGS.has(it.type) && it.type !== 'meterriss';
+const isRound = it => ROUND_OBJ.test(it.type) || isRiser(it) || (isStair(it) && stairType(it) === 'spiral'), canSize = it => !GANGS.has(it.type) && it.type !== 'meterriss';
 const minSize = it => isStair(it) ? (isRun(it) ? [0.4, 0.25] : stairType(it) === 'spiral' ? [0.8, 0.8] : isUStair(it) ? [0.9, 0.6] : [0.8, 0.8]) : isPod(it) ? [0.3, 0.3] : [0.03, 0.03];
 const gripPos = (it, i) => { const v = turnV({ x: GRIPS[i][0] * it.w / 2, y: GRIPS[i][1] * it.d / 2 }, it.rot); return { x: it.x + v.x, y: it.y + v.y }; };
-const itemGrips = it => !canSize(it) || !bigEnough(it) ? [] : [0, 1, 2, 3, ...(isRound(it) ? [] : [4, 5, 6, 7].filter(i => (i % 2 ? it.d : it.w) * view.s > 64))];
+const itemGrips = it => !canSize(it) || isRiser(it) || !bigEnough(it) ? [] : [0, 1, 2, 3, ...(isRound(it) ? [] : [4, 5, 6, 7].filter(i => (i % 2 ? it.d : it.w) * view.s > 64))];
 function gripAt(x, y) {   // Griff unter dem Zeiger geht vor Maßzahlen
   if (tool !== 'select' || viewOnly() || !selection) return null; const f = F(), near = (p, r) => { const q = w2s(p); return Math.hypot(q.x - x, q.y - y) < r; }, R = lastPtrType === 'touch' ? 18 : 9;
   if (selection.kind === 'item') { const it = findEl('item', selection.id, f); if (!it || itemOff(it)) return null; const r = Math.min(R, Math.max(5, Math.min(it.w, it.d) * view.s * 0.3)), i = itemGrips(it).find(i => near(gripPos(it, i), r)); return i == null ? null : { kind: 'itemCorner', id: it.id, index: i }; }
@@ -2606,6 +2626,7 @@ function pullWall(f, P, p) {
 }
 /* Nach jeder Änderung: Exemplare angleichen, feste Wandabstände wiederherstellen */
 function syncChimneys() {
+  syncRisers();
   for (const it of F().items) if (isChim(it)) for (const [f, c] of chimAll(it.cid)) if (c !== it) for (const k of CHIM_PROPS) c[k] = it[k];
   for (const f of project.floors) for (const it of f.items) if (isChim(it)) it.h = f.height;
   for (let n = 0, more = true; more && n < 6; n++) { more = false; for (const f of project.floors) for (const it of f.items) if ((it.hold || it.anc) && fixItem(f, it)) more = true; }   // hängt eines am anderen, braucht es mehrere Durchgänge
@@ -2639,13 +2660,13 @@ function drawChimneyDims(f, it) {
     const a = g.ax === 'h' ? { x: it.x + g.dir * hx, y: it.y + fy * hy } : { x: it.x + fx * hx, y: it.y + g.dir * hy }, off = (g.ax === 'h' ? fy : -fx) * g.dir * 16, b = g.ax === 'h' ? { x: a.x + g.dir * g.gap, y: a.y } : { x: a.x, y: a.y + g.dir * g.gap };
     dimLine(a, b, off, fmt(g.gap), { force: true, ...dimLook(fixed ? 'fix' : H ? 'dep' : 'free'), act: { type: 'chim', id: it.id, ax: g.ax, dir: g.dir } });
   }
-  if (sel && !viewOnly() && canSize(it)) drawSizeDims(it, fx, fy);
+  if (sel && !viewOnly() && canSize(it) && !isRiser(it)) drawSizeDims(it, fx, fy);
 }
 async function editChimDim(f, act) {
   const it = findEl('item', act.id, f), g = it && chimGaps(f, it).find(q => q.ax === act.ax && q.dir === act.dir); if (!g) return;
   const fixed = dimSide(it, act.ax, act.dir), opp = !it.an && !isRound(it) && canSize(it) && !!fixSide(it, act.ax, -act.dir), k = sizeKey(it, act.ax), run = isStair(it) && isRun(it) && k === 'd', nm = run ? 'Länge' : k === 'w' ? 'Breite' : 'Tiefe';
   const ch = opp ? [{ k: 'house', m: 'mv', label: 'Das ganze Objekt verschieben' }, { k: 'house', m: 'sz', label: `Die ${nm} anpassen, die andere Seite bleibt verankert` }] : null; if (ch && fixSide(it, act.ax, act.dir)) ch.reverse();
-  const r = await lenDialog(`${it.name || (isChim(it) ? 'Schornstein' : 'Treppe')}: Abstand zur Wand`, 'Neuer Abstand', fmt(g.gap), ch, 'm', opp ? 'Danach ist dieser Abstand fest. Rückgängig mit ↶.' : null, { fixed, zero: true }); if (!r) return;
+  const r = await lenDialog(`${it.name || (isChim(it) ? 'Schornstein' : isRiser(it) ? 'Rohr' : 'Treppe')}: Abstand zur Wand`, 'Neuer Abstand', fmt(g.gap), ch, 'm', opp ? 'Danach ist dieser Abstand fest. Rückgängig mit ↶.' : null, { fixed, zero: true }); if (!r) return;
   if (r.unlock) { freeSide(it, act.ax, act.dir); changed(); toast('Abstand gelöst.'); return; }
   if (r.choice && r.choice.m === 'sz') {
     const L = r3(it[k] + g.gap - r.v); if (L < minSize(it)[k === 'w' ? 0 : 1]) { toast('Dafür ist nicht genug Platz.'); return; }
@@ -3254,9 +3275,9 @@ function draw() {
   if (vopt('dimOuter') && view.s > 8) drawOuterDims(f, quads);
   // Objekte
   drawFeeds(f);
-  for (const it of f.items) { if (itemOff(it)) continue; ctx.globalAlpha = tool === 'build' && !(it.type === 'hkv' && ausb.tab === 'boden') ? 0.3 : 1; drawItem(it); }
+  for (const it of f.items) { if (itemOff(it) || isRiser(it)) continue; ctx.globalAlpha = tool === 'build' && !(it.type === 'hkv' && ausb.tab === 'boden') ? 0.3 : 1; drawItem(it); }
   ctx.globalAlpha = 1;
-  drawPipes(f); drawStairTags(f);
+  drawPipes(f); for (const it of f.items) if (isRiser(it) && !itemOff(it)) drawRiser(it, f); drawStairTags(f);
   // Raumbeschriftung
   for (const r of f.rooms) if (r.points.length >= 3) drawRoomLabel(r);
   drawAusbLabels(f);
@@ -4497,6 +4518,8 @@ function drawToolPreview(f, deg) {
     if (!isTouch()) { const [it, m] = toolItem(f, mouseW); ctx.globalAlpha = 0.7; drawChimney(it); ctx.globalAlpha = 1; drawHits(it, toolHits); if (m) drawSnapMark(m); }
   } else if (tool === 'shaft') {
     if (!isTouch()) { const [it, m] = toolItem(f, mouseW); ctx.globalAlpha = 0.7; drawShaft(it, f); ctx.globalAlpha = 1; drawHits(it, toolHits); if (m) drawSnapMark(m); }
+  } else if (tool === 'riser') {
+    if (!isTouch()) { const [it, m] = toolItem(f, mouseW); ctx.save(); ctx.globalAlpha = 0.75; drawRiser(it, f, true); ctx.restore(); if (m) drawSnapMark(m); hud = m && m.pipe ? 'Klick: Rohr ans offene Ende setzen' : 'Klick: ' + riserName(it); }
   } else if (tool === 'pipe') {
     hud = pipePreview(f);
   } else if (tool === 'build') {
@@ -4669,6 +4692,8 @@ function hitTest(f, p, opt = {}) {
     if (r && !r.auto) for (let i = 0; i < r.points.length; i++) if (dist(r.points[i], p) < tol) return { kind: 'roomVertex', id: r.id, index: i };
   }
   { let b = null, bd = Math.max(0.045, Math.min(tol, 11 / view.s)); for (const it of f.items) if (it.lb && !itemOff(it)) { const d = dist(it, p); if (d < bd) { bd = d; b = it; } } if (b) return { kind: 'item', id: b.id }; }   // Dose in der Laibung liegt über dem Fenster
+  { let b = null, bd = Infinity; const sp = selection && selection.kind === 'pipe' && !opt.noVertex && findEl('pipe', selection.id, f), end = sp && [sp.pts[0], sp.pts[sp.pts.length - 1]].some(q => dist(q, p) < tol);
+    if (!end) for (const it of f.items) if (isRiser(it) && !itemOff(it)) { const d = dist(it, p); if (d < Math.max(it.w / 2, Math.min(tol, 11 / view.s)) && d < bd) { bd = d; b = it; } } if (b) return { kind: 'item', id: b.id }; }   // senkrechtes Rohr liegt über Schränken und Leitungen
   for (const o of f.openings) {
     const fr = !openOff2(o) && openingFrame(f, o); if (!fr) continue;
     const dx = p.x - fr.c.x, dy = p.y - fr.c.y, al = dx * fr.u.x + dy * fr.u.y, ac = dx * fr.n.x + dy * fr.n.y;
@@ -4900,6 +4925,8 @@ function toolDown(p, e) {
     selection = { kind: 'item', id: it.id }; setTool('select'); changed(); toast(`Schornstein gesetzt${project.floors.length > 1 ? ', in allen Stockwerken' : ''}. Blaue Abstände antippen und eingeben, dann ist er fest.`, 4500);
   } else if (tool === 'pipe') {
     pipeClick(f, pipeSnap(f, p));
+  } else if (tool === 'riser') {
+    placeRiser(f, toolItem(f, p)[0]);
   } else if (tool === 'shaft') {
     const [it] = toolItem(f, p); fltShow('t:schacht'); for (const fl of project.floors) fl.items.push(fl === f ? it : chimCopy(it, fl)); autoHold(f, it);
     selection = { kind: 'item', id: it.id }; setTool('select'); changed(); openSheet(); toast(`Schacht gesetzt${project.floors.length > 1 ? ', in allen Stockwerken' : ''}. ${isMobile() ? 'Unten' : 'Rechts'} festlegen, welche Leitungen hineinkommen.`, 4500);
@@ -5077,6 +5104,7 @@ function deleteSelection() {
   const f = F(), { kind, id } = selection;
   if (kind === 'wall') { for (const w of wallRun(f, wallById(f, id)).walls) removeWall(f, w.id); }
   else if (kind === 'item' && isChim(findEl('item', id, f))) { const c = findEl('item', id, f); removeChimney(c.cid); toast(`„${c.name}“ in allen Stockwerken gelöscht. Rückgängig mit ↶.`); }
+  else if (kind === 'item' && isRiser(findEl('item', id, f))) { const c = findEl('item', id, f), L = riserAll(c.cid); for (const [fl, q] of L) dropRiser(fl, q); toast(`„${c.name}“${L.length > 1 ? ' in allen Stockwerken' : ''} gelöscht. Rückgängig mit ↶.`); }
   else if (kind === 'node') { for (const w of f.walls.filter(w => w.a === id || w.b === id)) removeWall(f, w.id); }
   else if (kind === 'link') project.links = project.links.filter(l => l.id !== id);
   else if (kind === 'hole') { const it = findEl('hole', id, f); if (it) { it.hole = false; toast('Treppenloch geschlossen. Wieder öffnen: Treppe anklicken → „Treppenloch“, oder ↶.', 4500); } }
@@ -5090,10 +5118,11 @@ function duplicateItem() {
   const f = F(), it = findEl('item', selection.id, f), c = { ...clone(it), id: uid(), x: r3(it.x + 0.3), y: r3(it.y + 0.3), photos: [] };
   delete c.hold; delete c.anc; delete c.ancS; c.place = 'free'; unlinkItem(c); if (c.lb) { if (f.items.some(q => q !== it && q.lb && q.lb.o === c.lb.o && q.lb.s === -c.lb.s)) c.z = r3(c.z + 0.1); else c.lb.s = -c.lb.s; }
   if (isChim(it)) { const cid = it.cid; c.cid = uid(); delete c.hold; for (const [fl] of chimAll(cid)) if (fl !== f) fl.items.push(chimCopy(c, fl)); }
+  if (isRiser(it)) { const cid = it.cid; c.cid = uid(); for (const [fl, q] of riserAll(cid)) if (fl !== f) { const n = { ...clone(q), id: uid(), cid: c.cid, x: r3(q.x + 0.3), y: r3(q.y + 0.3), place: 'free', photos: [], props: [], notes: '' }; delete n.hold; delete n.anc; delete n.ancS; fl.items.push(n); } }
   f.items.push(c); selection = { kind: 'item', id: c.id }; changed();
 }
 function rotateItem(deg) {
-  if (['stair', 'chimney', 'shaft', 'item'].includes(tool)) { toolRot = (toolRot + (deg < 0 ? 270 : 90)) % 360; requestDraw(); return; }
+  if (['stair', 'chimney', 'shaft', 'riser', 'item'].includes(tool)) { toolRot = (toolRot + (deg < 0 ? 270 : 90)) % 360; requestDraw(); return; }
   if (!selection || selection.kind !== 'item') return;
   const it = findEl('item', selection.id); if (it.lb) { it.lb.s = -it.lb.s; changed(); return; } if (it.an && isStair(it)) {   // am Podest: nächste freie Seite
     const f = F(), s0 = it.an.side, t0 = it.an.t, q = podById(f, it.an.id), r = roomAt(f, q), go = n => { it.an.side = (s0 + n * (deg < 0 ? 3 : 1)) % 4; it.an.t = t0; delete it.an.c; syncDocks(f); };
@@ -5163,6 +5192,7 @@ const TOOLS = [
   { id: 'build', label: 'Ausbau', key: 'b', hint: 'Boden oder Decke wählen, dann einen Raum anklicken: Schichten, Heizrohre, Profile und Platten planen', mhint: 'Raum antippen' },
   { id: 'riss', label: 'Meterriss', key: 'h', hint: 'An die Wand klicken: Höhenmarke 1,00 m über dem Fertigfußboden (OKFFB)', mhint: 'In den Raum nahe einer Wand tippen' },
   { id: 'pipe', label: 'Leitung', key: 'p', hint: 'Anfang anklicken, Ecken setzen, am Objekt oder an einer anderen Leitung aufhören · Zahl tippen + Enter = genaue Länge · Doppelklick/Esc = Ende', mhint: 'Anfang antippen, dann die Ecken' },
+  { id: 'riser', label: 'Rohr ↕', key: 'u', hint: 'Senkrechtes Rohr: oben Medium, Größe und Stockwerke wählen, dann in den Plan klicken, zum Beispiel fürs Abwasser-Fallrohr', mhint: 'In den Plan tippen' },
   { id: 'shaft', label: 'Schacht', key: 'c', hint: 'Größe oben wählen, dann in den Raum klicken: Der Schacht geht durch alle Stockwerke · Q/E = drehen', mhint: 'In den Raum tippen' },
   { id: 'link', label: 'Verknüpfen', key: 'l', hint: 'Zwei Elemente nacheinander anklicken (z. B. Schalter → Lampe). Stockwerk wechseln geht dazwischen.',
     mhint: 'Erstes Element antippen, dann das zweite' },
@@ -5189,9 +5219,9 @@ function setTool(id) {
   viewDim = null; if (/^(item|build)$/.test(id)) showPanel(true);
   if (!(tool === 'link' && id === 'link')) draft = null;
   if (elev.on && id !== 'select') closeElev();
-  if (tool !== id) toolRot = 0; if ([tool, id].some(t => /^(build|pipe|shaft)$/.test(t))) dirty3d = true;
+  if (tool !== id) toolRot = 0; if ([tool, id].some(t => /^(build|pipe|shaft|riser)$/.test(t))) dirty3d = true;
   zgPart = false; tool = id; hover = null; document.body.classList.toggle('build', id === 'build'); renderTools(); renderToolOpts(); renderPanel(); status(); requestDraw();
-  if (id === 'item') openSheet(); if (/^(pipe|shaft|riss)$/.test(id)) closeSheetOnMobile();
+  if (id === 'item') openSheet(); if (/^(pipe|shaft|riser|riss)$/.test(id)) closeSheetOnMobile();
 }
 function renderToolOpts() {
   const el = $('#toolopts'); el.innerHTML = '';
@@ -5263,11 +5293,17 @@ function renderToolOpts() {
       for (const [deg, ar, tt] of [[180, '←', 'nach links'], [0, '→', 'nach rechts'], [90, '↑', 'nach oben'], [270, '↓', 'nach unten']]) { const b = btn(ar, () => { const v = parseLen(len.value); if (v > 0) pipeDir(v, deg); else { len.focus(); toast('Erst eine Länge eingeben.'); } }); b.title = tt; el.append(b); }
       if (draft.pipe.length > 1) el.append(btn('↶ Punkt', pipeBack), btn(svg('check') + 'Fertig', () => finishPipe(), 'chip active')); else el.append(btn('Abbrechen', cancelDraft)); return;
     }
-    const G = [...new Set(Object.values(MED).map(m => m.g))].map(g => h('optgroup', { label: g }, Object.entries(MED).filter(([, m]) => m.g === g).map(([k, m]) => h('option', { value: k }, m.n))));
-    el.append(mk('Was wird verlegt?', G, pipeSet.m, v => pipeSet.m = v), mk('Größe', O(MSIZ[MED[pipeSet.m].sz]), curSize(), v => pipeSet.s[pipeSet.m] = v), mk('Wo liegt die Leitung?', O(LAGE), curLage(), v => pipeSet.lage[pipeSet.m] = v));
+    el.append(mk('Was wird verlegt?', medOpts(), pipeSet.m, v => pipeSet.m = v), mk('Größe', O(MSIZ[MED[pipeSet.m].sz]), curSize(), v => pipeSet.s[pipeSet.m] = v), mk('Wo liegt die Leitung?', O(LAGE), curLage(), v => pipeSet.lage[pipeSet.m] = v));
     if (canBend(pipeSet.m)) el.append(mk('Wie läuft sie um die Ecke?', O(bendOpts(curBend())), String(curBend()), async v => { const m = pipeSet.m; pipeSet.bend[m] = await pickBend(v, curBend()); renderToolOpts(); requestDraw(); }));
     if (curLage() === 'wand') el.append(btn(`Höhe ${fmt(pipeSet.z)} m ✏️`, async () => { const v = parseLen(await promptDlg('Höhe der Leitung in der Wand', 'Höhe über Fertigfußboden (m)', fmt(pipeSet.z)) || ''); if (v >= 0) pipeSet.z = clamp(v, 0, 10); renderToolOpts(); }));
+    { const b = btn('↕ Senkrecht', () => { riserSet.m = pipeSet.m; setTool('riser'); }); b.title = 'Fallrohr oder Steigleitung durch die Stockwerke setzen'; el.append(b); }
     hint('Anfang ' + (isTouch() ? 'antippen' : 'anklicken')); return;
+  }
+  if (tool === 'riser') {
+    const mk = (title, opts, val, set) => { const e = h('select', { title, style: 'padding:5px 6px;max-width:190px' }, opts); e.value = val; e.onchange = () => { set(e.value); renderToolOpts(); requestDraw(); }; return e; }, S = sortedFloors(), [a, b] = riserSpan(F());
+    el.append(mk('Was läuft senkrecht?', medOpts(), riserSet.m, v => riserSet.m = v), mk('Größe', MSIZ[MED[riserSet.m].sz].map(q => h('option', { value: q[0] }, q[1])), riserSize(), v => riserSet.s[riserSet.m] = v));
+    if (S.length > 1) el.append(mk('Unterstes Stockwerk', S.slice(0, b + 1).map(f => h('option', { value: f.id }, 'von ' + f.name)), S[a].id, v => riserSet.a = v), mk('Oberstes Stockwerk', S.slice(a).map(f => h('option', { value: f.id }, 'bis ' + f.name)), S[b].id, v => riserSet.b = v));
+    placeBtns(); placeHint(); return;
   }
   if (tool === 'shaft') {
     const P = [[0.6, 0.3], [0.9, 0.35], [1.2, 0.4], [1.2, 0.6]], i = P.findIndex(q => q[0] === shaftSize[0] && q[1] === shaftSize[1]), cm = v => cmText(v).replace(' cm', ''), T = q => `${cm(q[0])} × ${cm(q[1])} cm`;
@@ -5919,6 +5955,7 @@ function fillPanel(p) {
       h('div', { class: 'btns' }, h('button', { onclick: () => { selection = { kind: 'item', id: el.an.id }; renderPanel(); requestDraw(); } }, '🔳 Zum Podest'), h('button', { title: 'Die Treppe steht danach wieder frei im Raum', onclick: () => { unDock(el); el.place = 'free'; changed(); toast('Treppe vom Podest gelöst.'); } }, 'Lösen')));
     else if (el.lb) lbItemPanel(p, f, el); else p.append(placeRow('Platz im Raum', placeOf(f, el), v => setPlace(f, el, v)), ancRow(f, el) || '');
     if (isPod(el)) podPanel(p, f, el);
+    if (isRiser(el)) riserPanel(p, f, el);
     for (const [k, l, opts] of OBJ_OPTS[el.type] ? OBJ_OPTS[el.type](el) : []) p.append(selectRow(l, opts, () => optVal(el, k), v => { el[k] = v; }));
     if (el.type === 'hkv') hkvPanel(p, f, el);
     if (el.type === 'zaehler' || el.type === 'verteiler') schrankPanel(p, f, el);
@@ -5971,7 +6008,7 @@ function fillPanel(p) {
         else if (!v && c) { if (chimAll(el.cid).length < 2) { toast('In einem Stockwerk muss er stehen bleiben. Ganz entfernen: „Löschen“.'); return; } fl.items = fl.items.filter(x => x !== c); removeLinksTo('item', c.id); if (c === el) selection = null; }
       })); }
       p.append(h('div', { class: 'hint' }, 'Lage: blaue Abstände im Plan antippen und eingeben. Danach sind sie fest (schwarz), das Teil rückt mit der Wand mit.'));
-    } else if (!el.lb) {
+    } else if (!el.lb && !isRiser(el)) {
       if (el.type === 'treppe' && stairType(el) === 'spiral') p.append(numRow('Durchmesser', () => Math.min(el.w, el.d), v => el.w = el.d = v, { min: 0.8 }));
       else if (!GANGS.has(el.type)) p.append(numRow('Breite', () => el.w, v => el.w = v, { min: 0.01 }), numRow('Tiefe', () => el.d, v => el.d = v, { min: 0.01 }));
 
@@ -5981,14 +6018,14 @@ function fillPanel(p) {
       else if (!isPod(el) && !el.von && !dn) p.append(numRow('Über Boden', () => el.z, v => el.z = v, { min: 0 }));
       if (isPod(el) && podInfo(f, el).hi) holePanel(p, el);
     }
-    p.append(foldEnd()); if (!(el.an && isStair(el)) && !el.lb) p.append(numRow('Drehung', () => el.rot, v => { if (el.an) dockRoot(f, el); el.rot = ((v % 360) + 360) % 360; if (el.rot % 90 && el.hold) el.hold = {}; }, { step: 15, unit: '°' }));
+    p.append(foldEnd()); if (!(el.an && isStair(el)) && !el.lb && !(isRiser(el) && medParts(el.m).length < 2)) p.append(numRow('Drehung', () => el.rot, v => { if (el.an) dockRoot(f, el); el.rot = ((v % 360) + 360) % 360; if (el.rot % 90 && el.hold) el.hold = {}; }, { step: 15, unit: '°' }));
     if (!isChim(el) && !el.lb && !chimGaps(f, el).length) p.append(numRow('Position X', () => el.x, v => el.x = v), numRow('Position Y', () => el.y, v => el.y = v));
-    if (!GANGS.has(el.type)) p.append(colorRow('Farbe', () => el.color, v => el.color = v));
+    if (!GANGS.has(el.type) && !isRiser(el)) p.append(colorRow('Farbe', () => el.color, v => el.color = v));
     const room = roomAt(f, el);
     if (room) p.append(row('Raum', h('a', { href: '#', onclick: e => { e.preventDefault(); selection = { kind: 'room', id: room.id }; renderPanel(); requestDraw(); } }, room.name)));
     const rb = h('button', { onclick: () => rotateItem(90) }); rb.innerHTML = el.lb ? '⇄ Andere Seite' : svg('rotate') + '90° drehen';
     const db = h('button', { onclick: duplicateItem }); db.innerHTML = svg('copy') + 'Duplizieren';
-    p.append(h('div', { class: 'btns' }, rb, db));
+    p.append(h('div', { class: 'btns' }, isRiser(el) && medParts(el.m).length < 2 ? null : rb, db));
   } else if (kind === 'pipe') {
     pipePanel(p, f, el);
   } else if (kind === 'node') {
@@ -6023,7 +6060,7 @@ const norm1 = t => t.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').rep
 function libTile(it) {
   const pic = h('span', { class: 'ic' }, it.ic), tk = thumbKey(it.key); if (thumbs.get(tk)) pic.replaceChildren(h('img', { src: thumbs.get(tk), alt: '', draggable: 'false' })); else if (!thumbs.has(tk)) pic.dataset.thumb = it.key;
   return h('button', { class: libKey === it.key ? 'active' : '', onclick: () => {
-    const T1 = { treppe: 'stair', schornstein: 'chimney', schacht: 'shaft', meterriss: 'riss' }[it.key]; if (T1) { setTool(T1); closeSheetOnMobile(); return; }
+    const T1 = { treppe: 'stair', schornstein: 'chimney', schacht: 'shaft', meterriss: 'riss', strang: 'riser' }[it.key]; if (T1) { setTool(T1); closeSheetOnMobile(); return; }
     libKey = it.key; gangPick(libKey); toolRot = 0; renderPanel(); renderToolOpts(); closeSheetOnMobile(); requestDraw(); } }, pic, it.name);
 }
 function renderLibrary(p) {
@@ -6044,7 +6081,7 @@ function renderLibrary(p) {
 /* Vorschaubilder: das echte 3D-Modell, klein gezeichnet, sobald der Bereich aufgeklappt ist. false = geht nicht, dann bleibt das Zeichen */
 const thumbs = new Map(), thumbKey = k => k + (gangKey(k) ? '|' + (project.settings.swp || '') : ''); let thumbR = null, thumbRun = 0, thumbOff = 0;
 function thumbShot(key) {
-  if (/^(podest|schornstein|schacht|meterriss)$/.test(key)) return false;
+  if (/^(podest|schornstein|schacht|meterriss|strang)$/.test(key)) return false;
   try {
     if (!thumbR) { const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(144, 108, false); r.outputColorSpace = THREE.SRGBColorSpace; const sc = new THREE.Scene(), sun = new THREE.DirectionalLight(0xffffff, 2.4); sun.position.set(2, 4, 3.5); sc.add(new THREE.HemisphereLight(0xffffff, 0x9a968c, 2), sun); thumbR = { r, sc, cam: new THREE.PerspectiveCamera(24, 4 / 3, 0.01, 200) }; }
     const p = { x: 0, y: 0 }, it = key === 'treppe' ? newStair(F(), p) : newItem(F(), key, p), g = itemMesh(it), { r, sc, cam } = thumbR; sc.add(g); g.updateMatrixWorld(true);
@@ -6119,10 +6156,10 @@ function renderOverview(p, f) {
   p.append(list);
   pipeSection(p, f);
 
-  if (f.items.length) {
-    p.append(h('h3', {}, `Objekte (${f.items.length})`));
+  const own = f.items.filter(it => !isRiser(it)); if (own.length) {
+    p.append(h('h3', {}, `Objekte (${own.length})`));
     const il = h('div', { class: 'list' }), G = new Map();   // nach Gruppen zusammengefasst
-    for (const it of f.items) {
+    for (const it of own) {
       const cat = FLT_BAU[it.type] ? 'Bauteile' : (FLT_CATS.find(c => c[1].includes(it.type)) || ['Bau & Sonstiges'])[0]; if (!G.has(cat)) G.set(cat, h('div', { class: 'list' }));
       const room = f.rooms.find(r => itemIn(f, it, r));
       G.get(cat).append(h('div', { class: 'it', style: fltOff('t:' + it.type) ? 'opacity:.5' : null, onclick: () => { selection = { kind: 'item', id: it.id }; renderPanel(); requestDraw(); dirty3d = true; } },
@@ -6162,7 +6199,7 @@ function renderOverview(p, f) {
 
   roofSection(p, f);
   if (viewOnly()) {
-    const ro = (l, v) => h('div', { class: 'row ro' }, h('label', {}, l), h('div', {}, v)), mt = f.pipes.length || f.rooms.some(r => r.fb || r.dk) || f.items.some(it => it.type === 'schacht' || GANGS.has(it.type));
+    const ro = (l, v) => h('div', { class: 'row ro' }, h('label', {}, l), h('div', {}, v)), mt = f.pipes.length || f.rooms.some(r => r.fb || r.dk) || f.items.some(it => it.type === 'schacht' || isRiser(it) || GANGS.has(it.type));
     heightBox(p, f); p.append(h('h3', {}, 'Stockwerk'), ro('Höhenlage', fmt(f.elevation) + ' m'), ro('Deckenstärke', cmText(f.slab)),
       h('div', { class: 'btns', 'data-nofold': 1 }, mt ? h('button', { onclick: () => matDlg('floor') }, '📋 Materialliste') : null),
       h('p', { class: 'muted', style: 'font-size:12px;margin-top:12px' }, 'Am Handy siehst du dir alles an, trägst nachgemessene Raummaße und Rohbauhöhen ein und änderst Maße von Fenstern, Türen und Objekten. Gezeichnet wird am Rechner. ', h('span', { class: 'sync-info' }, syncText()), ` · Version ${APP_VERSION}`));
@@ -6174,7 +6211,7 @@ function renderOverview(p, f) {
   p.append(numRow('Deckenstärke', () => f.slab, v => f.slab = v, { min: 0 }));
   if (!f.roof) joistRows(p, f);
   if (okffb(f) > 0) p.append(h('div', { class: 'muted', style: 'font-size:12px;margin:2px 0 6px' }, `Die Deckenstärke ist mit ${cm1(okffb(f))} Fußbodenaufbau. Rohbau- und Raumhöhe stehen unter „Höhen“.`));
-  if (f.pipes.length || f.rooms.some(r => r.fb || r.dk) || f.items.some(it => it.type === 'schacht' || GANGS.has(it.type))) p.append(h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => matDlg('floor') }, '📋 Materialliste')));
+  if (f.pipes.length || f.rooms.some(r => r.fb || r.dk) || f.items.some(it => it.type === 'schacht' || isRiser(it) || GANGS.has(it.type))) p.append(h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => matDlg('floor') }, '📋 Materialliste')));
   const dupB = h('button', { onclick: () => dupFloorDlg(f) }); dupB.innerHTML = svg('copy') + 'Duplizieren';
   p.append(h('div', { class: 'btns' }, dupB,
     project.floors.length > 1 ? h('button', { class: 'danger', onclick: () => delFloorDlg(f) }, 'Löschen') : null));
@@ -6314,6 +6351,7 @@ async function delFloorDlg(f) {
   if (!await confirmDlg(`„${f.name}“ löschen?`, (n.length || f.roof ? `Gelöscht wird alles darin: ${[...n, ...(f.roof ? ['das Dach'] : [])].join(', ')}. ` : 'Das Stockwerk ist leer. ') + (move.length ? `${floorNames(move)} um ${fmt(by)} m nach ${low ? 'oben' : 'unten'}. ` : '') + 'Mit ↶ holst du es zurück.', 'Löschen', true)) return;
   leaveFloorViews(); const dn = floorsBelow(f).pop(), next = (dn && dn.elevation > -0.01 ? dn : up[0] || dn) || sortedFloors().find(o => o !== f);   // lieber oben als im Keller landen
   for (const k of ['wall', 'node', 'opening', 'room', 'item', 'dim', 'pipe']) for (const e of f[COLL[k]]) removeLinksTo(k, e.id);
+  for (const it of f.items) if (isRiser(it) && it.vs) { const L = riserAll(it.cid), u = L[L.findIndex(q => q[1] === it) + 1]; if (u && !u[1].vs) { u[1].vs = true; u[1].vl = it.vl; } }   // Versatz bleibt, auch wenn sein Stockwerk wegfällt
   if (move.length && zero) for (const o of floorsBelow(f)) o.elevation = r3(o.elevation + ds); for (const o of move) o.elevation = r3(o.elevation + (low ? by : -by));
   project.floors = project.floors.filter(x => x.id !== f.id); if (move.length) stairFix(dn, up[0]); floorBack = currentFloorId = next.id; selection = null; renderTabs(); changed(); zoomFit(); toast(`„${f.name}“ gelöscht. Rückgängig mit ↶.`);
 }
@@ -6324,7 +6362,7 @@ function remapFloorIds(nf) {
   for (const o of nf.openings) o.wallId = map.get(o.wallId);
   for (const r of nf.rooms) if (r.auto) r.auto.nodes = r.auto.nodes.map(x => map.get(x));
   nf.fix = (nf.fix || []).map(x => ({ ...x, id: uid(), a: map.get(x.a), b: map.get(x.b) })).filter(x => x.a && x.b);
-  for (const r of nf.rooms) if (r.st) r.st = map.get(r.st); for (const it of nf.items) { for (const k of ['von', 'nach']) if (it[k]) it[k] = map.get(it[k]); if (it.an) it.an.id = map.get(it.an.id); if (it.lb) it.lb.o = map.get(it.lb.o); it.photos = []; if (isChim(it)) { delete it.hold; delete it.anc; delete it.ancS; } else { for (const ax in it.hold || {}) it.hold[ax].w = map.get(it.hold[ax].w); for (const a of Object.values(it.anc || {})) for (const q of ['w', 'o', 'op', 'r']) if (a[q]) a[q] = map.get(a[q]); } }
+  for (const r of nf.rooms) if (r.st) r.st = map.get(r.st); for (const it of nf.items) { for (const k of ['von', 'nach']) if (it[k]) it[k] = map.get(it[k]); if (it.an) it.an.id = map.get(it.an.id); if (it.lb) it.lb.o = map.get(it.lb.o); it.photos = []; if (isChim(it) || isRiser(it)) { delete it.hold; delete it.anc; delete it.ancS; } else { for (const ax in it.hold || {}) it.hold[ax].w = map.get(it.hold[ax].w); for (const a of Object.values(it.anc || {})) for (const q of ['w', 'o', 'op', 'r']) if (a[q]) a[q] = map.get(a[q]); } }
   for (const r of [...nf.openings.filter(o => o.hold).map(o => o.hold.r), ...nf.dims.filter(d => d.op).flatMap(d => [d.op.a, d.op.b])]) for (const k of ['w', 'o', 'n']) if (r[k]) r[k] = map.get(r[k]);
   for (const r of [...nf.rooms, ...nf.walls, ...nf.openings, ...nf.dims]) { if (r.photos) r.photos = []; delete r.views; delete r.quads; }   // auch Wandfotos in 3D
   for (const p of nf.pipes) { p.photos = []; for (const k of ['e1', 'e2']) if (p[k]) p[k] = map.has(p[k].id) ? { ...p[k], id: map.get(p[k].id) } : null; }
@@ -7843,7 +7881,16 @@ const pipeOff = p => fltOff('m:' + p.m) && !sameRef(selection, 'pipe', p.id);
 // Anschlusshöhen über Fertigfußboden: [Wasser / Heizung, Abwasser]
 const CONN = { waschbecken: [0.55, 0.5], wc: [1.0, 0.2], bidet: [0.2, 0.1], dusche: [1.1, -0.05], badewanne: [0.7, 0.05], kueche: [0.5, 0.45], insel: [0.3, 0.3], spuele: [0.5, 0.45], geschirrspueler: [0.5, 0.45], waschmaschine: [0.75, 0.6], trockner: [0.75, 0.6], therme: [1.2, 0.5], speicher: [0.8, 0.1], hkv: [0.45, 0.45], heizung: [0.15, 0.15], waermepumpe: [0.4, 0], eckkueche: [0.5, 0.45], urinal: [1.0, 0.45], waschturm: [0.75, 0.6], ausguss: [1.0, 0.45], heizkessel: [1.2, 0.2], hauswasser: [1.05, 0.5] };
 const runZ = (f, p) => p.lage === 'wand' ? p.z ?? 0.3 : p.lage === 'decke' ? r3(f.height - 0.05) : -r3(Math.max(0.04, okffb(f) - 0.03));
-const runZAt = (f, p, q) => runZ(f, p) + (p.lage === 'decke' ? 0 : lvAt(f, q));   // Höhe an einer Stelle, über dem Boden des Stockwerks
+/* Gefälle beim Abwasser: z0 = Höhe am tiefen Ende, von dort steigt das Rohr. Das tiefe Ende liegt am Fallrohr oder Schacht, sonst an der Leitung, in die es mündet. p.flow dreht es um, p.sl = cm je m. */
+const flowRank = (f, e) => { if (!e) return 1; if (e.k === 'pipe') return 2; const it = f.items.find(q => q.id === e.id); return !it ? 1 : it.type === 'schacht' || isRiser(it) ? 3 : 0; };
+const flowOf = (f, p) => p.flow || (flowRank(f, p.e2) >= flowRank(f, p.e1) ? 1 : -1), fallK = p => p.m === 'ab' ? p.sl ?? slopeOf(sizOf(p.m, p.s)[0]) : 0;
+function fallOf(f, p, n = 0) {
+  const k = fallK(p) / 100, T = pipeRun(p), dir = flowOf(f, p), e = dir > 0 ? p.e2 : p.e1, q = e && e.k === 'pipe' && n < 8 ? f.pipes.find(o => o.id === e.id) : null; let z0 = runZ(f, p) - (p.lage === 'decke' ? T * k : 0);
+  if (q && q.lage === p.lage) z0 = Math.max(z0, runZOn(f, q, dir > 0 ? p.pts[p.pts.length - 1] : p.pts[0], n + 1)); return { k, T, dir, z0, at: l => z0 + k * (dir > 0 ? T - l : l) };
+}
+function alongPipe(p, pt) { let s = 0, b = null; const P = pipeCurve(p); for (let i = 1; i < P.length; i++) { const r = projOnSeg(pt, P[i - 1], P[i]), l = dist(P[i - 1], P[i]); if (!b || r.d < b.d) b = { d: r.d, s: s + r.t * l }; s += l; } return b ? b.s : 0; }
+const runZOn = (f, p, q, n = 0) => p.m === 'ab' ? fallOf(f, p, n).at(alongPipe(p, q)) : runZ(f, p);
+const runZAt = (f, p, q) => runZOn(f, p, q) + (p.lage === 'decke' ? 0 : lvAt(f, q));   // Höhe an einer Stelle, über dem Boden des Stockwerks
 function pipeJogs(f, p) {   // Höhensprünge zwischen Räumen: [Stück, Anteil, Höhe davor, danach]
   if (p.lage === 'decke' || !hasLvl(f)) return []; const out = [], P = pipeCurve(p);
   for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], at = t => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }), n = Math.max(1, Math.ceil(dist(a, b) / 0.05)); let t0 = 0, v0 = lvAt(f, a);
@@ -7855,7 +7902,7 @@ function shaftPt(it, m, f) {   // im Schacht: dort, wo dieses Medium hochläuft
   const K = shaftPack(f, it).put.filter(q => medParts(m).includes(q.m)), a = it.rot * Math.PI / 180; if (!K.length) return { x: it.x, y: it.y };
   const T = medParts(m).map(k => K.find(q => q.m === k)).filter(Boolean), x = T.reduce((s, q) => s + q.x, 0) / T.length, y = T.reduce((s, q) => s + q.y, 0) / T.length; return { x: r3(it.x + x * Math.cos(a) - y * Math.sin(a)), y: r3(it.y + x * Math.sin(a) + y * Math.cos(a)) };
 }
-function connPt(it, m, f) { if (it.type === 'schacht' && m) return shaftPt(it, m, f); if (isChim(it) || (LIBMAP[it.type] || {}).z === 'ceil' || it.place === 'free' || it.d < 0.15) return { x: it.x, y: it.y }; const a = it.rot * Math.PI / 180, k = -(it.d / 2 - 0.06); return { x: r3(it.x - Math.sin(a) * k), y: r3(it.y + Math.cos(a) * k) }; }   // Rückseite, dort kommt die Leitung an
+function connPt(it, m, f) { if (isRiser(it)) return m ? riserPt(it, m) : { x: it.x, y: it.y }; if (it.type === 'schacht' && m) return shaftPt(it, m, f); if (isChim(it) || (LIBMAP[it.type] || {}).z === 'ceil' || it.place === 'free' || it.d < 0.15) return { x: it.x, y: it.y }; const a = it.rot * Math.PI / 180, k = -(it.d / 2 - 0.06); return { x: r3(it.x - Math.sin(a) * k), y: r3(it.y + Math.cos(a) * k) }; }   // Rückseite, dort kommt die Leitung an
 /* p.bend = Biegeradius in m (0 = Ecken). Jede Ecke wird mit einem Kreisbogen ausgerundet; reicht der Platz nicht, wird der Bogen enger. */
 const canBend = m => !/^(ab|lu)$/.test(m);   // HT-Rohr und Lüftungsrohr bekommen Formstücke, alles andere wird gebogen
 const pipeCurve = p => curveOf(p.pts, p.m, p.bend);
@@ -7881,7 +7928,9 @@ function bendPts(P, R) {
 const pipeRun = p => pipeCurve(p).reduce((s, q, i, P) => i ? s + dist(P[i - 1], q) : 0, 0);
 function endInfo(f, p, e) {   // { name, z, v } v = senkrechtes Stück am Ende
   const z = runZAt(f, p, e && e === p.e2 ? p.pts[p.pts.length - 1] : p.pts[0]); if (!e) return { name: 'offenes Ende', v: 0, z };
-  if (e.k === 'item') { const it = findEl('item', e.id, f); if (!it) return { name: 'offenes Ende', v: 0, z }; if (it.type === 'schacht') return { name: it.name, v: 0, z, it }; const c = connZ(it, p.m) + lvAt(f, it); return { name: it.name, v: Math.abs(c - z), z: c, it }; }
+  if (e.k === 'item') { const it = findEl('item', e.id, f); if (!it) return { name: 'offenes Ende', v: 0, z }; if (it.type === 'schacht') return { name: it.name, v: 0, z, it }; if (isRiser(it)) { const q = riserReach(f, it, z); return { name: it.name, v: Math.abs(q - z), z: q, it }; }
+    const c = connZ(it, p.m) + lvAt(f, it); if (p.m === 'ab' && p.lage !== 'decke' && c < z) return { name: it.name, v: 0, z, it, low: z - c };   // Abwasser läuft nicht bergauf
+    return { name: it.name, v: Math.abs(c - z), z: c, it }; }
   const q = findEl('pipe', e.id, f); return q ? { name: elName(f, 'pipe', q), v: Math.abs(runZAt(f, q, e === p.e2 ? p.pts[p.pts.length - 1] : p.pts[0]) - z), z: runZAt(f, q, e === p.e2 ? p.pts[p.pts.length - 1] : p.pts[0]), pipe: q } : { name: 'offenes Ende', v: 0, z };
 }
 function pipeLen(f, p) { const run = pipeRun(p), a = endInfo(f, p, p.e1), b = endInfo(f, p, p.e2), v = a.v + b.v + pipeJogs(f, p).reduce((s, q) => s + Math.abs(q[3] - q[2]), 0); return { run, a, b, v, sum: run + v }; }
@@ -7907,7 +7956,7 @@ const tidyPts = P => { P = dedupPts(P); return P.filter((q, i) => { const a = P[
 function nearOnPipe(q, p) { let best = null; const C = pipeCurve(q); for (let i = 1; i < C.length; i++) { const r = projOnSeg(p, C[i - 1], C[i]); if (!best || r.d < best.d) best = r; } return best; }
 function syncPipes(tidy = true) {   // Enden an Objekten und Abzweigen mitführen, tote Bezüge lösen
   for (const f of project.floors) for (const k2 of ['item', 'pipe']) for (const p of f.pipes || []) for (const k of ['e1', 'e2']) {
-    const e = p[k]; if (!e || e.k !== k2) continue; const el = findEl(e.k, e.id, f); if (!el) { p[k] = null; continue; }
+    const e = p[k]; if (!e || e.k !== k2) continue; const el = findEl(e.k, e.id, f); if (!el || (isRiser(el) && !riserTakes(el, p.m))) { p[k] = null; continue; }
     const i = k === 'e1' ? 0 : p.pts.length - 1, q = p.pts[i];
     if (k2 === 'pipe') { const r = nearOnPipe(el, q); if (r && r.d > 2e-3) movePipePt(p, i, r.q); continue; }
     const c = connPt(el, p.m, f); if (el.type === 'schacht' ? !inItem(el, q, 0.02) : dist(c, q) > 2e-3) movePipePt(p, i, c);
@@ -7918,12 +7967,13 @@ function inItem(it, p, tol = 0) { const a = -it.rot * Math.PI / 180, dx = p.x - 
 
 /* ---------- Zeichnen von Leitungen ---------- */
 const PIPE_OBJ = new Set(LIB.filter(c => /Küche|Bad|Waschen|Elektro|Heizung/.test(c.cat)).flatMap(c => c.items.map(i => i.as || i.key)).filter(k => !/^(duschglas|wannenglas|haengeschrank|hochschrank|unterschrank|vorratsschrank|muelleimer|badschrank|waeschekorb|waeschestaender|buegelbrett|werkbank)$/.test(k)).concat('schacht'));
+const pipeMeets = (a, b) => medParts(a).some(q => medParts(b).includes(q)) || (/^(el|nw|lr)$/.test(a) && /^(el|nw|lr)$/.test(b) && (a === 'lr' || b === 'lr'));   // Abzweig nur vom selben Medium, Kabel auch ins Leerrohr
 function pipeSnap(f, p, skip) {   // Objekt, vorhandene Leitung, sonst Ecken / Wände / Raster
   const prev = draft && draft.pipe && draft.pipe[draft.pipe.length - 1], tol = pxTol() / view.s, free = skip ? skip.bend === 'free' : curBend() === 'free', ortho = project.settings.ortho !== false && !free;
-  const its = f.items.filter(it => PIPE_OBJ.has(it.type) && !itemOff(it) && inItem(it, p, Math.min(tol * 0.7, 0.15))).sort((a, b) => a.w * a.d - b.w * b.d);
+  const its = f.items.filter(it => PIPE_OBJ.has(it.type) && !itemOff(it) && (!isRiser(it) || riserTakes(it, skip ? skip.m : pipeSet.m)) && inItem(it, p, Math.min(tol * 0.7, 0.15))).sort((a, b) => isRiser(b) - isRiser(a) || a.w * a.d - b.w * b.d);
   if (its.length) { const it = its[0]; return { ...connPt(it, skip ? skip.m : pipeSet.m, f), end: { k: 'item', id: it.id }, corner: true, name: it.name }; }
   let best = null;
-  for (const q of f.pipes) if (q !== skip && !pipeOff(q)) for (let i = 1, C = pipeCurve(q); i < C.length; i++) {
+  const med = skip ? skip.m : pipeSet.m; for (const q of f.pipes) if (q !== skip && !pipeOff(q) && pipeMeets(q.m, med)) for (let i = 1, C = pipeCurve(q); i < C.length; i++) {
     const a = C[i - 1], b = C[i]; let r = projOnSeg(p, a, b); if (r.d > tol) continue; let c = r.q;
     for (const e of [a, b]) if (dist(e, p) < tol) c = e;
     if (c === r.q && prev && ortho) { if (Math.abs(a.x - b.x) < 2e-3 && prev.y > Math.min(a.y, b.y) && prev.y < Math.max(a.y, b.y) && Math.abs(p.x - prev.x) > Math.abs(p.y - prev.y)) c = { x: a.x, y: prev.y }; else if (Math.abs(a.y - b.y) < 2e-3 && prev.x > Math.min(a.x, b.x) && prev.x < Math.max(a.x, b.x) && Math.abs(p.y - prev.y) > Math.abs(p.x - prev.x)) c = { x: prev.x, y: a.y }; }
@@ -7951,7 +8001,7 @@ function pipeDir(len, deg) { if (!draft || !draft.pipe || !(len > 0)) return; co
 function pipePath(pts) { ctx.beginPath(); pts.forEach((p, i) => { const q = w2s(p); ctx[i ? 'lineTo' : 'moveTo'](q.x, q.y); }); }
 function pipeStroke(pts, m, s, lage) {
   const parts = medParts(m), od = sizOf(m, s)[2] / 1000 * view.s, w = MED[m].g === 'Abwasser' || m === 'lu' ? clamp(od, 3.5, 60) : clamp(od, 1.8, 14), k = parts.length > 1 ? Math.max(1.8, w * 0.8) : 0;
-  ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.setLineDash(lage === 'decke' ? [9, 6] : lage === 'wand' ? [2, 5] : []); ctx.lineWidth = w;
+  ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; const g = w > 5 ? w : 0; ctx.setLineDash(lage === 'decke' ? [9 + g, 6 + g] : lage === 'wand' ? [2, 5 + g] : []); ctx.lineWidth = w;
   parts.forEach((q, i) => { ctx.save(); const o = parts.length > 1 ? (i ? k : -k) : 0; ctx.translate(o, o); ctx.strokeStyle = MED[q].c; if (w > 9) ctx.globalAlpha *= 0.6; pipePath(pts); ctx.stroke(); ctx.restore(); }); ctx.restore();
 }
 function drawPipes(f) {
@@ -7959,6 +8009,7 @@ function drawPipes(f) {
     if (pipeOff(p)) continue; ctx.save(); if (tool === 'build') ctx.globalAlpha = 0.35;
     pipeStroke(pipeCurve(p), p.m, p.s, p.lage);
     for (const [i, e] of [[0, p.e1], [p.pts.length - 1, p.e2]]) { const q = w2s(p.pts[i]); ctx.beginPath(); ctx.arc(q.x, q.y, e && e.k === 'pipe' ? 3.2 : 4.2, 0, 7); ctx.fillStyle = e && e.k === 'pipe' ? MED[p.m].c : '#fff'; ctx.fill(); ctx.strokeStyle = MED[p.m].c; ctx.lineWidth = 1.8; ctx.stroke(); }
+    if (p.m === 'ab' && fallK(p) > 0) { let b = null; for (let i = 1; i < p.pts.length; i++) { const l = dist(p.pts[i - 1], p.pts[i]); if (!b || l > b.l) b = { l, a: p.pts[i - 1], b: p.pts[i] }; } if (b) flowOf(f, p) > 0 ? fallArrow(b.b, b.a, 'ab') : fallArrow(b.a, b.b, 'ab'); }
     const T = MED[p.m].t ? MED[p.m].t + ' ' + sizOf(p.m, p.s)[0].replace('x', '×') : sizOf(p.m, p.s)[1].replace('NYM-J ', '').replace(/ /g, ''); let b = null; for (let i = 1; i < p.pts.length; i++) { const l = dist(p.pts[i - 1], p.pts[i]); if (!b || l > b.l) b = { l, a: p.pts[i - 1], b: p.pts[i] }; }
     if (p.bend === 'free' && p.pts.length > 2) { const P = pipeCurve(p), i = clamp(Math.round(P.length * 0.38), 1, P.length - 1), m = P[i - 1], u = { x: P[i].x - m.x, y: P[i].y - m.y }, k = 0.5 / (Math.hypot(u.x, u.y) || 1), l = Math.min(1, pipeRun(p)); b = { l, a: { x: m.x - u.x * k * 0.76, y: m.y - u.y * k * 0.76 }, b: { x: m.x + u.x * k * 1.24, y: m.y + u.y * k * 1.24 } }; }   // Schild sitzt auf der Kurve
     ctx.font = '600 10px Inter, system-ui'; if (b && b.l * view.s > ctx.measureText(T).width + 34 && tool !== 'build') { const A = w2s(b.a), B = w2s(b.b); canvasLabel(A.x + (B.x - A.x) * 0.38, A.y + (B.y - A.y) * 0.38, T, { bg: MED[p.m].c, font: '600 10px Inter, system-ui', h: 15, angle: Math.atan2(B.y - A.y, B.x - A.x) }); }
@@ -8048,19 +8099,162 @@ function shaftMesh(f, it, cut) {
   g.position.set(it.x, 0, it.y); g.rotation.y = -it.rot * Math.PI / 180; return g;
 }
 
+/* ---------- Senkrechtes Rohr: setzen, Verlauf, Zeichnen ---------- */
+const riserSet = { m: 'ab', s: {}, a: null, b: null };
+const medOpts = () => [...new Set(Object.values(MED).map(m => m.g))].map(g => h('optgroup', { label: g }, Object.entries(MED).filter(([, m]) => m.g === g).map(([k, m]) => h('option', { value: k }, m.n))));
+const risStd = m => m === 'ab' ? '110' : MED[m].std, riserSize = () => riserSet.s[riserSet.m] || risStd(riserSet.m);
+const riserName = it => it.m === 'ab' ? `Fallrohr ${sizOf('ab', it.s)[1]}` : MED[it.m].g === 'Strom & Netzwerk' || it.m === 'lu' ? `${MED[it.m].n} senkrecht ${sizOf(it.m, it.s)[1]}` : `Steigleitung ${medName(it.m, it.s)}`;
+const riserTakes = (it, m) => { const H = medParts(it.m); return medParts(m).every(q => H.includes(q)) || (it.m === 'lr' && /^(el|nw)$/.test(m)); };
+function riserSpan(f) { const S = sortedFloors(), ix = (id, d) => { const i = S.findIndex(q => q.id === id); return i < 0 ? d : i; }, c = S.indexOf(f), a = Math.min(ix(riserSet.a, 0), c), b = Math.max(ix(riserSet.b, S.length - 1), c); return [a, b]; }   // das offene Stockwerk ist immer dabei
+function riserParts(it) {   // Rohre nebeneinander, von der Mitte aus: x, r = Rohr, R = mit Dämmung
+  const Q = medParts(it.m).map(m => { const r = sizOf(m, it.s)[2] / 2000; return { m, x: 0, r, R: r + isoOf(m, it.s) / 1000 }; }); if (Q.length < 2) return Q;
+  const W = Q.reduce((s, q) => s + 2 * q.R, 0.02); let x = -W / 2; for (const q of Q) { q.x = x + q.R; x += 2 * q.R + 0.02; } return Q;
+}
+function riserFit(it) { const P = riserParts(it), l = P[P.length - 1]; it.d = r3(2 * Math.max(...P.map(q => q.R))); it.w = P.length > 1 ? r3(l.x + l.R - P[0].x + P[0].R) : it.d; }
+function riserPt(it, m) { const a = it.rot * Math.PI / 180, P = riserParts(it).filter(q => medParts(m).includes(q.m)), x = P.length ? P.reduce((s, q) => s + q.x, 0) / P.length : 0; return { x: r3(it.x + x * Math.cos(a)), y: r3(it.y + x * Math.sin(a)) }; }
+function newRiser(f, p, m = riserSet.m, s = riserSize()) { const it = { id: uid(), type: 'strang', cid: uid(), name: '', x: r3(p.x), y: r3(p.y), w: 0.1, d: 0.1, h: f.height, z: 0, rot: 0, m, s, color: MED[m].c, notes: '', props: [] }; it.name = it.auto = riserName(it); riserFit(it); return it; }
+const riserLinks = (f, it) => f.pipes.flatMap(p => [['e1', 0], ['e2', p.pts.length - 1]].filter(([k]) => p[k] && p[k].k === 'item' && p[k].id === it.id).map(([k, i]) => ({ f, p, k, i })));
+function riserEndAt(f, p, m) {   // offenes Ende einer passenden Leitung unter dem Zeiger
+  let b = null; for (const q of f.pipes) if (!pipeOff(q) && riserTakes({ m }, q.m)) for (const [k, i] of [['e1', 0], ['e2', q.pts.length - 1]]) if (!q[k]) { const d = dist(q.pts[i], p); if (d < 12 / view.s && (!b || d < b.d)) b = { d, x: q.pts[i].x, y: q.pts[i].y, pipe: q.id }; } return b;
+}
+function placeRiser(f, it) {
+  const S = sortedFloors(), [a, b] = riserSpan(f), top = b === S.length - 1; fltShow('m:' + it.m); if (it.m === 'ab' && top) it.zo = 'dach';
+  for (let i = a; i <= b; i++) S[i].items.push(S[i] === f ? it : chimCopy(it, S[i])); autoHold(f, it); const n = riserCatch(it);
+  selection = { kind: 'item', id: it.id }; setTool('select'); changed(); openSheet();
+  toast(`„${it.name}“ gesetzt${b > a ? `: ${S[a].name} bis ${S[b].name}` : ''}${it.zo === 'dach' ? ', oben über Dach entlüftet' : ''}.${n ? ` ${n} offene${n > 1 ? ' Leitungen' : ' Leitung'} angeschlossen.` : ''} Blaue Abstände antippen = genaue Lage.`, 5000);
+}
+function riserFrom(f, p, i) {   // senkrechtes Rohr an ein offenes Leitungsende setzen
+  const it = newRiser(f, p.pts[i], p.m, p.m === 'ab' && !/^(90|110)$/.test(p.s) ? '110' : p.s); it.place = 'free'; const a = riserSet.a, b = riserSet.b; riserSet.a = riserSet.b = null; placeRiser(f, it); riserSet.a = a; riserSet.b = b;
+}
+function riserCatch(it) {   // offene Leitungsenden am Rohr anschließen
+  let n = 0; for (const [f, c] of riserAll(it.cid)) for (const p of f.pipes) if (riserTakes(c, p.m)) for (const [k, i] of [['e1', 0], ['e2', p.pts.length - 1]]) if (!p[k] && dist(p.pts[i], c) < Math.max(c.w, 0.05) / 2 + 0.05) { p[k] = { k: 'item', id: c.id }; n++; } return n;
+}
+function dropRiser(f, it) { f.items = f.items.filter(x => x !== it); removeLinksTo('item', it.id); }
+function syncRisers() {   // Exemplare angleichen, Lücken füllen, zusammengehörige Stücke übereinander halten
+  const ids = new Set(project.floors.flatMap(f => f.items.filter(isRiser).map(it => it.cid))); if (!ids.size) return; const S = sortedFloors();
+  for (const cid of ids) {
+    let L = riserAll(cid); const src = (L.find(q => q[0] === F()) || L[0])[1], lo = S.indexOf(L[0][0]), hi = src.zo === 'dach' ? S.length - 1 : S.indexOf(L[L.length - 1][0]);
+    for (let i = lo + 1; i <= hi; i++) if (!L.some(q => q[0] === S[i])) { const c = chimCopy(L.filter(q => S.indexOf(q[0]) < i).pop()[1], S[i]); delete c.vs; delete c.vl; S[i].items.push(c); L = riserAll(cid); }
+    const nm = riserName(src); if (!src.name || src.name === src.auto) src.name = nm; src.auto = nm;
+    for (const [f, c] of L) { for (const k of RIS_PROPS) if (c !== src) { if (src[k] === undefined) delete c[k]; else c[k] = src[k]; } riserFit(c); c.h = f.height; c.z = 0; c.color = MED[c.m].c; }
+    delete L[0][1].vs; delete L[0][1].vl;
+    const same = G => { const s = (G.find(q => q[1] === src) || G[0])[1]; for (const [, c] of G) for (const k of ['x', 'y', 'rot', 'place']) if (s[k] === undefined) delete c[k]; else c[k] = s[k]; };
+    for (let i = 0; i < L.length;) { const G = riserGroup(L[i][1]); same(G); i += G.length; }
+    for (let i = 1; i < L.length; i++) if (L[i][1].vs && dist(L[i][1], L[i - 1][1]) < 2e-3) { delete L[i][1].vs; delete L[i][1].vl; }   // wieder genau übereinander
+  }
+}
+function riserRoof(f, it) { const g = roofGeo(f), z = g ? roofAt(g, g.L(it), g.sh + COVER_T) : null; return z != null ? z : f.height + f.slab; }
+/* Anfang und Ende: lo über dem Boden des untersten, hi über dem Boden des obersten Stockwerks. Ohne Vorgabe richten sie sich nach den Anschlüssen */
+function riserEnds(it) {
+  const L = riserAll(it.cid); if (!L.length) return { lo: 0, hi: F().height, L }; const [f0, a] = L[0], [f1, b] = L[L.length - 1], lv = lvAt(f0, a), Z = (f, c) => riserLinks(f, c).map(q => runZAt(f, q.p, q.p.pts[q.i])), za = Z(f0, a), zb = f1 === f0 ? za : Z(f1, b), one = f0 === f1;
+  const down = it.zu === 'boden' || (it.zu == null && it.m === 'ab'), vent = it.zo === 'dach';
+  let lo = down ? -f0.slab + Math.min(0, lv) : typeof it.zu === 'number' ? lv + it.zu : za.length && !(one && za.length < 2) ? Math.min(...za) : Math.min(lv, ...za);
+  let hi = vent ? riserRoof(f1, b) + (it.over ?? 0.3) : it.zo === 'decke' ? f1.height : typeof it.zo === 'number' ? it.zo : zb.length ? Math.max(...zb) : one ? f1.height : 0.5;
+  if (one && hi - lo < 0.1 && typeof it.zo !== 'number') hi = f1.height; return { lo: r3(lo), hi: r3(hi), L, down, vent };
+}
+function riserReach(f, it, z) {   // Höhe, auf der eine Leitung das Rohr trifft (nur bei fest eingegebenen Enden anders als z)
+  const L = riserAll(it.cid), num = typeof it.zu === 'number' || typeof it.zo === 'number'; if (!num || !L.length) return z; const E = riserEnds(it);
+  if (typeof it.zu === 'number' && L[0][0] === f) z = Math.max(z, E.lo); if (typeof it.zo === 'number' && L[L.length - 1][0] === f) z = Math.min(z, E.hi); return z;
+}
+const risFall = it => it.m === 'ab' ? slopeOf(it.s) / 100 : 0;
+function riserPath(f, it) {   // Verlauf im Stockwerk: { x, y, z }, z über dem Boden des Stockwerks
+  const E = riserEnds(it), L = E.L, i = L.findIndex(q => q[1] === it), dn = i > 0 ? L[i - 1][1] : null, up = i >= 0 ? L[i + 1] : null, r = riserParts(it)[0].r, k = risFall(it), at = (q, z) => ({ x: q.x, y: q.y, z }), out = [];
+  const zc = up ? up[0].elevation - up[0].slab - f.elevation : f.height, z0 = dn ? -f.slab : E.lo;
+  if (dn && it.vs && it.vl === 'boden') { const z = 0.015 + r + lvAt(f, it); out.push(at(dn, z0), at(dn, z), at(it, z + k * dist(dn, it))); } else out.push(at(it, z0));
+  if (up && up[1].vs && up[1].vl !== 'boden') { const z = zc - r - 0.04; out.push(at(it, z - k * dist(it, up[1])), at(up[1], z), at(up[1], zc)); } else out.push(at(it, i >= 0 && !up ? E.hi : zc));
+  return out;
+}
+function riserRuns(L) {   // gerade Stücke über mehrere Stockwerke: { l, ver }
+  const out = []; let a = null; for (const [f, it] of L) for (const q of riserPath(f, it)) { const p = { x: q.x, y: q.y, z: q.z + f.elevation }; if (a) { const l = Math.hypot(p.x - a.x, p.y - a.y, p.z - a.z), ver = Math.hypot(p.x - a.x, p.y - a.y) < 2e-3, e = out[out.length - 1]; if (l > 1e-3) { if (e && ver && e.ver) e.l += l; else out.push({ l, ver }); } } a = p; } return out;
+}
+const riserLen = it => riserRuns(riserAll(it.cid)).reduce((s, q) => s + q.l, 0);
+function drawRiser(it, f = F(), ghost) {
+  const L = riserAll(it.cid), i = L.findIndex(q => q[1] === it), up = i >= 0 ? L[i + 1] : null, dn = i > 0 ? L[i - 1] : null, s = view.s, a = it.rot * Math.PI / 180, P = riserParts(it);
+  const dot = (c, col, r, R, hole) => { if (R > r + 1) { ctx.beginPath(); ctx.arc(c.x, c.y, R, 0, 7); ctx.fillStyle = col + '40'; ctx.fill(); } ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, 7); ctx.fillStyle = hole ? '#fff' : col; ctx.fill(); ctx.strokeStyle = hole ? col : '#fff'; ctx.lineWidth = 1.6; ctx.stroke(); if (!hole) { ctx.beginPath(); ctx.arc(c.x, c.y, r * 0.36, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); } };
+  ctx.save(); if (tool === 'build') ctx.globalAlpha = 0.35;
+  const off = (A, B, lage) => { pipeStroke([A, B], it.m, it.s, lage); lage === 'decke' ? fallArrow(A, B, it.m) : fallArrow(B, A, it.m); dot(w2s(B), MED[P[0].m].c, Math.max(4.5, P[0].r * s * 0.7), 0, true); };   // Kreis hell = dort geht es im anderen Stockwerk weiter
+  if (up && up[1].vs && up[1].vl !== 'boden') off(it, up[1], 'decke'); if (dn && it.vs && it.vl === 'boden') off(it, dn[1], 'boden');
+  const q = w2s(it), r = Math.max(5.5, P[0].r * s), k = P.length > 1 ? Math.max(1, (r + 1) / Math.max(1e-6, Math.abs(P[0].x) * s)) : 1;
+  for (const p of P) dot({ x: q.x + p.x * s * k * Math.cos(a), y: q.y + p.x * s * k * Math.sin(a) }, MED[p.m].c, Math.max(5.5, p.r * s), p.R * s);
+  if (s > 26 && tool !== 'build') {
+    const E = ghost ? null : riserEnds(it), hoch = ghost || up || (E && (E.vent || E.hi > f.height - 0.06)), runter = ghost || dn || (E && E.lo < -0.02), T = `${MED[it.m].t || MED[it.m].n} ${it.m === 'ab' || it.m === 'lu' ? sizOf(it.m, it.s)[1] : String(sizOf(it.m, it.s)[0]).replace('x', '×')} ${hoch && runter ? '↕' : hoch ? '↑' : runter ? '↓' : ''}`.trim();
+    ctx.font = '600 10px Inter, system-ui'; const w = ctx.measureText(T).width + 14, R = roomAt(f, it), side = R && centroid(R.points).x < it.x ? -1 : 1; canvasLabel(q.x + side * (Math.max(r, it.w * s / 2) + 5 + w / 2), q.y, T, { bg: MED[P[0].m].c, font: '600 10px Inter, system-ui', h: 15 });
+  }
+  ctx.restore();
+}
+function fallArrow(a, b, m) {   // Abwasser: Pfeil in Fließrichtung, von a nach b steigt das Rohr
+  if (m !== 'ab') return; const A = w2s(b), B = w2s(a), l = Math.hypot(B.x - A.x, B.y - A.y); if (l < 46) return; const u = { x: (B.x - A.x) / l, y: (B.y - A.y) / l }, c = { x: A.x + (B.x - A.x) * 0.74, y: A.y + (B.y - A.y) * 0.74 };
+  ctx.save(); ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(c.x + u.x * 7, c.y + u.y * 7); ctx.lineTo(c.x - u.x * 4 - u.y * 5, c.y - u.y * 4 + u.x * 5); ctx.lineTo(c.x - u.x * 4 + u.y * 5, c.y - u.y * 4 - u.x * 5); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = MED.ab.c; ctx.lineWidth = 1.4; ctx.stroke(); ctx.restore();
+}
+function riserMesh(f, it, cut) {
+  const g = new THREE.Group(), a = it.rot * Math.PI / 180, xray = tool === 'pipe' || tool === 'riser', V = (p, q) => new THREE.Vector3(p.x + q.x * Math.cos(a), p.z, p.y + q.x * Math.sin(a)), path = riserPath(f, it);
+  for (const q of riserParts(it)) {
+    const mm = mat(MED[q.m].c, { roughness: 0.5, ...(xray ? { depthTest: false, transparent: true, opacity: 0.85 } : {}) }), r = Math.max(0.006, q.r), put = m => { m.castShadow = true; if (xray) m.renderOrder = 5; g.add(m); };
+    for (let i = 1; i < path.length; i++) {
+      let A = path[i - 1], B = path[i]; if (cut) { if (A.z > cut && B.z > cut) continue; const mid = (p, o) => { const t = (cut - o.z) / (p.z - o.z); return { x: o.x + (p.x - o.x) * t, y: o.y + (p.y - o.y) * t, z: cut }; }; if (A.z > cut) A = mid(A, B); else if (B.z > cut) B = mid(B, A); }
+      const p = V(A, q), d = V(B, q).sub(p), l = d.length(); if (l < 1e-3) continue; const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 18), mm); m.position.copy(p).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); put(m);
+      if (i > 1) { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), mm); s.position.copy(p); put(s); }
+    }
+  }
+  return g;
+}
+/* Verlauf ändern */
+function riserRange(it, a, b) {   // Stockwerke von a bis b
+  const S = sortedFloors(), L = riserAll(it.cid), i0 = a ? S.findIndex(f => f.id === a) : S.indexOf(L[0][0]), i1 = b ? S.findIndex(f => f.id === b) : S.indexOf(L[L.length - 1][0]), lo = Math.min(i0, i1), hi = Math.max(i0, i1);
+  for (const [f, c] of L) { const i = S.indexOf(f); if (i >= lo && i <= hi) continue; dropRiser(f, c); if (c === it) selection = null; }
+  for (let i = lo; i <= hi; i++) if (!S[i].items.some(q => isRiser(q) && q.cid === it.cid)) { const near = L.filter(q => S.indexOf(q[0]) < i).pop() || L[0], c = chimCopy(near[1], S[i]); delete c.vs; delete c.vl; S[i].items.push(c); }
+  for (const [, c] of riserAll(it.cid)) if (hi < S.length - 1) { if (c.zo === 'dach') delete c.zo; } else if (b && c.m === 'ab' && c.zo == null) c.zo = 'dach';
+  if (!selection) { const L2 = riserAll(it.cid), q = L2[L2.length - 1]; if (q) selectRef({ floorId: q[0].id, kind: 'item', id: q[1].id }); }
+}
+function reHold(f, c, H) { for (const ax in H || {}) { const o = H[ax], g = chimGaps(f, c).find(q => q.ax === ax && q.dir === o.dir && Math.abs(q.gap - o.v) < 0.004); if (g) (c.hold = c.hold || {})[ax] = { w: g.w.id, s: g.s, dir: o.dir, v: o.v, ...(o.auto ? { auto: true } : {}) }; } }
+function riserShift(f, it, vl) {   // ab Stockwerk f versetzt weiterführen, vl = '' stellt es wieder gerade
+  const L = riserAll(it.cid), i = L.findIndex(q => q[0] === f), c = L[i][1], old = Object.assign({}, ...riserGroup(c).map(q => clone(q[1].hold || {})));
+  if (!vl) { const u = L[i - 1][1], G = riserGroup(c); for (const [, q] of G) { q.x = u.x; q.y = u.y; q.rot = u.rot; q.place = u.place; delete q.hold; delete q.anc; delete q.ancS; } delete c.vs; delete c.vl; return; }
+  if (!c.vs) {
+    c.vs = true; const G = riserGroup(c), dn = L[i - 1], R = roomAt(f, c), m = R ? centroid(R.points) : { x: c.x + 1, y: c.y }, hor = Math.abs(m.x - c.x) >= Math.abs(m.y - c.y), d = (hor ? Math.sign(m.x - c.x) : Math.sign(m.y - c.y)) || 1;
+    for (const [, q] of G) { delete q.hold; delete q.anc; delete q.ancS; q.place = 'free'; if (hor) q.x = r3(q.x + d * 0.4); else q.y = r3(q.y + d * 0.4); }
+    if (!riserGroup(dn[1]).some(q => q[1].hold && Object.keys(q[1].hold).length)) reHold(dn[0], dn[1], old);
+  }
+  c.vl = vl; const n = f.name; if (f !== F()) selectRef({ floorId: f.id, kind: 'item', id: c.id }); toast(`Im Stockwerk „${n}“ steht das Rohr jetzt 40 cm weiter. Zieh es an die richtige Stelle oder tippe die blauen Abstände an.`, 5500);
+}
+function riserPanel(p, f, el) {
+  const L = riserAll(el.cid), S = sortedFloors(), E = riserEnds(el), i0 = S.indexOf(L[0][0]), i1 = S.indexOf(L[L.length - 1][0]), con = L.flatMap(([fl, c]) => riserLinks(fl, c)), ab = el.m === 'ab', num = v => typeof v === 'number';
+  const med = selectRow('Medium', [], () => el.m, v => { el.m = v; el.s = risStd(v); delete el.zu; if (!/^(ab|lu)$/.test(v) && el.zo === 'dach') delete el.zo; if (v === 'ab' && i1 === S.length - 1) el.zo = 'dach'; }), ms = med.querySelector('select'); ms.append(...medOpts()); ms.value = el.m;
+  p.append(foldEnd(), med, selectRow('Größe', MSIZ[MED[el.m].sz].map(q => [q[0], q[1]]), () => sizOf(el.m, el.s)[0], v => el.s = v));
+  p.append(h('div', { class: 'stat' }, h('div', {}, h('b', {}, fmt(riserLen(el)) + ' m'), h('span', {}, medParts(el.m).length > 1 ? 'Länge je Rohr' : 'Länge gesamt')), h('div', {}, h('b', {}, String(con.length)), h('span', {}, con.length === 1 ? 'Anschluss' : 'Anschlüsse')), h('div', {}, h('b', {}, fmt(el.d * 100, 1) + ' cm'), h('span', {}, ab ? 'Platz mit Muffe' : riserParts(el)[0].R > riserParts(el)[0].r ? 'mit Dämmung' : 'Durchmesser'))));
+  p.append(h('h3', { 'data-sub': S.length > 1 ? `${L[0][0].name} bis ${E.vent ? 'über Dach' : L[L.length - 1][0].name}` : '' }, 'Von wo bis wo'));
+  if (S.length > 1) p.append(selectRow('Von', S.slice(0, i1 + 1).map(q => [q.id, q.name]), () => L[0][0].id, v => riserRange(el, v, null)), selectRow('Bis', S.slice(i0).map(q => [q.id, q.name]), () => L[L.length - 1][0].id, v => riserRange(el, null, v)));
+  p.append(selectRow('Unten', [['auto', ab ? 'durch den Boden zur Grundleitung' : 'ab dem untersten Anschluss'], ...(ab ? [] : [['boden', 'durch den Boden']]), ['z', 'eigene Höhe']], () => num(el.zu) ? 'z' : el.zu || 'auto', v => { if (v === 'auto') delete el.zu; else el.zu = v === 'z' ? r3(Math.max(0, E.lo - lvAt(L[0][0], L[0][1]))) : v; }));
+  if (num(el.zu)) p.append(numRow('Beginnt bei', () => el.zu, v => el.zu = v, { step: 0.05 }));
+  p.append(selectRow('Oben', [['auto', 'bis zum obersten Anschluss'], ['decke', 'bis zur Decke'], ...(/^(ab|lu)$/.test(el.m) ? [['dach', 'über Dach (Entlüftung)']] : []), ['z', 'eigene Höhe']], () => num(el.zo) ? 'z' : el.zo || 'auto', v => { if (v === 'auto') delete el.zo; else el.zo = v === 'z' ? r3(Math.min(E.hi, L[L.length - 1][0].height)) : v; }));
+  if (num(el.zo)) p.append(numRow('Endet bei', () => el.zo, v => el.zo = v, { step: 0.05 })); if (E.vent) p.append(numRow('Über Dach', () => el.over ?? 0.3, v => el.over = v, { min: 0.05, step: 0.05 }));
+  if (ab && !E.vent) p.append(h('div', { class: 'hint' }, 'In der Regel wird das Fallrohr über Dach entlüftet. Ob das hier nötig ist, sagt dir der Installateur.'));
+  if (L.length > 1) {
+    const vs = L.filter(q => q[1].vs).length; p.append(h('h3', { 'data-sub': vs ? `${vs} ×` : 'gerade' }, 'Versatz'));
+    L.slice(1).forEach(([fl, c], j) => { p.append(selectRow(fl.name, [['', 'gerade hoch'], ['decke', `versetzt, unter der Decke von „${L[j][0].name}“`], ['boden', `versetzt, im Fußboden von „${fl.name}“`]], () => c.vs ? c.vl || 'decke' : '', v => riserShift(fl, c, v))); if (c.vs) p.append(h('div', { class: 'muted', style: 'font-size:12px;margin:0 0 6px' }, `${fmt(dist(c, L[j][1]))} m zur Seite${ab ? `, Gefälle ${fmt(slopeOf(el.s), 1)} cm je m` : ''}`)); });
+    p.append(h('div', { class: 'hint' }, 'Versetzt: Das Rohr läuft ab diesem Stockwerk an einer anderen Stelle weiter. Dort anklicken und ziehen, die anderen Stockwerke bleiben stehen.'));
+  }
+  if (con.length) p.append(h('h3', { 'data-sub': con.length }, 'Angeschlossen'), h('div', { class: 'list' }, con.map(q => { const o = q.k === 'e1' ? q.p.e2 : q.p.e1, t = o && findEl(o.k, o.id, q.f); return h('div', { class: 'it', onclick: () => selectRef({ floorId: q.f.id, kind: 'pipe', id: q.p.id }) }, h('span', { class: 'swatch', style: `background:${MED[q.p.m].c}` }), h('span', { class: 'grow' }, `${medName(q.p.m, q.p.s)}${t ? ' · ' + elName(q.f, o.k, t) : ''}`), h('span', { class: 'sub' }, q.f.name)); })));
+  const big = con.filter(q => MED[q.p.m].sz === MED[el.m].sz && sizOf(q.p.m, q.p.s)[2] > sizOf(el.m, el.s)[2] + 0.1)[0]; if (big) p.append(h('div', { class: 'hint warn' }, `⚠️ Die Leitung ${medName(big.p.m, big.p.s)} in „${big.f.name}“ ist größer als dieses Rohr.`));
+  const W = { 'h-1': 'links', h1: 'rechts', 'v-1': 'oben', v1: 'unten' }, g = chimGaps(f, el).filter(q => q.gap < 1.5).sort((a, b) => a.gap - b.gap).slice(0, 2), H = chimHalf(el);
+  p.append(foldEnd()); if (g.length) p.append(row('Rohrmitte', h('span', {}, g.map(q => `${cm1(q.gap + H[q.ax === 'h' ? 0 : 1])} bis Wand ${W[q.ax + q.dir]}`).join(', '))));
+  p.append(h('div', { class: 'hint' }, con.length ? 'Abstand zur Wand: blaues Maß im Plan antippen und eingeben, dann ist er fest.' : `Anschließen: Werkzeug „Leitung“, ${MED[el.m].n} wählen, vom Objekt bis zu diesem Rohr ziehen. Abstand zur Wand: blaues Maß antippen.`));
+}
+
 /* ---------- Leitungen in 3D und in der Wandansicht ---------- */
 function pipe3(f, p, z0) {   // Verlauf mit Bögen und Höhensprüngen als Punkte { x, y, z }
-  const P = pipeCurve(p), J = pipeJogs(f, p), k = p.lage === 'decke' ? 0 : 1, out = [{ ...P[0], z: z0 + k * lvAt(f, P[0]) }];
-  for (let i = 1; i < P.length; i++) { for (const [, t, v0, v1] of J.filter(q => q[0] === i)) { const q = { x: P[i - 1].x + (P[i].x - P[i - 1].x) * t, y: P[i - 1].y + (P[i].y - P[i - 1].y) * t }; out.push({ ...q, z: z0 + v0 }, { ...q, z: z0 + v1 }); } out.push({ ...P[i], z: z0 + k * lvAt(f, P[i]) }); }
+  const P = pipeCurve(p), J = pipeJogs(f, p), k = p.lage === 'decke' ? 0 : 1, A = p.m === 'ab' ? fallOf(f, p) : null, R = runZ(f, p), dz = l => A ? A.at(l) - R : 0, out = [{ ...P[0], z: z0 + dz(0) + k * lvAt(f, P[0]) }]; let s = 0;
+  for (let i = 1; i < P.length; i++) { const l = dist(P[i - 1], P[i]); for (const [, t, v0, v1] of J.filter(q => q[0] === i)) { const q = { x: P[i - 1].x + (P[i].x - P[i - 1].x) * t, y: P[i - 1].y + (P[i].y - P[i - 1].y) * t }; out.push({ ...q, z: z0 + dz(s + t * l) + v0 }, { ...q, z: z0 + dz(s + t * l) + v1 }); } s += l; out.push({ ...P[i], z: z0 + dz(s) + k * lvAt(f, P[i]) }); }
   return out;
 }
 function pipes3D(f, fg) {
-  if (vopt('pipes3D') === false && tool !== 'pipe') return;
-  const V = (a, b, c) => new THREE.Vector3(a, b, c), xray = tool === 'pipe';
+  if (vopt('pipes3D') === false && tool !== 'pipe' && tool !== 'riser') return;
+  const V = (a, b, c) => new THREE.Vector3(a, b, c), xray = tool === 'pipe' || tool === 'riser';
   for (const p of f.pipes) {
     if (pipeOff(p)) continue; const g = new THREE.Group(), z0 = p.lage === 'boden' ? 0.015 : runZ(f, p), path = pipe3(f, p, z0), a = endInfo(f, p, p.e1), b = endInfo(f, p, p.e2), parts = medParts(p.m), od = sizOf(p.m, p.s)[2] / 1000; g.userData.ref = refOf('pipe', p.id, f.id);
     parts.forEach((m, i) => {
       const r = Math.max(0.009, od / 2), o = parts.length > 1 ? (i ? 1 : -1) * Math.max(0.025, r + 0.006) : 0, mm = mat(MED[m].c, { roughness: 0.5, ...(xray ? { depthTest: false, transparent: true, opacity: 0.85 } : {}) }), P = path.map(q => V(q.x + o, q.z + r, q.y + o)); if (a.v > 0.01) P.unshift(V(P[0].x, a.z, P[0].z)); if (b.v > 0.01) P.push(V(P[P.length - 1].x, b.z, P[P.length - 1].z));
+      if (a.it && isRiser(a.it)) { const c = riserPt(a.it, m); P.unshift(V(c.x, P[0].y, c.y)); } if (b.it && isRiser(b.it)) { const c = riserPt(b.it, m), l = P[P.length - 1]; P.push(V(c.x, l.y, c.y)); }
       for (let j = 1; j < P.length; j++) { const d = P[j].clone().sub(P[j - 1]), l = d.length(); if (l < 1e-3) continue; const me = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 12), mm); me.position.copy(P[j - 1]).addScaledVector(d, 0.5); me.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); if (xray) me.renderOrder = 5; g.add(me); const s = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), mm); s.position.copy(P[j]); if (xray) s.renderOrder = 5; g.add(s); }
     });
     fg.add(g);
@@ -8074,6 +8268,10 @@ function elevPipes(c, g, rect, px, pz, s) {   // Leitungen in oder an dieser Wan
     for (const [i, e] of [[0, p.e1], [p.pts.length - 1, p.e2]]) if (near(p.pts[i])) { const q = endInfo(g.f, p, e); if (q.v > 0.01) S.push([g.at(p.pts[i]), runZAt(g.f, p, p.pts[i]) - g.lv, g.at(p.pts[i]), q.z - g.lv]); }
     medParts(p.m).forEach((m, i, L) => { const o = L.length > 1 ? (i ? 3 : -3) : 0; c.strokeStyle = MED[m].c; c.lineWidth = clamp(sizOf(m, p.s)[2] / 1000 * s, 2, 14); c.globalAlpha = 0.75; for (const [x0, z0, x1, z1] of S) { if (Math.max(x0, x1) < 0 || Math.min(x0, x1) > g.L) continue; c.beginPath(); c.moveTo(px(x0) + o, pz(z0) + o); c.lineTo(px(x1) + o, pz(z1) + o); c.stroke(); } });
   }
+  for (const it of g.f.items) if (isRiser(it) && !itemOff(it)) {   // senkrechte Rohre
+    const P = riserPath(g.f, it), a = it.rot * Math.PI / 180;
+    for (const q of riserParts(it)) { c.strokeStyle = MED[q.m].c; c.lineWidth = Math.max(2.5, 2 * q.r * s); c.globalAlpha = 0.8; for (let i = 1; i < P.length; i++) { const [A, B] = [P[i - 1], P[i]].map(p => ({ x: p.x + q.x * Math.cos(a), y: p.y + q.x * Math.sin(a), z: p.z })); if (!near(A) || !near(B)) continue; const x0 = g.at(A), x1 = g.at(B); if (Math.max(x0, x1) < 0 || Math.min(x0, x1) > g.L) continue; c.beginPath(); c.moveTo(px(x0), pz(A.z - g.lv)); c.lineTo(px(x1), pz(B.z - g.lv)); c.stroke(); } }
+  }
   c.restore();
 }
 
@@ -8086,18 +8284,28 @@ function pipePanel(p, f, el) {
   p.append(textRow('Bezeichnung', () => el.name, v => el.name = v, { placeholder: el.m === 'el' ? 'z. B. Stromkreis 3 Küche' : 'z. B. Zuleitung Bad', focus: 'name' }));
   p.append(h('div', { class: 'stat' }, h('div', {}, h('b', {}, fmt(L.sum) + ' m'), h('span', {}, medParts(el.m).length > 1 ? 'Länge je Rohr' : 'Länge')), h('div', {}, h('b', {}, fmt(L.run) + ' m'), h('span', {}, 'waagerecht')), h('div', {}, h('b', {}, fmt(L.v) + ' m'), h('span', {}, 'senkrecht'))));
   p.append(row('Von', en(L.a)), row('Nach', en(L.b)));
-  if (el.m === 'ab') { const k = slopeOf(sizOf(el.m, el.s)[0]), need = L.run * k / 100 + sizOf(el.m, el.s)[2] / 1000, r = roomAt(f, pipeMid(el)), sp = r && r.fb && r.fb.layers.length ? r3(fbSum(r) - ['ct', 'ca', 'trock', ...COVER].reduce((s, q) => { const l = fbLay(r, q); return s + (l ? l.d / 1000 : 0); }, 0)) : null;
-    p.append(h('div', { class: 'hint' + (el.lage === 'boden' && sp != null && need > sp ? ' warn' : '') }, `Gefälle mindestens ${fmt(k, 1)} cm je m, hier also ${fmt(L.run * k, 1)} cm Höhenunterschied. Mit Rohr und Muffe brauchst du etwa ${cm1(need)} Platz.${el.lage === 'boden' && sp != null ? ` Unter dem Estrich sind in „${r.name}“ ${cm1(sp)} frei${need > sp ? ': Das reicht nicht.' : '.'}` : ''}`)); }
+  { const B = [['e1', 0, L.a], ['e2', el.pts.length - 1, L.b]].filter(([, , q]) => !q.it && !q.pipe).map(([k, i]) => h('button', { title: 'Setzt dort ein Rohr durch die Stockwerke und schließt die Leitung an', onclick: () => riserFrom(f, el, i) }, `↕ Senkrechtes Rohr am ${k === 'e1' ? 'Anfang' : 'Ende'}`)); if (B.length) p.append(h('div', { class: 'btns' }, B)); }
+  if (el.m === 'ab') {
+    const st = slopeOf(sizOf(el.m, el.s)[0]), F1 = fallOf(f, el), lo = F1.dir > 0 ? L.b : L.a, hi = F1.dir > 0 ? L.a : L.b;
+    p.append(numRow('Gefälle', () => fallK(el), v => { if (Math.abs(v - st) < 1e-6) delete el.sl; else el.sl = clamp(v, 0, 20); }, { min: 0, step: 0.1 })); p.lastChild.querySelector('.unit').textContent = 'cm/m';
+    p.append(row('Fließt zu', h('span', {}, lo.it || lo.pipe ? lo.name : el.flow || F1.dir > 0 ? (F1.dir > 0 ? 'Ende der Leitung' : 'Anfang der Leitung') : 'Anfang der Leitung')), h('div', { class: 'btns' }, h('button', { onclick: () => { if (el.flow) delete el.flow; else el.flow = -F1.dir; changed(); } }, '⇄ Gefälle umdrehen')));
+    if (fallK(el) < st - 1e-6) p.append(h('div', { class: 'hint warn' }, `⚠️ Für ${sizOf(el.m, el.s)[1]} sind mindestens ${fmt(st, 1)} cm je m üblich.`));
+    if (hi.low > 0.02 && el.lage === 'wand') p.append(h('div', { class: 'hint warn' }, `⚠️ Der Ablauf von „${hi.name}“ liegt ${cm1(hi.low)} tiefer als das Rohr dort ankommt. Rohr tiefer legen.`));
+  }
+  if (el.m === 'ab') { const k = fallK(el), need = L.run * k / 100 + sizOf(el.m, el.s)[2] / 1000, r = roomAt(f, pipeMid(el)), sp = r && r.fb && r.fb.layers.length ? r3(fbSum(r) - ['ct', 'ca', 'trock', ...COVER].reduce((s, q) => { const l = fbLay(r, q); return s + (l ? l.d / 1000 : 0); }, 0)) : null;
+    p.append(h('div', { class: 'hint' + (el.lage === 'boden' && sp != null && need > sp ? ' warn' : '') }, `Mit ${fmt(k, 1)} cm je m sind das ${fmt(L.run * k, 1)} cm Höhenunterschied. Mit Rohr und Muffe brauchst du etwa ${cm1(need)} Platz.${el.lage === 'boden' && sp != null ? ` Unter dem Estrich sind in „${r.name}“ ${cm1(sp)} frei${need > sp ? ': Das reicht nicht.' : '.'}` : ''}`)); }
   if (el.m === 'el') p.append(h('div', { class: 'hint' }, 'Querschnitt, Absicherung und Anschluss legt der Elektriker fest.'));
   p.append(h('div', { class: 'hint' }, el.bend === 'free' ? 'Ändern mit dem Werkzeug „Auswahl“: Einen Punkt ziehen formt die Kurve, dazwischen ziehen setzt einen neuen Punkt, Doppelklick auf einen Punkt entfernt ihn.' : 'Ändern mit dem Werkzeug „Auswahl“: Ein Stück ziehen verschiebt es parallel, ein Eckpunkt versetzt die Ecke. Hängt ein Ende an einem Objekt, wandert es mit.'));
 }
 function pipeSection(p, f) {
-  if (!f.pipes.length) return; p.append(h('h3', {}, `Leitungen (${f.pipes.length})`)); const G = {};
+  const R = f.items.filter(isRiser); if (!f.pipes.length && !R.length) return; p.append(h('h3', {}, `Leitungen (${f.pipes.length + R.length})`)); const G = {};
   for (const q of f.pipes) { const k = q.m + '|' + q.s, e = G[k] = G[k] || { m: q.m, s: q.s, n: 0, l: 0 }; e.n++; e.l += pipeLen(f, q).sum; }
-  p.append(h('div', { class: 'list' }, Object.values(G).map(e => h('div', { class: 'it', style: 'cursor:default' + (fltOff('m:' + e.m) ? ';opacity:.5' : '') }, h('span', { class: 'swatch', style: `background:${MED[e.m].c}` }), h('span', { class: 'grow' }, medName(e.m, e.s)), h('span', { class: 'sub' }, `${e.n} × · ${fmt(e.l, 1)} m`)))));
+  p.append(h('div', { class: 'list' }, Object.values(G).map(e => h('div', { class: 'it', style: 'cursor:default' + (fltOff('m:' + e.m) ? ';opacity:.5' : '') }, h('span', { class: 'swatch', style: `background:${MED[e.m].c}` }), h('span', { class: 'grow' }, medName(e.m, e.s)), h('span', { class: 'sub' }, `${e.n} × · ${fmt(e.l, 1)} m`))),
+    R.map(it => { const L = riserAll(it.cid); return h('div', { class: 'it', style: itemOff(it) ? 'opacity:.5' : null, onclick: () => { selection = { kind: 'item', id: it.id }; renderPanel(); requestDraw(); dirty3d = true; } }, h('span', { class: 'swatch', style: `background:${MED[it.m].c}` }), h('span', { class: 'grow' }, '↕ ' + it.name), h('span', { class: 'sub' }, it.zo === 'dach' ? 'über Dach' : L.length > 1 ? `${L.length} Stockwerke` : '')); })));
 }
 function renderPipes(p, f) {
-  setSheetTitle('〰️ Leitungen'); p.append(h('h2', {}, '〰️ Leitungen'), h('div', { class: 'hint' }, h('b', {}, 'So geht’s: '), `Oben Medium und Größe wählen. Dann den Anfang ${isTouch() ? 'antippen' : 'anklicken'}, Ecken setzen und am Ziel aufhören: Waschbecken, Steckdose, Verteiler, Schacht oder eine vorhandene Leitung (Abzweig). Senkrechte Stücke rechne ich dazu.`, h('br'), h('b', {}, 'Im Bogen: '), 'Oben rechts wählst du Ecken, Bögen mit Radius oder „frei geschwungen“. Abwasser- und Lüftungsrohre bekommen immer Formstücke.'));
+  setSheetTitle('〰️ Leitungen'); p.append(h('h2', {}, '〰️ Leitungen'), h('div', { class: 'hint' }, h('b', {}, 'So geht’s: '), `Oben Medium und Größe wählen. Dann den Anfang ${isTouch() ? 'antippen' : 'anklicken'}, Ecken setzen und am Ziel aufhören: Waschbecken, Steckdose, Verteiler, senkrechtes Rohr, Schacht oder eine vorhandene Leitung (Abzweig). Das Stück hoch zum Anschluss rechne ich dazu.`, h('br'), h('b', {}, 'Im Bogen: '), 'Oben rechts wählst du Ecken, Bögen mit Radius oder „frei geschwungen“. Abwasser- und Lüftungsrohre bekommen immer Formstücke.'));
+  p.append(h('div', { class: 'btns' }, h('button', { onclick: () => { riserSet.m = pipeSet.m; setTool('riser'); } }, '↕ Senkrechtes Rohr setzen')));
   pipeSection(p, f); if (f.pipes.length) p.append(h('div', { class: 'muted', style: 'font-size:12px;margin:6px 0 4px' }, 'Im Plan zeigen:'), h('div', { class: 'fgrp' }, h('div', { class: 'fc' }, [...new Set(f.pipes.map(q => q.m))].map(m => { const k = 'm:' + m, on = !fltOff(k);
     return h('button', { class: 'fchip' + (on ? ' on' : ''), onclick: () => { if (on) flt.off[k] = 1; else delete flt.off[k]; flt.pre = ''; fltChanged(); } }, MED[m].n); }))), h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => matDlg('floor') }, '📋 Materialliste')));
 }
@@ -8111,11 +8319,11 @@ function htCut(l) {
 function matPipes(add, S, floors) {
   const res = 1 + (project.settings.reserve || 0) / 100, R = {}, seg = {}, WH = 'Wasser & Heizung', secOf = m => MED[m].sz === 'mv' ? WH : MED[m].g, iso = {},
     put = (m, s, l, wet) => { const k = MED[m].sz + '|' + s, e = R[k] = R[k] || { m, s, L: [], by: {} }; e.L.push(l); e.by[m] = (e.by[m] || 0) + l; if (MED[m].sz === 'mv') { const d = MED[m].warm ? isoOf(m, s) : wet ? 13 : 9, q = iso[d + '|' + s] = iso[d + '|' + s] || { d, s, l: 0, warm: MED[m].warm }; q.l += l; } }, cnt = {}, inc = (sec, key, n, k = 1, info) => { const e = cnt[key] = cnt[key] || { sec, n, k: 0, info }; e.k += k; };
-  const riser = (it, m) => { const e = it && it.type === 'schacht' && (it.media || []).find(e => medParts(e.m).includes(m)); return e ? e.s : null; };   // Größe des Strangs im Schacht
+  const riser = (it, m) => { if (isRiser(it)) return riserTakes(it, m) && medParts(it.m).includes(m) ? it.s : null; const e = it && it.type === 'schacht' && (it.media || []).find(e => medParts(e.m).includes(m)); return e ? e.s : null; };   // Größe des Strangs im Schacht
   for (const f of floors) for (const p of f.pipes) {
     const L = pipeLen(f, p), g = MED[p.m].g, corners = canBend(p.m) && p.bend ? 0 : p.pts.length - 2, up = (L.a.v > 0.05 ? 1 : 0) + (L.b.v > 0.05 ? 1 : 0), sz = sizOf(p.m, p.s);
     for (const m of medParts(p.m)) {
-      if (m === 'ab') { const k = m + '|' + sz[0]; for (let i = 1; i < p.pts.length; i++) (seg[k] = seg[k] || []).push(dist(p.pts[i - 1], p.pts[i])); for (const q of [L.a, L.b]) if (q.v > 0.05) seg[k].push(q.v); inc(g, 'ab45' + sz[0], `HT-Bogen 45°, ${sz[1]}`, 2 * corners, '2 je Ecke statt einem 87°-Bogen'); inc(g, 'ab87' + sz[0], `HT-Bogen 87°, ${sz[1]}`, up); for (const q of [L.a, L.b]) if (q.pipe) inc(g, 'aba' + q.pipe.s + sz[0], `HT-Abzweig 45°, DN ${q.pipe.s} / ${sz[0]}`); for (const q of [L.a, L.b]) { const r = riser(q.it, m); if (r) inc(g, 'abs' + r + sz[0], `HT-Abzweig 87°, DN ${r} / ${sz[0]}`, 1, 'Anschluss an das Fallrohr im Schacht'); } }
+      if (m === 'ab') { const k = m + '|' + sz[0]; for (let i = 1; i < p.pts.length; i++) (seg[k] = seg[k] || []).push(dist(p.pts[i - 1], p.pts[i])); for (const q of [L.a, L.b]) if (q.v > 0.05) seg[k].push(q.v); inc(g, 'ab45' + sz[0], `HT-Bogen 45°, ${sz[1]}`, 2 * corners, '2 je Ecke statt einem 87°-Bogen'); inc(g, 'ab87' + sz[0], `HT-Bogen 87°, ${sz[1]}`, up); for (const q of [L.a, L.b]) if (q.pipe) inc(g, 'aba' + q.pipe.s + sz[0], `HT-Abzweig 45°, DN ${q.pipe.s} / ${sz[0]}`); for (const q of [L.a, L.b]) { const r = riser(q.it, m); if (r) inc(g, 'abs' + r + sz[0], `HT-Abzweig 87°, DN ${r} / ${sz[0]}`, 1, 'Anschluss an das Fallrohr'); } }
       else {
         put(m, sz[0], L.sum + (g === 'Strom & Netzwerk' ? 0.6 : 0), p.lage === 'decke');
         if (MED[m].sz === 'mv') { const T = s2 => inc(WH, 't' + s2 + sz[0], s2 === sz[0] ? `T-Stück ${sz[1]}` : `T-Stück ${sizOf(m, s2)[1]} mit Abgang ${sz[1]}`);
@@ -8131,6 +8339,15 @@ function matPipes(add, S, floors) {
       for (const l of sides) { const P = [{ x: 0, y: 0 }, { x: f.height, y: 0 }, { x: f.height, y: l }, { x: 0, y: l }]; n += layBoards(P, 2, 1.25, 'h', { stock: S('sgk') }).n + layBoards(P, 2, 1.25, 'h', { stock: S('sgk'), shift: 0.625 }).n; }
       if (!sides.length) continue; const sum = sides.reduce((a, b) => a + b, 0); add(V, 'sgk', 'Gipskartonplatte 12,5 mm, 2,00 × 1,25 m (zweilagig)', n, 'Platten', { L: 2, W: 1.25, area: 0 }).area += sum * f.height * 2;
       add(V, 'scw', `CW-Profil 50, ${f.height <= 2.6 ? '2,60' : f.height <= 2.75 ? '2,75' : f.height <= 3 ? '3,00' : '4,00'} m`, sides.reduce((a, l) => a + Math.ceil(l / 0.625) + 1, 0), 'Stück'); add(V, 'suw', 'UW-Profil 50, 4,00 m', sum * 2, 'm', { pack: 4, pn: 'Stange' }); }
+  }
+  const ris = new Map(); for (const f of sortedFloors()) if (floors.includes(f)) for (const it of f.items) if (isRiser(it)) ris.set(it.cid, [...(ris.get(it.cid) || []), [f, it]]);
+  for (const L of ris.values()) {   // senkrechte Rohre
+    const it = L[0][1], Q = riserRuns(L), E = riserEnds(it), sz = sizOf(it.m, it.s), len = Q.reduce((s, q) => s + q.l, 0), knee = Q.slice(1).filter((q, i) => q.ver !== Q[i].ver).length, g = MED[it.m].g;
+    for (const m of medParts(it.m)) {
+      if (m === 'ab') { const k = 'ab|' + sz[0]; (seg[k] = seg[k] || []).push(...Q.map(q => q.l)); inc(g, 'ab45' + sz[0], `HT-Bogen 45°, ${sz[1]}`, 2 * knee, '2 je Ecke statt einem 87°-Bogen'); if (E.down && L[0][0] === E.L[0][0]) inc(g, 'abr' + sz[0], `HT-Reinigungsrohr ${sz[1]}`, 1, 'unten am Fallrohr'); }
+      else { put(m, sz[0], len + (g === 'Strom & Netzwerk' ? 0.6 : 0), true); if (MED[m].sz === 'mv' && sz[2] > 22) inc(WH, 'wi' + sz[0], `Winkel 90°, ${sz[1]}`, knee, 'kleinere Rohre werden gebogen'); if (m === 'lu') inc(g, 'lub' + sz[0], `Bogen 90°, ${sz[1]}`, knee); }
+    }
+    if (E.vent && L[L.length - 1][0] === E.L[E.L.length - 1][0]) inc(g, 'vent' + it.m + sz[0], `Dachdurchführung ${it.m === 'ab' ? 'für Entlüftung ' : ''}${sz[1]}`, 1, 'passend zu Dachneigung und Ziegel');
   }
   for (const { m, s, L, by } of Object.values(R)) {
     const z = sizOf(m, s), g = secOf(m), mv = MED[m].sz === 'mv', key = 'lt' + MED[m].sz + s, sum = L.reduce((a, b) => a + b, 0), P = packOf(key, z[3]).sort((a, b) => a - b), one = P[P.length - 1] >= 20, c = one ? cutRolls(L.map(l => l * res), P) : null;
@@ -8309,7 +8526,7 @@ function build3D() {
     ausbau3D(f, fg, cur); pipes3D(f, fg); joist3D(f, fg); if (f.roof && !cut) roof3D(f, fg);
     // Objekte
     for (const it of f.items) {
-      if (itemOff(it)) continue;
+      if (itemOff(it)) continue; if (isRiser(it)) { if (vopt('pipes3D') !== false || tool === 'riser' || tool === 'pipe') { const ig = riserMesh(f, it, cut); ig.userData.ref = refOf('item', it.id, f.id); fg.add(ig); } continue; }
       if (isChim(it)) { const ig = (it.type === 'schacht' ? shaftMesh : chimneyMesh)(f, it, cut); ig.userData.ref = refOf('item', it.id, f.id); fg.add(ig); const lv = lvAt(f, it); if (lv < 0) { const b = box(it.w, -lv, it.d, mat(it.color)); b.position.y = lv / 2; ig.add(b); } continue; }
       const ig = itemMesh(it); ig.position.set(it.x, it.z + lvAt(f, it), it.y); ig.rotation.y = -it.rot * Math.PI / 180;
       ig.userData.ref = refOf('item', it.id, f.id); fg.add(ig);
@@ -9135,7 +9352,7 @@ function elevLbEntry(g, q, it) {   // Dose in der Laibung: schmaler Streifen an 
 function elevItems(g) {   // Objekte an dieser Wandfläche; back = auf der Rückseite der Wand
   const out = [], ops = g.f.items.some(it => it.lb) ? elevOpenings(g) : [];
   for (const it of g.f.items) {
-    if (isStair(it) || isPod(it) || it.type === 'meterriss' || isChim(it) || itemOff(it)) continue;
+    if (isStair(it) || isPod(it) || it.type === 'meterriss' || isChim(it) || isRiser(it) || itemOff(it)) continue;
     if (it.lb) { const q = ops.find(q => q.id === it.lb.o); if (q && (q.o.type !== 'window' || elevLb(g, q, 0).k === it.lb.k)) out.push(elevLbEntry(g, q, it)); continue; }
     const Q = itemCorners(it), d = Q.map(p => ((p.x - g.A.x) * g.n.x + (p.y - g.A.y) * g.n.y) * g.k - g.t / 2), X = Q.map(g.at), c = g.at(it); if (c < 0 || c > g.L) continue;
     const near = Math.min(...d), far = Math.max(...d), back = -far - g.t, h0 = hasLvl(g.f) ? lvAt(g.f, it) - g.lv : 0; const e = { o: it, kind: 'item', id: it.id, d: h0, c, a: Math.min(...X), b: Math.max(...X), z0: it.z + h0, z1: it.z + h0 + it.h, mount: isMount(it) };
@@ -9861,13 +10078,14 @@ function loadFilter() {
 function fltChanged() { lsWrite('grundrissplaner.filter.' + project.id, flt); if (hover) hover = null; requestDraw(); dirty3d = true; applyView(); renderPanel(); }
 const fltOff = k => !!flt.off[k];
 const vopt = k => flt.opt[k] ?? project.settings[k];
-const itemOff = it => fltOff('t:' + it.type) && !sameRef(selection, 'item', it.id);
+const itemKey = it => isRiser(it) ? 'm:' + it.m : 't:' + it.type;   // senkrechte Rohre gehören im Filter zu ihrer Leitung
+const itemOff = it => fltOff(itemKey(it)) && !sameRef(selection, 'item', it.id);
 const openOff2 = o => fltOff('o:' + o.type) && !sameRef(selection, 'opening', o.id);
 function fltShow(...keys) {   // neu Gesetztes darf nicht sofort im Filter verschwinden
   const k = keys.filter(fltOff); if (!k.length) return; k.forEach(q => delete flt.off[q]); flt.pre = ''; lsWrite('grundrissplaner.filter.' + project.id, flt); dirty3d = true;
 }
 const FLT_BAU = { treppe: 'Treppen', podest: 'Podeste', schornstein: 'Schornsteine', schacht: 'Schächte', meterriss: 'Meterriss' };   // Objektarten, die zum Bau gehören
-const FLT_CATS = (seen => LIB.map(c => [c.cat, [...new Set(c.items.map(i => i.as || i.key))].filter(t => !FLT_BAU[t] && !seen.has(t) && seen.add(t))]))(new Set());
+const FLT_CATS = (seen => LIB.map(c => [c.cat, [...new Set(c.items.map(i => i.as || i.key))].filter(t => !FLT_BAU[t] && t !== 'strang' && !seen.has(t) && seen.add(t))]))(new Set());
 const FLT_PRE = [
   ['all', 'Alles zeigen'],
   ['roh', '🧱 Rohbau', { t: [], m: [] }],
@@ -9889,7 +10107,7 @@ function fltPreset(id) {
   }
   fltChanged();
 }
-function fltHidden(f = F()) { return f.items.filter(it => fltOff('t:' + it.type)).length + f.pipes.filter(p => fltOff('m:' + p.m)).length + f.openings.filter(o => fltOff('o:' + o.type)).length + (fltOff('dorm') ? roofAdds(f).length : 0); }
+function fltHidden(f = F()) { return f.items.filter(it => fltOff(itemKey(it))).length + f.pipes.filter(p => fltOff('m:' + p.m)).length + f.openings.filter(o => fltOff('o:' + o.type)).length + (fltOff('dorm') ? roofAdds(f).length : 0); }
 const fltActive = () => Object.keys(flt.off).length > 0;
 function renderFilter(p, f) {
   const n = fltHidden(f), all = project.floors, count = (L, fn) => L.filter(fn).length;
@@ -9905,8 +10123,8 @@ function renderFilter(p, f) {
   p.append(grp('Objekte', cats.map(([c, ts, pr]) => keys(c, ts.map(t => 't:' + t), pr.reduce((s, t) => s + num(t), 0), pr.map(t => 't:' + t)))));
   if (cats.length) p.append(h('details', { class: 'fone', ...(ui.fone ? { open: true } : {}), ontoggle: e => { ui.fone = e.target.open; } }, h('summary', {}, 'Einzelne Objekte wählen'),
     cats.map(([c, , pr]) => grp(c, pr.map(t => keys((LIBMAP[t] || LIBMAP.box).name, ['t:' + t], num(t)))))));
-  const med = Object.keys(MED).filter(m => all.some(q => q.pipes.some(x => x.m === m)));
-  p.append(grp('Leitungen', [...med.map(m => keys(MED[m].n, ['m:' + m], count(f.pipes, x => x.m === m))), med.length ? opt('auch in 3D', 'pipes3D', true) : null]));
+  const med = Object.keys(MED).filter(m => all.some(q => q.pipes.some(x => x.m === m) || q.items.some(x => isRiser(x) && x.m === m)));
+  p.append(grp('Leitungen', [...med.map(m => keys(MED[m].n, ['m:' + m], count(f.pipes, x => x.m === m) + count(f.items, x => isRiser(x) && x.m === m))), med.length ? opt('auch in 3D', 'pipes3D', true) : null]));
   p.append(grp('Bauteile', [...[['door', 'Türflügel'], ['window', 'Fenster']].map(([t, l]) => hasO(t) ? keys(l, ['o:' + t], count(f.openings, o => o.type === t)) : null),
     ...Object.entries(FLT_BAU).map(([t, l]) => has(t) ? keys(l, ['t:' + t], num(t)) : null),
     all.some(q => q.rooms.some(r => fbLay(r, 'fbh'))) ? opt('Heizrohre im Boden', 'showFbh') : null, all.some(q => q.rooms.some(r => r.dk)) ? opt('Deckenprofile', 'showDk') : null,
@@ -10031,7 +10249,7 @@ function drawWallSideDims(f, w) {   // ausgewählte Wand: lichtes Maß des Absch
    Gezeichnet wird am Rechner, aber vorhandene Fenster, Türen, Dosen und Objekte lassen sich vor Ort nachmessen und eintragen. */
 function itemWall(f, it) {   // Wandfläche, an der ein Objekt hängt oder steht
   if (it.lb) { const o = opById(f, it.lb.o), fr = o && openingFrame(f, o); return fr ? { w: fr.w, k: it.lb.k, t: o.offset, d: 0 } : null; }
-  if (/^(treppe|podest|meterriss)$/.test(it.type) || isChim(it)) return null; const Q = itemCorners(it); let best = null;
+  if (/^(treppe|podest|meterriss)$/.test(it.type) || isChim(it) || isRiser(it)) return null; const Q = itemCorners(it); let best = null;
   for (const w of f.walls) {
     const { A, L, u, n } = wallFrame(f, w), t = (it.x - A.x) * u.x + (it.y - A.y) * u.y; if (t < -0.02 || t > L + 0.02) continue;
     for (const k of [1, -1]) { const D = Q.map(p => ((p.x - A.x) * n.x + (p.y - A.y) * n.y) * k - w.thickness / 2), lo = Math.min(...D), d = Math.abs(lo) + (Math.max(...D) - lo) / 2; if (lo > -0.06 && lo < 0.13 && (!best || d < best.d)) best = { w, k, t, d }; }
@@ -10086,6 +10304,12 @@ function renderView(p, f, kind, el) {
     if (el.fb && el.fb.layers.length) p.append(h('h3', {}, 'Schichten im Boden'), list(el.fb.layers.map(l => h('div', { class: 'it', style: 'cursor:default' }, h('span', { class: 'swatch', style: `background:${FL[l.k].c}` }), h('span', { class: 'grow' }, FL[l.k].n), h('span', { class: 'sub' }, l.d ? fmt(l.d, l.d % 1 ? 1 : 0) + ' mm' : '')))));
     if (el.fb || el.dk) B.push(h('button', { onclick: () => matDlg('room') }, '📋 Material'));
     const its = f.items.filter(q => itemIn(f, q, el)); if (its.length) p.append(h('h3', {}, `Im Raum (${its.length})`), list(its.map(q => it1(elIcon('item', q), q.name, '', go('item', q)))));
+  } else if (kind === 'item' && isRiser(el)) {
+    const L = riserAll(el.cid), E = riserEnds(el), con = L.flatMap(([fl, c]) => riserLinks(fl, c)), g = chimGaps(f, el).filter(q => q.gap < 12), W = { 'h-1': 'links', h1: 'rechts', 'v-1': 'oben', v1: 'unten' }, H = chimHalf(el);
+    p.append(stat([[sizOf(el.m, el.s)[1], 'Größe'], [fmt(riserLen(el)) + ' m', 'Länge'], [String(con.length), con.length === 1 ? 'Anschluss' : 'Anschlüsse']]), ro('Medium', MED[el.m].n), ro('Geht von', L[0][0].name + (E.down ? ', durch den Boden' : '')), ro('Bis', E.vent ? 'über Dach (Entlüftung)' : L[L.length - 1][0].name));
+    for (const [i, [fl, c]] of L.entries()) if (c.vs) p.append(ro('Versatz', `${fmt(dist(c, L[i - 1][1]))} m ab „${fl.name}“`));
+    if (g.length) p.append(h('h3', { 'data-sub': g.slice(0, 3).map(q => fmt(q.gap)).join(' · ') + ' m' }, 'Abstand zur Wand'), h('div', {}, g.map(q => ro(W[q.ax + q.dir], `${fmt(q.gap)} m, bis Rohrmitte ${fmt(q.gap + H[q.ax === 'h' ? 0 : 1])} m`))));
+    if (con.length) p.append(h('h3', {}, `Angeschlossen (${con.length})`), list(con.map(q => { const o = q.k === 'e1' ? q.p.e2 : q.p.e1, t = o && findEl(o.k, o.id, q.f); return it1('〰️', medName(q.p.m, q.p.s) + (t ? ' · ' + elName(q.f, o.k, t) : ''), q.f.name, () => selectRef({ floorId: q.f.id, kind: 'pipe', id: q.p.id })); })));
   } else if (kind === 'item') {
     const m = v => fmt(v) + ' m', mount = isMount(el) && el.type !== 'meterriss', own = !isChim(el) && !/^(treppe|meterriss)$/.test(el.type) && !GANGS.has(el.type); p.append(stat([[m(el.w), 'Breite', own && edt('w')], [m(el.d), 'Tiefe', own && edt('d')], [m(el.h), 'Höhe', own && edt('h')]])); if (own || mount) p.append(note()); if (!elev.on && itemWall(f, el)) B.unshift(atWall());
     if (mount) p.append(roE('Höhe Mitte', m(el.z + el.h / 2) + ' über Boden', edt('zc'))); else if (el.z > 0.005 && own) p.append(roE('Unterkante', m(el.z) + ' über Boden', edt('z')));
@@ -10096,7 +10320,7 @@ function renderView(p, f, kind, el) {
     const W = { h: { '-1': 'links', 1: 'rechts' }, v: { '-1': 'oben', 1: 'unten' } }, g = chimGaps(f, el).filter(q => q.gap > 0.004 && q.gap < 12), r = f.rooms.find(q => itemIn(f, el, q)); if (el.lb && opById(f, el.lb.o)) p.append(ro('Sitzt', lbWhere(f, el)));
     if (g.length) p.append(h('h3', { 'data-sub': g.slice(0, 3).map(q => fmt(q.gap)).join(' · ') + ' m' }, 'Abstand zur Wand'), h('div', {}, g.map(q => own || mount ? roE(W[q.ax][q.dir], m(q.gap), () => editDim({ type: 'chim', id: el.id, ax: q.ax, dir: q.dir })) : ro(W[q.ax][q.dir], m(q.gap))))); if (r) p.append(ro('Raum', h('a', { href: '#', onclick: e => { e.preventDefault(); go('room', r)(); } }, r.name)));
   } else if (kind === 'pipe') {
-    const L = pipeLen(f, el); p.append(stat([[fmt(L.sum) + ' m', medParts(el.m).length > 1 ? 'Länge je Rohr' : 'Länge'], [fmt(L.run) + ' m', 'waagerecht'], [fmt(L.v) + ' m', 'senkrecht']]), ro('Größe', sizOf(el.m, el.s)[1]), ro('Verlegung', (LAGE.find(q => q[0] === el.lage) || [])[1] + (el.lage === 'wand' ? `, ${fmt(el.z ?? 0.3)} m hoch` : '')), ro('Verlauf', p2bend(el)), ro('Von', L.a.name), ro('Nach', L.b.name));
+    const L = pipeLen(f, el); p.append(stat([[fmt(L.sum) + ' m', medParts(el.m).length > 1 ? 'Länge je Rohr' : 'Länge'], [fmt(L.run) + ' m', 'waagerecht'], [fmt(L.v) + ' m', 'senkrecht']]), ro('Größe', sizOf(el.m, el.s)[1]), ro('Verlegung', (LAGE.find(q => q[0] === el.lage) || [])[1] + (el.lage === 'wand' ? `, ${fmt(el.z ?? 0.3)} m hoch` : '')), el.m === 'ab' ? ro('Gefälle', `${fmt(fallK(el), 1)} cm je m, zusammen ${fmt(L.run * fallK(el), 1)} cm`) : '', ro('Verlauf', p2bend(el)), ro('Von', L.a.name), ro('Nach', L.b.name));
   } else if (kind === 'dim') p.append(stat([[fmt(dimGeom(el).L) + ' m', 'Maß'], [fmt(Math.abs(el.b.x - el.a.x)) + ' m', 'waagerecht'], [fmt(Math.abs(el.b.y - el.a.y)) + ' m', 'senkrecht']]));
   else if (kind === 'link') for (const [l, q] of [['Von', el.a], ['Nach', el.b]]) p.append(ro(l, h('a', { href: '#', onclick: e => { e.preventDefault(); selectRef(q); } }, refName(q))));
   if (B.length) p.append(h('div', { class: 'btns', 'data-nofold': 1 }, B));

@@ -42,6 +42,7 @@ Beim Öffnen erscheint das Hauptmenü mit allen deinen Projekten als Vorschaubil
 | Meterriss | `H` | Höhenmarke 1,00 m über dem Fertigfußboden an die Wand setzen |
 | Leitung | `P` | Wasser, Heizung, Abwasser, Strom, Netzwerk oder Lüftung zeichnen |
 | Schacht | `C` | Versorgungsschacht durch alle Stockwerke setzen und belegen |
+| Rohr ↕ | `U` | Fallrohr oder Steigleitung durch die Stockwerke setzen |
 | Verknüpfen | `L` | Zwei Elemente anklicken, z. B. Schalter → Lampe; geht auch über Stockwerke hinweg |
 | Messen | `M` | Zwei Punkte setzen. Die Bemaßung bleibt mit Maßzahl im Plan stehen |
 
@@ -81,6 +82,12 @@ Weitere Tasten am PC:
 - Die Stufen setzt die App auf Wunsch gleich vor die Tür zum Nachbarraum. Diese Tür sitzt auf dem oberen Boden, umstellbar an der Tür unter *Sitzt auf*.
 - Haustür, Fenster und Objekte im Raum gehen mit. Brüstung und *Über Boden* zählen ab dem Boden dieses Raums, auch in der Wandansicht.
 - Kellertreppe: im Keller unter den Raum setzen, sie endet von selbst auf der richtigen Höhe. *Führt hinauf zu* wählt ein anderes Ziel.
+
+**Senkrechtes Rohr** (1.2.45): Werkzeug *Rohr ↕*. Oben Medium, Größe und die Stockwerke (von, bis) wählen, dann in den Plan klicken. Mit *Wand* oder *Ecke* rückt es von selbst an die Wand, der Abstand lässt sich als blaues Maß eingeben.
+- *Anschließen*: mit *Leitung* vom Objekt bis zum Rohr ziehen. Es nimmt nur Leitungen vom selben Medium an, Leerrohre auch Kabel.
+- *Unten* und *Oben*: durch den Boden, bis zum Anschluss, bis zur Decke, über Dach (Entlüftung) oder eigene Höhe.
+- *Versatz*: je Stockwerk gerade hoch, versetzt unter der Decke oder versetzt im Fußboden. Danach das Rohr im oberen Stockwerk an seine Stelle ziehen, unten bleibt es stehen.
+- *Gefälle*: Abwasser fällt zum Fallrohr, zum Schacht oder zur Leitung, in die es mündet. Der Pfeil zeigt die Fließrichtung. Leitung anklicken: cm je m ändern oder umdrehen.
 
 **Objekte** (1.2.44): Werkzeug *Objekt*. Oben suchen (z. B. „Schrank“) oder einen Bereich aufklappen: Wohnen, Schränke & Regale, Schlafen & Kinder, Essen, Arbeiten, Flur & Deko, Küche, Bad, Waschen & Keller, Elektro & Licht, Heizung & Technik, Garten & Garage, Bau & Sonstiges. In allen Leisten ist immer nur ein Abschnitt offen.
 
@@ -299,6 +306,12 @@ Objekt `type: 'podest'` (`h` = Oberkante über dem Boden, `build`, `rail`). Eine
 Form (`stair`): gerade, gerade mit Podest (`sland`, Podestlänge `landL`), U-/L-Form mit Podest (`uland`, `lland`; `landN` = Stufen bis zum Podest), viertel-/halbgewendelt, Spindeltreppe (`spiral`).
 Bauart (`build`): `beton`, `massiv`, `stahl` (Stahlwangen), `holz` (Holzwangen), `holm` (Mittelholm), `krag` (nur an der Wand befestigt).
 Dazu Setzstufen (`riser`) und Geländer (`rail`; `railAuto` wählt die freie Seite). 3D: `stairMesh`. Treppen ohne `build` sind über ein ganzes Stockwerk `beton` (unten offen), sonst `massiv` (`stairBuildOf`); alte massive Treppen stellt `normalize` einmal um (`settings.stairV2`).
+
+## Senkrechtes Rohr und Gefälle (Technik)
+
+Objekt `type: 'strang'`, ein Exemplar je Stockwerk mit gemeinsamer `cid` (wie Schornstein und Schacht). `m`, `s` = Medium und Größe, `zu`/`zo` = unteres und oberes Ende (Zahl, `boden`, `decke`, `dach`, leer = von selbst), `over` = Höhe über Dach. `vs` + `vl` (`decke` oder `boden`) markiert einen Versatz ab diesem Stockwerk, `riserGroup` ist das Stück genau übereinander.
+`syncRisers` gleicht die Exemplare ab, `riserEnds` und `riserPath` liefern den Verlauf für Plan, 3D, Wandansicht und Materialliste.
+Gefälle: `fallOf(f, p)` rechnet die Höhe entlang der Leitung ab dem tiefen Ende. `p.sl` = cm je m, `p.flow` = umgedreht.
 
 ## Verankern und Wandanschluss (Technik)
 
