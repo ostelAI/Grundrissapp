@@ -203,7 +203,13 @@ textarea{width:100%;min-height:72px;resize:vertical}
 .total{display:flex;justify-content:space-between;font-weight:600;padding:8px;border-top:1px solid var(--line);margin-top:4px}
 .lib{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .lib button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;font-size:11.5px;text-align:center;white-space:normal;background:var(--surface-2);border:1px solid var(--line)}
-.lib button .ic{font-size:24px}
+.lib button .ic{font-size:26px;display:flex;align-items:center;justify-content:center;width:100%;height:58px;border-radius:8px;background:#e8ecf1}
+.lib button .ic img{max-width:100%;height:54px;object-fit:contain;pointer-events:none}
+.lib button{justify-content:flex-start;padding:5px 5px 8px;min-width:0;hyphens:auto;overflow-wrap:anywhere;line-height:1.25}
+.lib{margin-bottom:4px}
+.ancs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.ancs button{font-size:12.5px;padding:7px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ancs button.primary{background:#12935a;border-color:#12935a;color:#fff}
 .lib button.active{background:var(--accent-weak);border-color:var(--accent)}
 .hint{background:var(--accent-weak);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:12.5px;line-height:1.55}
 .badge{font-size:11px;background:var(--chip);border-radius:20px;padding:1px 8px;color:var(--muted);white-space:nowrap}
@@ -367,8 +373,6 @@ footer#statusbar span{min-width:0;white-space:nowrap;overflow:hidden;text-overfl
 #panel h3.fold.zu svg{transform:rotate(-90deg)}
 #panel .sec{padding-bottom:12px}
 #panel .sec[hidden]{display:none}
-.foldbar{display:flex;justify-content:flex-end;margin:4px 0 2px}
-.foldbar button{padding:4px 8px;font-size:12px;color:var(--muted)}
 details.sub>summary,details.fone>summary{cursor:pointer;display:flex;align-items:center;gap:8px;padding:7px 8px;font-weight:500;list-style:none;border-radius:10px}
 details.sub>summary:hover,details.fone>summary:hover{background:var(--chip)}
 details.sub>summary::-webkit-details-marker,details.fone>summary::-webkit-details-marker{display:none}
@@ -607,8 +611,15 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.43';
+const APP_VERSION = '1.2.44';
 const CHANGELOG = [
+  { v: '1.2.44', items: ['60 neue Objekte, z. B. Eck-Kleiderschrank, Schrank mit Schiebetüren, Einbauschrank, offener Kleiderschrank, Sideboard, Vitrine, Babybett, Küche über Eck, Gefriertruhe, Werkbank',
+    'Objektliste nach Bereichen sortiert, mit Suche und Bildern der 3D-Modelle',
+    'Rechts ist alles zugeklappt. Öffnest du einen Abschnitt, schließt sich der vorherige',
+    'Objekte, Treppen und Podeste rasten an Linien ein (Wand, Tür- und Fensterkante, andere Objekte) und bleiben dort verankert, jede Seite einzeln. Grün = fest. Verschiebt sich die Wand, geht das Objekt mit',
+    'Rechts unter „Platz im Raum“: freie Seite antippen, dann rückt sie bis zur nächsten Linie. Grüne Seite antippen = lösen',
+    'Behoben: Wände, die an der Oberfläche einer anderen Wand angesetzt waren, haben keinen eigenen Raum abgetrennt. Sie schließen jetzt richtig an, auch in vorhandenen Plänen',
+    'Neu bei freien (blauen) Wänden: Knopf „Wand hier festsetzen“'] },
   { v: '1.2.43', items: ['Neuer Block „Höhen“ am Stockwerk: Rohbauhöhe, Fußbodenaufbau und „Decke abgehängt um“ eingeben, die fertige Raumhöhe rechnet sich aus. Auch am Handy änderbar',
     'Die Rohbauhöhe bleibt fest. Boden und Decke machen nur den Raum niedriger, Stockwerke darüber, Treppen und Deckenlampen rücken mit',
     'Einzelne Räume können eigene Werte haben: Raum anklicken, Block „Höhen“',
@@ -833,52 +844,96 @@ const Store = {
 /* =====================================================================
    Objekt-Bibliothek
    ===================================================================== */
-const LIB = [
-  { cat: 'Möbel', items: [
-    { key: 'sofa', name: 'Sofa', ic: '🛋️', w: 2.2, d: 0.95, h: 0.85, color: '#7d8fa6' },
-    { key: 'ecksofa', name: 'Ecksofa', ic: '🛋️', w: 2.7, d: 1.8, h: 0.85, color: '#8b8378' },
+const LIB = [   // s = weitere Suchwörter, as = zeichnet und verhält sich wie dieser Typ, full = raumhoch
+  { cat: 'Wohnen', items: [
+    { key: 'sofa', name: 'Sofa', ic: '🛋️', w: 2.2, d: 0.95, h: 0.85, color: '#7d8fa6', s: 'couch' },
+    { key: 'ecksofa', name: 'Ecksofa', ic: '🛋️', w: 2.7, d: 1.8, h: 0.85, color: '#8b8378', s: 'couch wohnlandschaft' },
     { key: 'sessel', name: 'Sessel', ic: '💺', w: 0.85, d: 0.85, h: 0.85, color: '#7d8fa6' },
+    { key: 'hocker', name: 'Polsterhocker', ic: '🟠', w: 0.5, d: 0.5, h: 0.42, color: '#a9745a', s: 'pouf sitzhocker' },
     { key: 'couchtisch', name: 'Couchtisch', ic: '🟫', w: 1.1, d: 0.6, h: 0.42, color: '#a07850' },
-    { key: 'tv', name: 'TV-Board', ic: '📺', w: 1.8, d: 0.4, h: 0.5, color: '#d8d2c6' },
-    { key: 'tvwand', name: 'Fernseher an der Wand', ic: '🖥️', w: 1.45, d: 0.08, h: 0.83, z: 0.95, color: '#23272e' },
-    { key: 'regal', name: 'Regal', ic: '📚', w: 1.0, d: 0.35, h: 1.9, color: '#b08d63' },
-    { key: 'kommode', name: 'Kommode', ic: '🗄️', w: 1.2, d: 0.45, h: 0.85, color: '#d9cbb5' },
-    { key: 'tisch', name: 'Esstisch', ic: '🍽️', w: 1.6, d: 0.9, h: 0.75, color: '#a07850' },
-    { key: 'rundtisch', name: 'Runder Tisch', ic: '⚪', w: 1.2, d: 1.2, h: 0.75, color: '#a07850' },
-    { key: 'stuhl', name: 'Stuhl', ic: '🪑', w: 0.45, d: 0.5, h: 0.9, color: '#8a6644' },
-    { key: 'barhocker', name: 'Barhocker', ic: '🪑', w: 0.4, d: 0.4, h: 0.75, color: '#5b5048' },
+    { key: 'beistelltisch', name: 'Beistelltisch', ic: '⚪', w: 0.45, d: 0.45, h: 0.5, color: '#a07850' },
+    { key: 'tv', name: 'TV-Board', ic: '📺', w: 1.8, d: 0.4, h: 0.5, color: '#d8d2c6', s: 'lowboard fernseher' },
+    { key: 'tvwand', name: 'Fernseher an der Wand', ic: '🖥️', w: 1.45, d: 0.08, h: 0.83, z: 0.95, color: '#23272e', s: 'tv' },
     { key: 'kamin', name: 'Kaminofen', ic: '🔥', w: 0.55, d: 0.45, h: 1.15, color: '#3a3d42' },
     { key: 'klavier', name: 'Klavier', ic: '🎹', w: 1.5, d: 0.6, h: 1.2, color: '#2d2522' },
   ]},
-  { cat: 'Schlafen & Arbeiten', items: [
+  { cat: 'Schränke & Regale', items: [
+    { key: 'schrank', name: 'Kleiderschrank', ic: '🚪', w: 2.0, d: 0.6, h: 2.2, color: '#e4dccd', s: 'schlafzimmerschrank' },
+    { key: 'schwebeschrank', name: 'Kleiderschrank mit Schiebetüren', ic: '🗄️', as: 'schrank', set: { form: 'schiebe' }, w: 2.5, d: 0.65, h: 2.2, color: '#e4dccd', s: 'schwebetürenschrank' },
+    { key: 'spiegelkleider', name: 'Kleiderschrank mit Spiegel', ic: '🪞', as: 'schrank', set: { form: 'spiegel' }, w: 2.5, d: 0.65, h: 2.2, color: '#e4dccd', s: 'schwebetüren' },
+    { key: 'eckschrank', name: 'Eck-Kleiderschrank', ic: '🗄️', w: 2.0, d: 1.6, h: 2.2, color: '#e4dccd', s: 'eckkleiderschrank' },
+    { key: 'einbauschrank', name: 'Einbauschrank, raumhoch', ic: '🗄️', as: 'schrank', full: true, w: 3.0, d: 0.6, h: 2.5, color: '#eceae4', s: 'kleiderschrank wandschrank' },
+    { key: 'ankleide', name: 'Offener Kleiderschrank', ic: '👔', w: 2.0, d: 0.5, h: 2.2, color: '#d8c3a0', s: 'begehbarer ankleide garderobe' },
+    { key: 'kinderschrank', name: 'Kleiderschrank klein', ic: '🗄️', as: 'schrank', w: 1.0, d: 0.55, h: 1.9, color: '#e9e4da', s: 'kinder zweitürig' },
+    { key: 'kommode', name: 'Kommode', ic: '🗄️', w: 1.2, d: 0.45, h: 0.85, color: '#d9cbb5', s: 'schubladen' },
+    { key: 'sideboard', name: 'Sideboard', ic: '🗄️', w: 1.8, d: 0.42, h: 0.75, color: '#b08d63', s: 'anrichte' },
+    { key: 'vitrine', name: 'Vitrine', ic: '🗄️', w: 0.9, d: 0.4, h: 1.9, color: '#b08d63', s: 'glasschrank' },
+    { key: 'regal', name: 'Regal', ic: '📚', w: 1.0, d: 0.35, h: 1.9, color: '#b08d63' },
+    { key: 'wuerfelregal', name: 'Würfelregal', ic: '📚', w: 1.47, d: 0.39, h: 1.47, color: '#eceae4', s: 'kallax spielzeug raumteiler' },
+    { key: 'schuhschrank', name: 'Schuhschrank', ic: '👟', w: 0.8, d: 0.22, h: 1.2, color: '#e4dccd' },
+    { key: 'aktenschrank', name: 'Aktenschrank', ic: '🗂️', w: 0.8, d: 0.42, h: 1.9, color: '#c9ced4', s: 'ordner büro' },
+    { key: 'kellerregal', name: 'Schwerlastregal', ic: '📦', w: 1.0, d: 0.45, h: 1.8, color: '#8d959e', s: 'keller lager metall' },
+  ]},
+  { cat: 'Schlafen & Kinder', items: [
     { key: 'bett', name: 'Doppelbett', ic: '🛏️', w: 1.8, d: 2.0, h: 0.5, color: '#b79c7c' },
     { key: 'einzelbett', name: 'Einzelbett', ic: '🛏️', w: 0.9, d: 2.0, h: 0.5, color: '#b79c7c' },
-    { key: 'hochbett', name: 'Etagenbett', ic: '🪜', w: 1.0, d: 2.05, h: 1.65, color: '#c9a878' },
     { key: 'nachttisch', name: 'Nachttisch', ic: '🕯️', w: 0.45, d: 0.4, h: 0.5, color: '#b79c7c' },
-    { key: 'schrank', name: 'Kleiderschrank', ic: '🚪', w: 2.0, d: 0.6, h: 2.2, color: '#e4dccd' },
+    { key: 'schminktisch', name: 'Schminktisch', ic: '🪞', w: 1.0, d: 0.45, h: 1.35, color: '#e9e4da' },
+    { key: 'hochbett', name: 'Etagenbett', ic: '🪜', w: 1.0, d: 2.05, h: 1.65, color: '#c9a878', s: 'kinderbett stockbett' },
+    { key: 'babybett', name: 'Babybett', ic: '👶', w: 0.7, d: 1.3, h: 0.85, color: '#d8c3a0', s: 'gitterbett' },
+    { key: 'wickelkommode', name: 'Wickelkommode', ic: '👶', w: 0.95, d: 0.75, h: 0.92, color: '#e9e4da' },
+  ]},
+  { cat: 'Essen', items: [
+    { key: 'tisch', name: 'Esstisch', ic: '🍽️', w: 1.6, d: 0.9, h: 0.75, color: '#a07850' },
+    { key: 'rundtisch', name: 'Runder Tisch', ic: '⚪', w: 1.2, d: 1.2, h: 0.75, color: '#a07850' },
+    { key: 'stehtisch', name: 'Stehtisch', ic: '⚪', w: 0.7, d: 0.7, h: 1.1, color: '#a07850', s: 'bartisch' },
+    { key: 'stuhl', name: 'Stuhl', ic: '🪑', w: 0.45, d: 0.5, h: 0.9, color: '#8a6644' },
+    { key: 'sitzbank', name: 'Sitzbank', ic: '🪑', w: 1.4, d: 0.38, h: 0.46, color: '#a07850' },
+    { key: 'eckbank', name: 'Eckbank', ic: '🪑', w: 1.8, d: 1.4, h: 0.9, color: '#a07850' },
+    { key: 'barhocker', name: 'Barhocker', ic: '🪑', w: 0.4, d: 0.4, h: 0.75, color: '#5b5048' },
+    { key: 'hochstuhl', name: 'Kinderhochstuhl', ic: '🪑', w: 0.5, d: 0.55, h: 0.95, color: '#c9a878', s: 'baby' },
+  ]},
+  { cat: 'Arbeiten', items: [
     { key: 'schreibtisch', name: 'Schreibtisch', ic: '🖥️', w: 1.4, d: 0.7, h: 0.75, color: '#b8a080' },
+    { key: 'eckschreibtisch', name: 'Eckschreibtisch', ic: '🖥️', w: 1.8, d: 1.5, h: 0.75, color: '#b8a080' },
     { key: 'buerostuhl', name: 'Bürostuhl', ic: '💺', w: 0.62, d: 0.62, h: 1.1, color: '#4a5260' },
-    { key: 'garderobe', name: 'Garderobe', ic: '🧥', w: 1.0, d: 0.35, h: 1.9, color: '#b08d63' },
+  ]},
+  { cat: 'Flur & Deko', items: [
+    { key: 'garderobe', name: 'Garderobe', ic: '🧥', w: 1.0, d: 0.35, h: 1.9, color: '#b08d63', s: 'jacken haken' },
     { key: 'spiegel', name: 'Spiegel', ic: '🪞', w: 0.6, d: 0.03, h: 1.4, z: 0.4, color: '#8a8f96' },
     { key: 'bild', name: 'Bild', ic: '🖼️', w: 0.9, d: 0.03, h: 0.6, z: 1.25, color: '#7fa3b8' },
+    { key: 'teppich', name: 'Teppich', ic: '🟫', w: 2.0, d: 1.4, h: 0.01, color: '#b5654a' },
+    { key: 'vorhang', name: 'Vorhang', ic: '🪟', w: 1.8, d: 0.12, h: 2.4, color: '#cfc6b6', s: 'gardine' },
+    { key: 'pflanze', name: 'Pflanze', ic: '🪴', w: 0.6, d: 0.6, h: 1.2, color: '#4f8a52' },
+    { key: 'aquarium', name: 'Aquarium', ic: '🐠', w: 1.0, d: 0.42, h: 1.3, color: '#4b4f56' },
   ]},
   { cat: 'Küche', items: [
     { key: 'kueche', name: 'Küchenzeile', ic: '🍳', w: 2.4, d: 0.6, h: 0.9, color: '#e8e2d6' },
+    { key: 'eckkueche', name: 'Küche über Eck', ic: '🍳', w: 2.7, d: 2.1, h: 0.9, color: '#e8e2d6', s: 'l-küche eckküche' },
     { key: 'insel', name: 'Kochinsel', ic: '🏝️', w: 1.8, d: 0.9, h: 0.9, color: '#e8e2d6' },
+    { key: 'unterschrank', name: 'Unterschrank', ic: '🗄️', w: 0.6, d: 0.6, h: 0.9, color: '#e8e2d6' },
     { key: 'haengeschrank', name: 'Hängeschrank', ic: '🗄️', w: 1.2, d: 0.35, h: 0.7, z: 1.45, color: '#e8e2d6' },
     { key: 'hochschrank', name: 'Hochschrank mit Backofen', ic: '🗄️', w: 0.6, d: 0.6, h: 2.15, color: '#e8e2d6' },
-    { key: 'kuehlschrank', name: 'Kühlschrank', ic: '🧊', w: 0.6, d: 0.65, h: 1.85, color: '#dfe6ea' },
-    { key: 'herd', name: 'Herd', ic: '🔥', w: 0.6, d: 0.6, h: 0.9, color: '#c9ced4' },
-    { key: 'dunst', name: 'Dunstabzug', ic: '💨', w: 0.9, d: 0.5, h: 0.9, z: 1.6, color: '#b4bac0' },
+    { key: 'vorratsschrank', name: 'Vorratsschrank', ic: '🗄️', w: 0.6, d: 0.6, h: 2.15, color: '#e8e2d6', s: 'apothekerschrank hochschrank' },
+    { key: 'kuehlschrank', name: 'Kühlschrank', ic: '🧊', w: 0.6, d: 0.65, h: 1.85, color: '#dfe6ea', s: 'gefrier' },
+    { key: 'sbs', name: 'Side-by-Side-Kühlschrank', ic: '🧊', w: 0.91, d: 0.72, h: 1.79, color: '#b4bac0', s: 'amerikanisch' },
+    { key: 'gefrierschrank', name: 'Gefrierschrank', ic: '❄️', w: 0.6, d: 0.65, h: 1.6, color: '#dfe6ea' },
+    { key: 'herd', name: 'Herd', ic: '🔥', w: 0.6, d: 0.6, h: 0.9, color: '#c9ced4', s: 'kochfeld backofen ceran' },
+    { key: 'dunst', name: 'Dunstabzug', ic: '💨', w: 0.9, d: 0.5, h: 0.9, z: 1.6, color: '#b4bac0', s: 'haube' },
     { key: 'spuele', name: 'Spüle', ic: '🚰', w: 0.8, d: 0.6, h: 0.9, color: '#e8e2d6' },
     { key: 'geschirrspueler', name: 'Geschirrspüler', ic: '🫧', w: 0.6, d: 0.6, h: 0.85, color: '#dfe6ea' },
+    { key: 'mikrowelle', name: 'Mikrowelle', ic: '📟', w: 0.5, d: 0.36, h: 0.29, z: 0.92, color: '#3a3d42' },
+    { key: 'muelleimer', name: 'Mülleimer', ic: '🗑️', w: 0.3, d: 0.3, h: 0.65, color: '#b4bac0', s: 'abfall' },
   ]},
   { cat: 'Bad', items: [
-    { key: 'wc', name: 'WC', ic: '🚽', w: 0.38, d: 0.56, h: 0.45, color: '#f4f6f8' },
+    { key: 'wc', name: 'WC', ic: '🚽', w: 0.38, d: 0.56, h: 0.45, color: '#f4f6f8', s: 'toilette klo' },
     { key: 'bidet', name: 'Bidet', ic: '💧', w: 0.38, d: 0.56, h: 0.4, color: '#f4f6f8' },
-    { key: 'waschbecken', name: 'Waschbecken', ic: '🚰', w: 0.6, d: 0.48, h: 0.85, color: '#f4f6f8' },
+    { key: 'urinal', name: 'Urinal', ic: '🚽', w: 0.34, d: 0.34, h: 0.62, z: 0.45, color: '#f4f6f8' },
+    { key: 'waschbecken', name: 'Waschbecken', ic: '🚰', w: 0.6, d: 0.48, h: 0.85, color: '#f4f6f8', s: 'waschtisch' },
     { key: 'doppelwt', name: 'Doppelwaschtisch', ic: '🚰', as: 'waschbecken', set: { form: 'schrank' }, w: 1.2, d: 0.48, h: 0.85, color: '#f4f6f8' },
+    { key: 'handwb', name: 'Handwaschbecken', ic: '🚰', as: 'waschbecken', w: 0.45, d: 0.32, h: 0.85, color: '#f4f6f8', s: 'gäste wc' },
     { key: 'spiegelschrank', name: 'Spiegelschrank', ic: '🪞', w: 0.8, d: 0.15, h: 0.7, z: 1.2, color: '#e8ecef' },
+    { key: 'badschrank', name: 'Hochschrank fürs Bad', ic: '🗄️', w: 0.4, d: 0.35, h: 1.7, color: '#eceae4' },
     { key: 'dusche', name: 'Dusche offen', ic: '🚿', w: 0.9, d: 0.9, h: 0.05, color: '#eef3f6' },
     { key: 'duschkabine', name: 'Dusche mit Glaskabine', ic: '🚿', as: 'dusche', set: { glas: 'ecke' }, w: 0.9, d: 0.9, h: 0.05, color: '#eef3f6' },
     { key: 'duschglas', name: 'Duschabtrennung aus Glas', ic: '🪟', w: 1.2, d: 0.9, h: 2.0, color: '#bcd9e4' },
@@ -886,8 +941,17 @@ const LIB = [
     { key: 'freiwanne', name: 'Freistehende Wanne', ic: '🛁', as: 'badewanne', set: { form: 'frei' }, w: 1.7, d: 0.78, h: 0.58, color: '#f4f6f8' },
     { key: 'wannenglas', name: 'Glaswand für die Wanne', ic: '🪟', w: 0.8, d: 0.02, h: 1.4, z: 0.58, color: '#bcd9e4' },
     { key: 'handtuchheizung', name: 'Handtuchheizkörper', ic: '♨️', w: 0.5, d: 0.08, h: 1.2, z: 0.6, color: '#f0f1f2' },
+    { key: 'waeschekorb', name: 'Wäschekorb', ic: '🧺', w: 0.45, d: 0.35, h: 0.6, color: '#c9a878' },
+  ]},
+  { cat: 'Waschen & Keller', items: [
     { key: 'waschmaschine', name: 'Waschmaschine', ic: '🫧', w: 0.6, d: 0.6, h: 0.85, color: '#eef1f4' },
     { key: 'trockner', name: 'Trockner', ic: '🌀', w: 0.6, d: 0.6, h: 0.85, color: '#e3e7ea' },
+    { key: 'waschturm', name: 'Waschmaschine + Trockner', ic: '🫧', w: 0.6, d: 0.62, h: 1.75, color: '#eef1f4', s: 'waschturm waschsäule' },
+    { key: 'ausguss', name: 'Ausgussbecken', ic: '🚰', w: 0.5, d: 0.4, h: 0.85, color: '#f4f6f8' },
+    { key: 'waeschestaender', name: 'Wäscheständer', ic: '👕', w: 1.8, d: 0.55, h: 1.05, color: '#c4cad0' },
+    { key: 'buegelbrett', name: 'Bügelbrett', ic: '👔', w: 1.3, d: 0.4, h: 0.92, color: '#7d8fa6' },
+    { key: 'gefriertruhe', name: 'Gefriertruhe', ic: '❄️', w: 1.1, d: 0.68, h: 0.85, color: '#eef1f4' },
+    { key: 'werkbank', name: 'Werkbank', ic: '🔨', w: 1.5, d: 0.65, h: 0.9, color: '#b08d63' },
   ]},
   { cat: 'Elektro & Licht', items: [
     { key: 'steckdose', name: 'Steckdose', ic: '🔌', w: 0.081, d: 0.02, h: 0.081, z: 0.26, color: '#f5f5f4' },
@@ -898,38 +962,57 @@ const LIB = [
     { key: 'dimmer', name: 'Dimmer', ic: '🎚️', as: 'schalter', set: { ins: ['dimmer'] }, w: 0.081, d: 0.02, h: 0.081, z: 1.01, color: '#f5f5f4' },
     { key: 'netzwerk', name: 'Netzwerkdose', ic: '🌐', w: 0.081, d: 0.02, h: 0.081, z: 0.26, color: '#f5f5f4' },
     { key: 'tvdose', name: 'TV-Dose', ic: '📡', w: 0.081, d: 0.02, h: 0.081, z: 0.26, color: '#f5f5f4' },
-    { key: 'lampe', name: 'Deckenlampe', ic: '💡', w: 0.4, d: 0.4, h: 0.12, z: 'ceil', color: '#ffd36b' },
+    { key: 'lampe', name: 'Deckenlampe', ic: '💡', w: 0.4, d: 0.4, h: 0.12, z: 'ceil', color: '#ffd36b', s: 'licht leuchte' },
     { key: 'pendel', name: 'Pendelleuchte', ic: '💡', w: 0.45, d: 0.45, h: 1.0, z: 'ceil', color: '#3a3d42' },
-    { key: 'spot', name: 'Einbauspot', ic: '🔅', w: 0.09, d: 0.09, h: 0.02, z: 'ceil', color: '#ffd36b' },
+    { key: 'spot', name: 'Einbauspot', ic: '🔅', w: 0.09, d: 0.09, h: 0.02, z: 'ceil', color: '#ffd36b', s: 'licht' },
+    { key: 'strahler', name: 'Strahlerschiene', ic: '💡', w: 1.2, d: 0.1, h: 0.2, z: 'ceil', color: '#2b2f35', s: 'spots' },
+    { key: 'feuchtraum', name: 'Feuchtraumleuchte', ic: '💡', w: 1.2, d: 0.1, h: 0.09, z: 'ceil', color: '#f0f1f2', s: 'kellerlampe röhre' },
+    { key: 'ventilator', name: 'Deckenventilator', ic: '🌀', w: 1.3, d: 1.3, h: 0.35, z: 'ceil', color: '#e4e6e8' },
     { key: 'wandlampe', name: 'Wandlampe', ic: '💡', w: 0.14, d: 0.14, h: 0.28, z: 1.66, color: '#ffe2a0' },
     { key: 'stehlampe', name: 'Stehlampe', ic: '🛋️', w: 0.4, d: 0.4, h: 1.6, color: '#ffe2a0' },
     { key: 'rauchmelder', name: 'Rauchmelder', ic: '🚨', w: 0.12, d: 0.12, h: 0.05, z: 'ceil', color: '#fafafa' },
+    { key: 'bewegung', name: 'Bewegungsmelder', ic: '👁️', w: 0.07, d: 0.08, h: 0.09, z: 2.1, color: '#fafafa' },
     { key: 'thermostat', name: 'Raumthermostat', ic: '🌡️', w: 0.085, d: 0.025, h: 0.085, z: 1.4575, color: '#f5f5f4' },
     { key: 'sprechanlage', name: 'Türsprechanlage', ic: '🔔', w: 0.12, d: 0.03, h: 0.2, z: 1.4, color: '#f5f5f4' },
-    { key: 'sicherung', name: 'Sicherungskasten', ic: '⚡', w: 0.5, d: 0.12, h: 0.7, z: 1.2, color: '#eceeef' },
+    { key: 'router', name: 'WLAN-Router', ic: '📶', w: 0.24, d: 0.05, h: 0.18, z: 1.4, color: '#f5f6f7', s: 'internet fritzbox' },
+    { key: 'sicherung', name: 'Sicherungskasten', ic: '⚡', w: 0.5, d: 0.12, h: 0.7, z: 1.2, color: '#eceeef', s: 'sicherungen verteiler' },
     { key: 'zaehler', name: 'Zählerschrank', ic: '🎛️', w: 0.8, d: 0.205, h: 1.1, z: 0.7, color: '#eceeef' },
     { key: 'verteiler', name: 'Unterverteiler', ic: '⚡', w: 0.355, d: 0.095, h: 0.62, z: 1.15, color: '#f3f4f5' },
     { key: 'wallbox', name: 'Wallbox', ic: '🔋', w: 0.3, d: 0.14, h: 0.42, z: 1.0, color: '#f0f1f2' },
   ]},
   { cat: 'Heizung & Technik', items: [
-    { key: 'heizung', name: 'Heizkörper', ic: '♨️', w: 1.0, d: 0.1, h: 0.6, z: 0.15, color: '#f2f2f0' },
+    { key: 'heizung', name: 'Heizkörper', ic: '♨️', w: 1.0, d: 0.1, h: 0.6, z: 0.15, color: '#f2f2f0', s: 'radiator' },
     { key: 'therme', name: 'Gastherme', ic: '🔥', w: 0.44, d: 0.35, h: 0.72, z: 1.2, color: '#f0f1f2' },
+    { key: 'heizkessel', name: 'Heizkessel', ic: '🔥', w: 0.8, d: 1.0, h: 1.45, color: '#c9ced4', s: 'pellet öl gas holz' },
     { key: 'waermepumpe', name: 'Wärmepumpe (außen)', ic: '🌬️', w: 1.15, d: 0.45, h: 0.95, color: '#e4e6e8' },
     { key: 'speicher', name: 'Warmwasserspeicher', ic: '🛢️', w: 0.65, d: 0.65, h: 1.6, color: '#e4e6e8' },
+    { key: 'puffer', name: 'Pufferspeicher', ic: '🛢️', as: 'speicher', w: 0.9, d: 0.9, h: 1.9, color: '#5d7796' },
     { key: 'hkv', name: 'Heizkreisverteiler', ic: '♨️', w: 0.725, d: 0.12, h: 0.75, z: 0.35, color: '#eef0f1' },
-    { key: 'schacht', name: 'Versorgungsschacht', ic: '🗄️', w: 0.9, d: 0.35, h: 2.6, color: '#f1f1ee' },
-    { key: 'meterriss', name: 'Meterriss', ic: '📐', w: 0.3, d: 0.01, h: 0.02, z: 0.99, color: '#e11d48' },
+    { key: 'hauswasser', name: 'Hauswasserstation', ic: '🚰', w: 0.75, d: 0.25, h: 0.4, z: 0.9, color: '#b4bac0', s: 'wasseruhr wasserzähler filter' },
+    { key: 'lueftung', name: 'Lüftungsgerät', ic: '🌬️', w: 0.75, d: 0.55, h: 0.85, z: 1.1, color: '#eef0f1', s: 'kwl wohnraumlüftung' },
     { key: 'klima', name: 'Klimagerät', ic: '❄️', w: 0.85, d: 0.22, h: 0.3, z: 2.1, color: '#f5f6f7' },
+    { key: 'wechselrichter', name: 'Wechselrichter', ic: '☀️', w: 0.45, d: 0.2, h: 0.55, z: 1.3, color: '#e4e6e8', s: 'photovoltaik solar' },
+    { key: 'batterie', name: 'Stromspeicher', ic: '🔋', w: 0.6, d: 0.25, h: 1.2, color: '#eef0f1', s: 'batterie photovoltaik' },
   ]},
-  { cat: 'Sonstiges', items: [
+  { cat: 'Garten & Garage', items: [
+    { key: 'auto', name: 'Auto', ic: '🚗', w: 1.85, d: 4.5, h: 1.5, color: '#5d7796' },
+    { key: 'motorrad', name: 'Motorrad', ic: '🏍️', w: 0.8, d: 2.1, h: 1.1, color: '#a43c36' },
+    { key: 'fahrrad', name: 'Fahrrad', ic: '🚲', w: 0.6, d: 1.75, h: 1.05, color: '#2f7f6f' },
+    { key: 'gartentisch', name: 'Gartentisch', ic: '🪵', as: 'tisch', w: 1.8, d: 0.9, h: 0.75, color: '#a98b66' },
+    { key: 'gartenstuhl', name: 'Gartenstuhl', ic: '🪑', as: 'stuhl', w: 0.55, d: 0.58, h: 0.9, color: '#8a939c' },
+    { key: 'liege', name: 'Sonnenliege', ic: '🏖️', w: 0.65, d: 1.95, h: 0.38, color: '#a98b66' },
+    { key: 'schirm', name: 'Sonnenschirm', ic: '⛱️', w: 3.0, d: 3.0, h: 2.5, color: '#d9cbb5' },
+    { key: 'grill', name: 'Grill', ic: '🍖', w: 0.6, d: 0.6, h: 1.05, color: '#2b2f35' },
+    { key: 'baum', name: 'Baum', ic: '🌳', w: 3.0, d: 3.0, h: 5.0, color: '#5d8f4e' },
+    { key: 'hecke', name: 'Hecke', ic: '🌿', w: 2.0, d: 0.6, h: 1.5, color: '#4f7f46' },
+    { key: 'tonne', name: 'Mülltonne', ic: '🗑️', w: 0.58, d: 0.74, h: 1.07, color: '#3f454c' },
+  ]},
+  { cat: 'Bau & Sonstiges', items: [
     { key: 'treppe', name: 'Treppe', ic: '🪜', w: 1.0, d: 3.0, h: 2.8, color: '#9c8468' },
     { key: 'podest', name: 'Zwischenpodest', ic: '🔳', w: 1.0, d: 1.0, h: 1.4, color: '#b9b6ae' },
     { key: 'schornstein', name: 'Schornstein', ic: '🧱', w: 0.36, d: 0.36, h: 2.6, color: '#b5805f' },
-    { key: 'pflanze', name: 'Pflanze', ic: '🪴', w: 0.6, d: 0.6, h: 1.2, color: '#4f8a52' },
-    { key: 'baum', name: 'Baum', ic: '🌳', w: 3.0, d: 3.0, h: 5.0, color: '#5d8f4e' },
-    { key: 'teppich', name: 'Teppich', ic: '🟫', w: 2.0, d: 1.4, h: 0.01, color: '#b5654a' },
-    { key: 'auto', name: 'Auto', ic: '🚗', w: 1.85, d: 4.5, h: 1.5, color: '#5d7796' },
-    { key: 'fahrrad', name: 'Fahrrad', ic: '🚲', w: 0.6, d: 1.75, h: 1.05, color: '#2f7f6f' },
+    { key: 'schacht', name: 'Versorgungsschacht', ic: '🗄️', w: 0.9, d: 0.35, h: 2.6, color: '#f1f1ee' },
+    { key: 'meterriss', name: 'Meterriss', ic: '📐', w: 0.3, d: 0.01, h: 0.02, z: 0.99, color: '#e11d48' },
     { key: 'box', name: 'Objekt', ic: '📦', w: 0.5, d: 0.5, h: 0.5, color: '#9aa5b1' },
   ]},
 ];
@@ -1089,7 +1172,7 @@ function undo() { if (!undoStack.length) return; redoStack.push(lastState); rest
 function redo() { if (!redoStack.length) return; undoStack.push(lastState); restore(redoStack.pop()); updateUndoBtns(); }
 function updateUndoBtns() { $('#undoBtn').disabled = !undoStack.length; $('#redoBtn').disabled = !redoStack.length; }
 function changed(rerender = true) {
-  syncHeights(); healWalls(F()); tidyFixes(F()); syncChimneys(); project.floors.forEach(syncDocks); syncDorms(); syncPipes(); syncOpenings(); if (project.floors.map(syncLb).some(Boolean)) syncPipes(); autoRooms(F()); refreshRooms(F()); project.floors.forEach(syncDown); commit(); if (toolsRoof !== hasRoof()) renderTools(); if (zgShown !== zgKey()) renderTabs(); requestDraw(); dirty3d = true; if (rerender) renderPanel();
+  syncHeights(); healWalls(F()); joinEnds(F()); tidyFixes(F()); syncChimneys(); project.floors.forEach(syncDocks); syncDorms(); syncPipes(); syncOpenings(); if (project.floors.some(f => f.items.some(it => it.anc))) { syncChimneys(); project.floors.forEach(syncDocks); syncPipes(); } if (project.floors.map(syncLb).some(Boolean)) syncPipes(); autoRooms(F()); refreshRooms(F()); project.floors.forEach(syncDown); commit(); if (toolsRoof !== hasRoof()) renderTools(); if (zgShown !== zgKey()) renderTabs(); requestDraw(); dirty3d = true; if (rerender) renderPanel();
   bauSendRooms(); if (zAsk) askSills();
 }
 
@@ -1325,6 +1408,39 @@ function healWalls(f) {
     deg.delete(n.id);
   }
 }
+/* ---------- Lose Wandenden anschließen ----------
+   Endet eine Wand im Mauerwerk einer anderen oder direkt an deren Oberfläche, sieht sie angeschlossen aus, trennt aber keinen Raum ab.
+   Sie wird in ihrer Richtung bis zur Achse der anderen Wand geführt und dort verbunden. Mit Absicht getrennte Enden (cut) bleiben. */
+const JOIN_GAP = 0.02;
+function looseEnds(f, deg = degreeMap(f)) { return f.nodes.filter(n => deg.get(n.id) === 1 && !n.cut); }
+function joinTarget(f, nd, deg) {
+  const w = deg.at.get(nd.id)[0], I = N(f, w.a === nd.id ? w.b : w.a), L = dist(I, nd); if (L < 0.05) return null;
+  const U = { x: (nd.x - I.x) / L, y: (nd.y - I.y) / L }, hw = w.thickness / 2 + JOIN_GAP; let best = null;
+  for (const x of f.walls) {
+    if (x === w || x.a === I.id || x.b === I.id) continue; const { A, L: Lx, u } = wallAxis(f, x), den = U.x * u.y - U.y * u.x; if (Math.abs(den) < 0.2) continue;
+    const ex = A.x - nd.x, ey = A.y - nd.y, t = (ex * u.y - ey * u.x) / den, k = (ex * U.y - ey * U.x) / den, near = halfTo(f, x, { x: -U.x * Math.sign(t || 1), y: -U.y * Math.sign(t || 1) }) / Math.abs(den);
+    if (Math.abs(t) > near + (t > 0 ? JOIN_GAP : 0) || k < -hw || k > Lx + hw || L + t < 0.05) continue;
+    if (!best || Math.abs(t) < Math.abs(best.t)) best = { w, x, t, k, Lx, P: { x: r5(nd.x + U.x * t), y: r5(nd.y + U.y * t) } };
+  }
+  return best;
+}
+function joinEnds(f) {   // liefert die Zahl der neu verbundenen Enden
+  const move = (nd, P) => { for (const w of f.walls) if (w.a === nd.id) { const B = N(f, w.b), dl = dist(P, B) - dist(nd, B); for (const o of f.openings) if (o.wallId === w.id) o.offset = r5(o.offset + dl); } nd.x = P.x; nd.y = P.y; };
+  let n = 0; const skip = new Set();
+  for (let g = 0; g < 200; g++) {
+    const deg = degreeMap(f); let nd = null, T = null; for (const e of looseEnds(f, deg)) if (!skip.has(e.id) && (T = joinTarget(f, e, deg))) { nd = e; break; }
+    if (!nd) break; const hw = T.w.thickness / 2, tol = id => deg.get(id) === 1 ? hw : 0.01, end = T.k < tol(T.x.a) ? T.x.a : T.k > T.Lx - tol(T.x.b) ? T.x.b : null, E = end && N(f, end);
+    if (E && dist(E, T.P) > (deg.get(end) === 1 ? 1e-4 : 0.01)) { if (deg.get(end) !== 1) { skip.add(nd.id); continue; } move(E, T.P); }   // Ecke: das andere Ende reicht auch nicht ganz hin
+    if (E) { move(nd, { x: E.x, y: E.y }); mergeNode(f, nd.id, end); } else { move(nd, T.P); mergeNode(f, nd.id, splitWall(f, T.x, T.P)); }
+    n++;
+  }
+  return n;
+}
+function joinAll() {   // beim Öffnen: Pläne aus früheren Versionen
+  const neu = []; let n = 0;
+  for (const f of project.floors) { const had = new Set(f.rooms.map(r => r.id)), k = joinEnds(f); if (!k) continue; n += k; autoRooms(f); refreshRooms(f); neu.push(...f.rooms.filter(r => !had.has(r.id)).map(r => `„${r.name}“`)); }
+  if (!n) return; changed(); setTimeout(() => toast(`${n === 1 ? 'Ein loses Wandende ist' : n + ' lose Wandenden sind'} jetzt angeschlossen.${neu.length ? ` Neu als eigener Raum: ${neu.join(', ')}.` : ''} Rückgängig mit ↶.`, 8000), 900);
+}
 /* ---------- Wand trennen ----------
    cutMode: 'gap' = Stück zwischen zwei Punkten herausschneiden, 'part' = Stück bis zu den nächsten anstoßenden Wänden, 'split' = nur
    trennen (Knoten mit cut = true: wallRun und healWalls behandeln beide Seiten als eigene Wände). Maße laufen entlang der Wand w. */
@@ -1515,7 +1631,12 @@ function autoRooms(f) {
     else r.auto = null;
   }
   if (gone.length) { f.rooms = f.rooms.filter(r => !gone.includes(r)); gone.forEach(r => removeLinksTo('room', r.id)); }
-  for (const fc of inner) {   // 3. neue Flächen
+  for (const r of f.rooms) {   // 3. frei gezeichneter Raum, den inzwischen Wände umschließen und teilen: gehört ab jetzt zu den Wänden
+    if (r.auto || r.sub || r.st || r.points.length < 3) continue; const L = inner.filter(x => !taken.has(x) && pointInPoly(interiorPoint(x.pts), r.points)); if (L.length < 2) continue;
+    const A = Math.abs(polyArea(r.points)), S = L.reduce((q, x) => q + Math.abs(polyArea(roomPolyFromNodes(f, x.ids))), 0); if (Math.abs(S - A) > 0.15 * A) continue;
+    const c = interiorPoint(r.points), fc = L.find(x => pointInPoly(c, x.pts)) || L.sort((a, b) => Math.abs(b.A) - Math.abs(a.A))[0]; taken.add(fc); delete r.shape; r.auto = { nodes: fc.ids }; r.points = roomPolyFromNodes(f, fc.ids);
+  }
+  for (const fc of inner) {   // 4. neue Flächen
     if (taken.has(fc)) continue;
     const c = interiorPoint(fc.pts);
     if (f.rooms.some(r => !r.auto && !r.sub && r.points.length > 2 && pointInPoly(c, r.points))) continue;
@@ -1551,7 +1672,7 @@ function addOpening(f, w, p, type) {
 function newItem(f, key, p) {
   const L = LIBMAP[key] || LIBMAP.box;
   const z = L.z === 'ceil' ? ceilZ(f, roomAt(f, p)) - L.h : (L.z || 0);
-  const it = { id: uid(), type: L.as || L.key, ...(L.set || {}), name: L.name, x: r3(p.x), y: r3(p.y), w: L.w, d: L.d, h: L.h, z: r3(z), rot: 0,
+  const it = { id: uid(), type: L.as || L.key, ...(L.set || {}), name: L.name, x: r3(p.x), y: r3(p.y), w: L.w, d: L.d, h: L.full ? r3(Math.max(1, ceilZ(f, roomAt(f, p)))) : L.h, z: r3(z), rot: 0,
     color: L.color, notes: '', props: [] };
   if (gangKey(key)) gangInit(it, key); return it;
 }
@@ -2034,10 +2155,16 @@ function podMesh(g, q) {
 /* ---------- Platz im Raum: Ecke, Wand oder frei (alle Objekte) ----------
    it.place = 'corner' | 'wall' | 'free'.
    it.hold = { h|v: { w, s, dir, v, auto } }: fester Abstand v zur Fläche s der Wand w. auto = liegt an (Abstand 0): rückt mit der
-   Wand mit, lässt sich aber durch Ziehen wieder lösen. Ohne auto = eingegebenes Maß, fest bis zum Lösen. */
+   Wand mit, lässt sich aber durch Ziehen wieder lösen. Ohne auto = eingegebenes Maß, fest bis zum Lösen.
+   it.anc = { 'h-1' | 'h1' | 'v-1' | 'v1': { ...Linie, dir, v, dim } }: weitere feste Seiten neben hold. Linie = { w, s } Wandfläche, { w, e } Wandende,
+   { op, k } Kante einer Öffnung, { o, k } Kante eines Objekts, { r, k } Rand eines Raums. dim = eingegebenes Maß. Sind in einer Richtung beide Seiten fest,
+   ergibt sich die Größe daraus. it.ancS = { r: Drehung, h, v: zuletzt so berechnete Größe }: ändert sie jemand von Hand, löst sich eine Seite. */
 const PLACES = [['corner', '📐 Ecke', 'Sitzt fest in der Raumecke'], ['wall', '🧱 Wand', 'Steht fest an der Wand'], ['free', '✥ Frei', 'Steht frei im Raum']];
 const PLACE_DEF = { treppe: 'corner', podest: 'corner', schornstein: 'corner', schacht: 'corner', dusche: 'corner', badewanne: 'corner', kueche: 'corner', kuehlschrank: 'corner', waschmaschine: 'corner', schrank: 'corner', ecksofa: 'corner', duschkabine: 'corner', duschglas: 'corner', hochschrank: 'corner', trockner: 'corner', couchtisch: 'free', rundtisch: 'free', barhocker: 'free', buerostuhl: 'free', pendel: 'free', spot: 'free', stehlampe: 'free', baum: 'free', auto: 'free', freiwanne: 'free', fahrrad: 'free', waermepumpe: 'free',
-  tisch: 'free', stuhl: 'free', sessel: 'free', insel: 'free', lampe: 'free', rauchmelder: 'free', pflanze: 'free', teppich: 'free', box: 'free' };
+  tisch: 'free', stuhl: 'free', sessel: 'free', insel: 'free', lampe: 'free', rauchmelder: 'free', pflanze: 'free', teppich: 'free', box: 'free',
+  hocker: 'free', beistelltisch: 'free', stehtisch: 'free', hochstuhl: 'free', waeschestaender: 'free', buegelbrett: 'free', ventilator: 'free', strahler: 'free', feuchtraum: 'free', motorrad: 'free', gartentisch: 'free', gartenstuhl: 'free', liege: 'free', schirm: 'free', grill: 'free', hecke: 'free',
+  schwebeschrank: 'corner', spiegelkleider: 'corner', eckschrank: 'corner', einbauschrank: 'corner', ankleide: 'corner', kinderschrank: 'corner', eckbank: 'corner', eckschreibtisch: 'corner', eckkueche: 'corner', vorratsschrank: 'corner', sbs: 'corner', gefrierschrank: 'corner', gefriertruhe: 'corner', waschturm: 'corner', kellerregal: 'corner', puffer: 'corner', heizkessel: 'corner' };
+const L_OBJ = { ecksofa: [0.95, 0.95], eckschrank: [0.6, 0.6], eckkueche: [0.6, 0.6], eckschreibtisch: [0.7, 0.6], eckbank: [0.5, 0.5] };   // über Eck: Tiefe an der Rückwand, Tiefe an der Seitenwand
 const placeSel = {};
 let toolRot = 0;
 const toolKey = () => tool === 'stair' ? (stairDir === 'down' ? 'treppeab' : 'treppe') : tool === 'chimney' ? 'schornstein' : tool === 'shaft' ? 'schacht' : libKey;
@@ -2176,6 +2303,7 @@ function drawStairTags(f) {   // nur wo es hinunter geht, sonst ist es ohnehin k
   for (const it of f.items) if (isStair(it) && !itemOff(it) && !it.von) stairTag(it, P.includes(it)); for (const it of S) stairTag(it, true);
 }
 function toolItem(f, p) {
+  toolHits = [];
   if (tool === 'stair' && stairDir === 'down') return downItem(f, p);
   const at = snapWorld(f, p, { geo: false }), it = tool === 'stair' ? newStair(f, at) : tool === 'chimney' ? newChimney(f, at) : tool === 'shaft' ? newShaft(f, at) : newItem(f, libKey, at); if (tool === 'item' && gangKey(libKey)) gangInit(it, libKey, elev.gang, gangVert(libKey));
   if (isPod(it)) {
@@ -2184,20 +2312,23 @@ function toolItem(f, p) {
   }
   if (isStair(it)) { const D = dockPick(f, p, 0.7); if (D) { const k = podNext(f, D.q, it), E = podEdge(D.q, D.side); f.items.push(it); setDock(f, it, D.q, k, D.side, 0); it.an.t = dockT(E, stairEnd(it, k).w, D.t, true); syncDocks(f); f.items.pop(); return [it, dockMark(it, D.q)]; } }
   if (tool === 'item' && GANGS.has(it.type)) { const L = lbPick(f, p); if (L && lbFits(f, L)) return [lbItem(f, libKey, L, elev.gang, null, gangVert(libKey)), null]; }   // ins Fenster gezeigt: in die Laibung
-  it.rot = toolRot; it.place = placeMode(); const m = placeItem(f, it, p, it.place, { extra: toolRot }); if (!m) it.place = 'free'; if (tool === 'item' && m && GANGS.has(it.type) && gangAside(f, it)) return [it, null, null, true]; return [it, m];
+  it.rot = toolRot; it.place = placeMode(); const m = placeItem(f, it, p, it.place, { extra: toolRot }); if (!m) it.place = 'free'; if (tool === 'item' && m && GANGS.has(it.type) && gangAside(f, it)) return [it, null, null, true];
+  if (canSize(it) && it.place !== 'corner') { const LN = snapLines(f, it); toolHits = it.place === 'free' ? snapMove(it, p, ['h', 'v'], LN) : m ? snapAlong(f, it, p, LN) : []; for (const b of toolHits) setAnc(it, b.ax, b.dir, b.l.ref); }
+  return [it, m];
 }
+let toolHits = [];   // Linien, an denen die Vorschau gerade einrastet
 // Platz eines vorhandenen Objekts ändern
 function setPlace(f, it, mode) {
   if (it.lb) lbFree(f, it);
   if (it.an) dockRoot(f, it);
-  for (const [, c] of kin(it)) { delete c.hold; c.place = mode; }
+  for (const [, c] of kin(it)) { delete c.hold; delete c.anc; delete c.ancS; c.place = mode; }
   if (mode !== 'free') { if (placeItem(f, it, { x: it.x, y: it.y }, mode, { drag: true })) autoHold(f, it); else { it.place = 'free'; toast('Hier ist kein Raum mit einer passenden Ecke oder Wand. Zeichne erst die Wände.'); } }
   changed();
 }
 const placedText = (it, m) => it.an ? (isPod(it) ? 'Podest sitzt oben an der Treppe. Rechts mit „Treppe weiter nach oben“ geht es weiter.' : it.an.k === 'nach' ? 'Die Treppe führt vom Boden auf das Podest. Ziehen = an der Kante entlang oder auf eine andere Seite.' : 'Die Treppe geht vom Podest weiter nach oben. Ziehen = an der Kante entlang oder auf eine andere Seite.') : `„${it.name}“ ` + (tooBig(F(), it) ? 'ist größer als der Platz hier und ragt in eine Wand. Maße, Drehung oder Form ändern.' : !m ? 'steht frei. Blaue Abstände antippen und eingeben, dann ist der Platz fest.' : it.place === 'corner' ? 'sitzt fest in der Ecke. Ziehen = in eine andere Ecke setzen.' : 'steht fest an der Wand. Ziehen = an der Wand entlang schieben.');
 function autoHold(f, it) { holdWalls(f, it); autoMir(f, it); }
 // Dusche und Ecksofa: geschlossene Seite an die Wand, Glas bzw. Liegeteil passend gespiegelt
-function autoMir(f, it) { if (/^(dusche|duschglas|ecksofa)$/.test(it.type) && !(it.rot % 90)) { const a = it.rot * Math.PI / 180, ax = Math.abs(Math.cos(a)) > 0.5 ? 'h' : 'v', d = Math.round(ax === 'h' ? Math.cos(a) : Math.sin(a)), t = k => chimGaps(f, it).some(g => g.ax === ax && g.dir === k && g.gap < 0.02); if (t(d) !== t(-d)) it.mir = t(d) ? '1' : ''; } if (it.type === 'treppe' && it.railAuto) autoRail(f, it); }
+function autoMir(f, it) { if ((/^(dusche|duschglas)$/.test(it.type) || L_OBJ[it.type]) && !(it.rot % 90)) { const a = it.rot * Math.PI / 180, ax = Math.abs(Math.cos(a)) > 0.5 ? 'h' : 'v', d = Math.round(ax === 'h' ? Math.cos(a) : Math.sin(a)), t = k => chimGaps(f, it).some(g => g.ax === ax && g.dir === k && g.gap < 0.02); if (t(d) !== t(-d)) it.mir = t(d) ? '1' : ''; } if (it.type === 'treppe' && it.railAuto) autoRail(f, it); }
 function holdWalls(f, it) {   // anliegende Wände merken
   if (it.an || it.lb) { delete it.hold; return; }   // hängt am Podest oder sitzt in der Laibung
   const H = it.hold = it.hold || {};
@@ -2232,12 +2363,55 @@ let chimKind = 'one', chimForm = 'round', chimSize = null;
 const isChim = it => !!it && (it.type === 'schornstein' || it.type === 'schacht');
 const chimOn = (f, cid) => f.items.find(it => isChim(it) && it.cid === cid);
 const chimAll = cid => project.floors.map(f => [f, chimOn(f, cid)]).filter(q => q[1]);
+const ancOf = (it, ax, dir) => { for (const [, c] of kin(it)) if (c.anc && c.anc[ax + dir]) return c.anc[ax + dir]; return null; };
+const fixSide = (it, ax, dir) => { const H = holdOf(it, ax); return H && H.h.dir === dir ? H.h : ancOf(it, ax, dir); };
+const bothFix = (it, ax) => !!(fixSide(it, ax, -1) && fixSide(it, ax, 1));
+const dimSide = (it, ax, dir) => { const H = holdOf(it, ax), a = ancOf(it, ax, dir); return !!((H && !H.h.auto && H.h.dir === dir) || (a && a.dim)); };   // durch ein eingegebenes Maß fest
+const sizeKey = (it, ax) => (it.rot % 180 !== 0) === (ax === 'h') ? 'd' : 'w';
+const freeSide = (it, ax, dir) => { for (const [, c] of kin(it)) { if (c.hold && c.hold[ax] && c.hold[ax].dir === dir) delete c.hold[ax]; if (c.anc) delete c.anc[ax + dir]; } };
+const setAnc = (it, ax, dir, ref, v = 0, dim) => { const { w, s, e, op, o, r, k } = ref; (it.anc = it.anc || {})[ax + dir] = { ...Object.fromEntries(Object.entries({ w, s, e, op, o, r, k }).filter(q => q[1] != null)), dir, v, ...(dim ? { dim: true } : {}) }; it.ancS = { ...it.ancS, r: it.rot }; delete it.ancS[ax]; };
+const SIDE = { 'h-1': 'Links', h1: 'Rechts', 'v-1': 'Oben', v1: 'Unten' };
+function ancPos(f, ax, h) {   // Lage der Linie, null = gibt es nicht mehr
+  const X = ax === 'h' ? 'x' : 'y';
+  if (h.w) { const w = wallById(f, h.w); if (!w || !N(f, w.a) || !N(f, w.b)) return null; const { A, n, u } = wallFrame(f, w);
+    if (h.e) { if (Math.abs(u[X]) < 0.98) return null; const V = wallQuad(f, w, degreeMap(f)).map(p => p[X]); return (h.e === 'b') === (u[X] > 0) ? Math.max(...V) : Math.min(...V); }
+    return Math.abs(u[X]) > 0.02 ? null : A[X] + n[X] * h.s * w.thickness / 2; }
+  if (h.o) { const o = f.items.find(q => q.id === h.o); return !o || o.rot % 90 || o.lb ? null : o[X] + h.k * chimHalf(o)[ax === 'h' ? 0 : 1]; }
+  if (h.op) { const o = opById(f, h.op), fr = o && openingFrame(f, o); return !fr || Math.abs(fr.u[X]) < 0.98 ? null : fr.c[X] + h.k * o.width / 2; }
+  if (h.r) { const r = f.rooms.find(q => q.id === h.r); if (!r || r.points.length < 3) return null; const V = r.points.map(p => p[X]); return h.k > 0 ? Math.max(...V) : Math.min(...V); }
+  return null;
+}
+const ancName = (f, h) => h.w ? h.e ? 'Wandende' : 'Wand' : h.op ? (o => o ? o.name || { door: 'Tür', window: 'Fenster', passage: 'Durchgang' }[o.type] : '')(opById(f, h.op)) : h.o ? (f.items.find(q => q.id === h.o) || {}).name || 'Objekt' : (f.rooms.find(q => q.id === h.r) || {}).name || 'Raum';
+function leansOn(f, o, it, n = 0) { if (o === it || o.id === it.id) return true; if (n > 20) return true; return [...Object.values(o.anc || {}).map(a => a.o), o.an && o.an.id].some(id => { const q = id && f.items.find(x => x.id === id); return q && leansOn(f, q, it, n + 1); }); }
+/* Lage und Größe aus den festen Seiten. true = hat sich etwas geändert */
+function fixItem(f, it) {
+  if (it.anc && (it.an || it.lb || (it.ancS && it.ancS.r !== it.rot))) { delete it.anc; delete it.ancS; }
+  const K = isChim(it) ? chimAll(it.cid) : [[f, it]]; let ch = false;
+  for (const ax of ['h', 'v']) {
+    const i = ax === 'h' ? 0 : 1, X = i ? 'y' : 'x', S = {}, R = {};
+    for (const [fl, c] of K) { const H = c.hold && c.hold[ax]; if (!H) continue; if (!wallById(fl, H.w)) { delete c.hold[ax]; continue; } if (it.rot % 90) continue; const p = ancPos(fl, ax, H); if (p == null) delete c.hold[ax]; else if (S[H.dir] == null) S[H.dir] = p - H.dir * H.v; }
+    if (it.rot % 90) continue;
+    for (const [fl, c] of K) for (const d of [-1, 1]) { const a = c.anc && c.anc[ax + d]; if (!a) continue; const p = S[d] == null ? ancPos(fl, ax, a) : null; if (p == null) delete c.anc[ax + d]; else { S[d] = p - d * a.v; R[d] = c; } }
+    const k = sizeKey(it, ax); let L = it[k];
+    if (S[-1] != null && S[1] != null) {
+      const nl = r3(S[1] - S[-1]), own = R[1] || R[-1], was = own && own.ancS && own.ancS[ax], man = was != null && Math.abs(was - L) > 0.0015, a = R[1] ? 1 : -1;
+      if (isRound(it) || nl < minSize(it)[k === 'w' ? 0 : 1] || man) { if (R[a]) { delete R[a].anc[ax + a]; if (!isRound(it)) ancLost = `„${it.name}“: ${SIDE[ax + a]} ist nicht mehr verankert, ${man ? 'weil die Größe geändert wurde' : 'dort ist kein Platz mehr'}.`; } S[a] = null; }
+      else { L = nl; if (own) own.ancS = { ...own.ancS, [ax]: nl }; }
+    }
+    if (S[-1] == null && S[1] == null) continue;
+    const both = S[-1] != null && S[1] != null, c0 = r3(both ? (S[1] + S[-1]) / 2 : S[1] != null ? S[1] - L / 2 : S[-1] + L / 2);
+    for (const [, c] of K) { if (Math.abs(c[X] - c0) > 5e-4 || Math.abs(c[k] - L) > 5e-4) ch = true; c[X] = c0; c[k] = L; if (!both && c.ancS) delete c.ancS[ax]; }
+  }
+  for (const [, c] of K) if (c.anc && !Object.keys(c.anc).length) { delete c.anc; delete c.ancS; }
+  return ch;
+}
+let ancLost = '';
 const holdOf = (o, ax) => { for (const [f, it] of kin(o)) if (it.hold && it.hold[ax]) return { f, it, h: it.hold[ax] }; return null; };
 function newChimney(f, p) {
   const [w, d] = chimSize || CHIM_SIZE[chimForm][chimKind];
   return { id: uid(), type: 'schornstein', cid: uid(), name: 'Schornstein', x: r3(p.x), y: r3(p.y), w, d, h: f.height, z: 0, rot: 0, flues: chimKind, fshape: chimForm, fs: CHIM_SIZE[chimForm].fs, over: 1.5, color: LIBMAP.schornstein.color, notes: '', props: [] };
 }
-function chimCopy(it, f) { const c = clone(it); c.id = uid(); c.h = f.height; c.notes = ''; c.props = []; c.photos = []; delete c.hold; return c; }
+function chimCopy(it, f) { const c = clone(it); c.id = uid(); c.h = f.height; c.notes = ''; c.props = []; c.photos = []; delete c.hold; delete c.anc; delete c.ancS; return c; }
 function removeChimney(cid) { for (const [f, it] of chimAll(cid)) { f.items = f.items.filter(x => x !== it); removeLinksTo('item', it.id); } }
 const chimHalf = it => it.rot % 180 ? [it.d / 2, it.w / 2] : [it.w / 2, it.d / 2];
 const itemCorners = it => { const a = it.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => [x * it.w / 2, y * it.d / 2]).map(([x, y]) => ({ x: it.x + x * c - y * s, y: it.y + x * s + y * c })); };
@@ -2264,10 +2438,71 @@ function chimGaps(f, it) {
   }
   return out;
 }
+/* ---------- Fang an Linien ----------
+   snapLines sammelt alle waagrechten und senkrechten Linien im Stockwerk, bestLine sucht die nächste für eine Seite des Objekts.
+   h = Linien x = p, v = Linien y = p; a–b = Ausdehnung, out = Seite, zu der die Fläche schaut. */
+function snapLines(f, it) {
+  const L = { h: [], v: [] }, add = (ax, p, a, b, ref, out) => { if (p != null) L[ax].push({ ax, p, a: Math.min(a, b), b: Math.max(a, b), ref, out }); }, deg = degreeMap(f), AX = [['h', 'x', 'y'], ['v', 'y', 'x']];
+  if (project.settings.snapObj === false) return L;
+  for (const w of f.walls) { const { A, B, u, n } = wallFrame(f, w), t = w.thickness / 2; for (const [ax, X, Y] of AX) {
+    if (Math.abs(u[X]) < 0.02) for (const s of [-1, 1]) add(ax, A[X] + n[X] * s * t, A[Y], B[Y], { w: w.id, s }, Math.sign(n[X] * s));
+    else if (Math.abs(u[X]) > 0.98) for (const e of ['a', 'b']) if (deg.get(w[e]) === 1) add(ax, ancPos(f, ax, { w: w.id, e }), A[Y] - t, A[Y] + t, { w: w.id, e }, (e === 'b') === (u[X] > 0) ? 1 : -1); } }
+  for (const o of f.openings) { const fr = openingFrame(f, o); if (fr) for (const [ax, X, Y] of AX) if (Math.abs(fr.u[X]) > 0.98) for (const k of [-1, 1]) add(ax, fr.c[X] + k * o.width / 2, fr.c[Y] - fr.w.thickness / 2, fr.c[Y] + fr.w.thickness / 2, { op: o.id, k }, 0); }
+  const own = new Set(kin(it).map(q => q[1])); own.add(it);
+  for (const o of f.items) if (!own.has(o) && !itemOff(o) && !o.lb && canSize(o) && !(o.rot % 90) && Math.max(o.w, o.d) > 0.15 && !leansOn(f, o, it)) { const H = chimHalf(o); for (const [ax, X, Y] of AX) for (const k of [-1, 1]) add(ax, o[X] + k * H[X === 'x' ? 0 : 1], o[Y] - H[Y === 'x' ? 0 : 1], o[Y] + H[Y === 'x' ? 0 : 1], { o: o.id, k }, k); }
+  for (const r of f.rooms) if (r.points.length > 2) for (const [ax, X, Y] of AX) { const V = r.points.map(p => p[X]), W = r.points.map(p => p[Y]); for (const k of [-1, 1]) { const p = k > 0 ? Math.max(...V) : Math.min(...V); if (!L[ax].some(l => Math.abs(l.p - p) < 0.005)) add(ax, p, Math.min(...W), Math.max(...W), { r: r.id, k }, 0); } }   // Rand ohne Wand
+  return L;
+}
+function bestLine(it, L, ax, dirs, lim = 1e9) {   // lim = größter Weg in Richtung der Seite
+  const i = ax === 'h' ? 0 : 1, X = i ? 'y' : 'x', Y = i ? 'x' : 'y', H = chimHalf(it), px = 1 / view.s; let best = null;
+  for (const l of L[ax]) {
+    const gap = Math.max(l.a - it[Y] - H[1 - i], it[Y] - H[1 - i] - l.b), on = gap < 0.02; if (gap > 4) continue;
+    for (const dir of dirs) {
+      if (l.ref.w && !l.ref.e && gap < -0.02 && l.out === dir) continue;   // Rückseite einer Wand: dafür müsste das Objekt durch sie hindurch
+      const d = l.p - it[X] - dir * H[i], a = Math.abs(d) / px; if (a > (on ? 12 : 7) || d * dir > lim + 1e-6) continue;
+      const sc = a + (on ? 0 : 4) + (l.ref.w ? 0 : 0.5) + (on && l.out === dir ? 3 : 0); if (!best || sc < best.sc) best = { l, ax, dir, d, sc };
+    }
+  }
+  return best;
+}
+function snapMove(it, raw, axes, L) {   // Objekt frei schieben: jede Richtung rastet an der nächsten Linie ein. Liefert die Treffer
+  const hits = []; if (it.rot % 90 || keys.alt || !L) return hits;
+  for (const ax of axes) { const X = ax === 'h' ? 'x' : 'y', b = bestLine({ ...it, [X]: raw[X] }, L, ax, [-1, 1]); if (b) { it[X] = r3(raw[X] + b.d); hits.push(b); } }
+  return hits;
+}
+function snapAlong(f, it, raw, L) {   // steht an einer Wand: in der anderen Richtung an Nachbarn und Türkanten einrasten
+  if (it.rot % 90) return []; const on = new Set(chimGaps(f, it).filter(g => Math.abs(g.gap) < 0.004).map(g => g.ax)); if (on.size !== 1) return [];
+  const x = it.x, y = it.y, hits = snapMove(it, raw, on.has('h') ? ['v'] : ['h'], L); if (hits.length && tooBig(f, it)) { it.x = x; it.y = y; return []; } return hits;
+}
+/* Nach dem Ziehen: refs = [{ ax, dir, ref, v, dim }] sind die festen Seiten. Was schon hold abdeckt, braucht keinen Anker */
+function setSides(f, it, refs) {
+  for (const [, c] of kin(it)) { delete c.anc; delete c.ancS; } autoHold(f, it); if (it.an || it.lb || it.rot % 90 || !canSize(it)) return;
+  for (const q of refs) { const H = holdOf(it, q.ax); if (H && H.h.dir === q.dir) continue; if (isRound(it) && fixSide(it, q.ax, -q.dir)) continue; setAnc(it, q.ax, q.dir, q.ref, q.v || 0, q.dim); }
+}
+const sidesOf = (it, skip = () => false) => ['h', 'v'].flatMap(ax => [-1, 1].map(dir => { const r = !skip(ax, dir) && fixSide(it, ax, dir); return r ? { ax, dir, ref: r, v: r.v, dim: r.dim } : null; })).filter(Boolean);
+const hitSides = (it, H) => (H || []).filter(b => { const i = b.ax === 'h' ? 0 : 1; return Math.abs(it[i ? 'y' : 'x'] + b.dir * chimHalf(it)[i] - b.l.p) < 0.003; }).map(b => ({ ax: b.ax, dir: b.dir, ref: b.l.ref }));
+const ANC_COL = '#12935a';
+function sideLine(it, ax, dir) { const [hx, hy] = chimHalf(it); return ax === 'h' ? [{ x: it.x + dir * hx, y: it.y - hy }, { x: it.x + dir * hx, y: it.y + hy }] : [{ x: it.x - hx, y: it.y + dir * hy }, { x: it.x + hx, y: it.y + dir * hy }]; }
+function drawSide(it, ax, dir) { const [a, b] = sideLine(it, ax, dir).map(w2s); ctx.save(); ctx.strokeStyle = ANC_COL; ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.restore(); }
+function drawHits(it, H) {   // beim Ziehen: die Linie zeigen, an der das Objekt gerade einrastet
+  for (const b of H || []) { const Y = b.ax === 'h' ? 'y' : 'x', hy = chimHalf(it)[b.ax === 'h' ? 1 : 0], lo = Math.min(b.l.a, it[Y] - hy), hi = Math.max(b.l.b, it[Y] + hy), P = t => w2s(b.ax === 'h' ? { x: b.l.p, y: t } : { x: t, y: b.l.p }), p = P(lo), q = P(hi); ctx.save(); ctx.strokeStyle = ANC_COL; ctx.lineWidth = 1.2; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); ctx.restore(); drawSide(it, b.ax, b.dir); }
+}
+function ancRow(f, it) {   // in der Leiste: jede Seite fest oder frei
+  if (viewOnly() || it.an || it.lb || it.rot % 90 || !canSize(it) || it.type === 'meterriss') return null; const L = snapLines(f, it), H = chimHalf(it);
+  const next = (ax, dir) => { const i = ax === 'h' ? 0 : 1, X = i ? 'y' : 'x', Y = i ? 'x' : 'y'; let best = null; for (const l of L[ax]) { const g = Math.max(l.a - it[Y] - H[1 - i], it[Y] - H[1 - i] - l.b), d = dir * (l.p - it[X]) - H[i]; if (g > -0.02 || d < -0.004 || (l.out && l.out === dir)) continue; if (!best || d < best.d) best = { l, d: Math.max(0, d) }; } return best; };
+  const B = [['h', -1], ['h', 1], ['v', -1], ['v', 1]].map(([ax, dir]) => {
+    const r = fixSide(it, ax, dir), n = r ? null : next(ax, dir), nm = SIDE[ax + dir], X = ax === 'h' ? 'x' : 'y';
+    if (r) return h('button', { class: 'primary', title: 'Antippen löst diese Seite', onclick: () => { freeSide(it, ax, dir); it.place = it.place === 'corner' ? 'wall' : it.place; if (!['h', 'v'].some(a => holdOf(it, a))) it.place = 'free'; changed(); toast(`${nm} gelöst.`); } }, `⚓ ${nm}: ${ancName(f, r)}${r.v ? ' ' + fmt(r.v) : ''}`);
+    return h('button', { disabled: !n, title: n ? `Bis zur nächsten Linie (${ancName(f, n.l.ref)}) ${fixSide(it, ax, -dir) && !isRound(it) ? 'aufziehen' : 'schieben'} und dort verankern` : 'In dieser Richtung ist keine Linie', onclick: () => {
+      const keep = sidesOf(it), grow = !!fixSide(it, ax, -dir) && !isRound(it), k = sizeKey(it, ax); if (!grow) it[X] = r3(it[X] + dir * n.d); else { it[k] = r3(it[k] + n.d); it[X] = r3(it[X] + dir * n.d / 2); }
+      if (isRound(it)) for (const d of [-1, 1]) freeSide(it, ax, d); it.place = it.place === 'free' ? 'free' : placeFromGaps(f, it); setSides(f, it, [...keep, { ax, dir, ref: n.l.ref }]); changed(); toast(`${nm} verankert: ${ancName(f, n.l.ref)}.${grow && n.d > 0.004 ? ` ${k === 'w' ? 'Breite' : 'Tiefe'} jetzt ${fmt(it[k])} m.` : ''}`); } }, `${nm}: ${n ? n.d < 0.004 ? 'liegt an' : fmt(n.d) + ' m frei' : 'frei'}`);
+  });
+  return h('div', {}, h('div', { class: 'ancs' }, B), h('div', { class: 'hint', style: 'margin-top:4px' }, 'Grün = verankert. Freie Seite antippen: rückt bis zur nächsten Linie und hält dort fest. Oder im Plan am Griff ziehen.'));
+}
 /* ---------- Aufziehen: Griffe an Ecken und Kanten des ausgewählten Objekts ----------
    Griff 0–3 = Ecken (wie itemCorners), 4–7 = Kantenmitten oben, rechts, unten, links. Die gegenüberliegende Seite bleibt stehen. */
 const GRIPS = [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [1, 0], [0, 1], [-1, 0]];
-const ROUND_OBJ = /^(lampe|rauchmelder|pflanze|rundtisch|barhocker|pendel|spot|stehlampe|baum|speicher)$/;
+const ROUND_OBJ = /^(lampe|rauchmelder|pflanze|rundtisch|barhocker|pendel|spot|stehlampe|baum|speicher|hocker|beistelltisch|stehtisch|muelleimer|ventilator|schirm|grill)$/;
 const isRound = it => ROUND_OBJ.test(it.type) || (isStair(it) && stairType(it) === 'spiral'), canSize = it => !GANGS.has(it.type) && it.type !== 'meterriss';
 const minSize = it => isStair(it) ? (isRun(it) ? [0.4, 0.25] : stairType(it) === 'spiral' ? [0.8, 0.8] : isUStair(it) ? [0.9, 0.6] : [0.8, 0.8]) : isPod(it) ? [0.3, 0.3] : [0.03, 0.03];
 const gripPos = (it, i) => { const v = turnV({ x: GRIPS[i][0] * it.w / 2, y: GRIPS[i][1] * it.d / 2 }, it.rot); return { x: it.x + v.x, y: it.y + v.y }; };
@@ -2279,8 +2514,8 @@ function gripAt(x, y) {   // Griff unter dem Zeiger geht vor Maßzahlen
   return null;
 }
 const gripCursor = v => { const a = ((Math.atan2(v.y, v.x) * 180 / Math.PI % 180) + 180) % 180; return a < 22.5 || a > 157.5 ? 'ew-resize' : a < 67.5 ? 'nwse-resize' : a < 112.5 ? 'ns-resize' : 'nesw-resize'; };
-function drawGrip(p, dir) {   // Ecke = Punkt, Kante und Wandende = kleiner Balken
-  const q = w2s(p); ctx.save(); ctx.translate(q.x, q.y); ctx.fillStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); if (dir) { ctx.rotate(Math.atan2(dir.y, dir.x)); ctx.roundRect(-3.5, -9, 7, 18, 3.5); } else ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+function drawGrip(p, dir, fest) {   // Ecke = Punkt, Kante und Wandende = kleiner Balken
+  const q = w2s(p); ctx.save(); ctx.translate(q.x, q.y); ctx.fillStyle = fest ? ANC_COL : '#fff'; ctx.lineWidth = 2; if (fest) ctx.strokeStyle = '#fff'; ctx.beginPath(); if (dir) { ctx.rotate(Math.atan2(dir.y, dir.x)); ctx.roundRect(-3.5, -9, 7, 18, 3.5); } else ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
 }
 function sizeItem(it, w, d, sx, sy) {   // sx/sy = Seite, die sich bewegt (0 = beide)
   const v = turnV({ x: sx * (w - it.w) / 2, y: sy * (d - it.d) / 2 }, it.rot); it.w = r3(w); it.d = r3(d); it.x = r3(it.x + v.x); it.y = r3(it.y + v.y);
@@ -2288,17 +2523,19 @@ function sizeItem(it, w, d, sx, sy) {   // sx/sy = Seite, die sich bewegt (0 = b
 function reDock(f, it) {   // hängende Treppe nach dem Aufziehen: Lage an der Kante neu merken
   const q = isStair(it) && it.an && podById(f, it.an.id); if (q && isRun(it)) { const E = podEdge(q, it.an.side), W = stairEndW(it, it.an.k); it.an.t = r5((W.x - E.m.x) * E.u.x + (W.y - E.m.y) * E.u.y); }
 }
-function afterSize(f, it) { if (it.an) { reDock(f, it); return; } it.place = placeFromGaps(f, it); autoHold(f, it); }
-const sideHold = (it, v) => { if (it.rot % 90) return null; const ax = Math.abs(v.x) > 0.5 ? 'h' : 'v', H = holdOf(it, ax); return H && !H.h.auto ? { fixed: H.h.dir === Math.sign(ax === 'h' ? v.x : v.y) } : null; };   // fest bemaßte Seite
+function afterSize(f, it, moved = [], hits) { if (it.an) { reDock(f, it); return; } const keep = sidesOf(it, (ax, dir) => moved.some(m => m[0] === ax && m[1] === dir)); for (const [ax, dir] of moved) freeSide(it, ax, dir); if (it.place !== 'free') it.place = placeFromGaps(f, it); setSides(f, it, [...keep, ...hitSides(it, hits)]); }
+const axDir = v => { const ax = Math.abs(v.x) > 0.5 ? 'h' : 'v'; return [ax, Math.sign(ax === 'h' ? v.x : v.y)]; };
+const sideHold = (it, v) => { if (it.rot % 90) return null; const [ax, dir] = axDir(v), H = holdOf(it, ax); return dimSide(it, ax, dir) ? { fixed: true } : H && !H.h.auto ? { fixed: false } : null; };   // fest bemaßte Seite
 function dragSize(f, it, i, p) {
-  const O = ptr.it0, l = turnV({ x: p.x - ptr.start.x, y: p.y - ptr.start.y }, -O.rot), [sx, sy] = GRIPS[i], px = 1 / view.s, [m0, m1] = minSize(it), mw = Math.max(m0, Math.min(0.1, O.w)), md = Math.max(m1, Math.min(0.1, O.d)); Object.assign(it, { x: O.x, y: O.y, w: O.w, d: O.d });
+  const O = ptr.it0, l = turnV({ x: p.x - ptr.start.x, y: p.y - ptr.start.y }, -O.rot), [sx, sy] = GRIPS[i], px = 1 / view.s, [m0, m1] = minSize(it), mw = Math.max(m0, Math.min(0.1, O.w)), md = Math.max(m1, Math.min(0.1, O.d)); Object.assign(it, { x: O.x, y: O.y, w: O.w, d: O.d }); const LN = O.rot % 90 || O.an ? null : ptr.lines = ptr.lines || snapLines(f, it); ptr.hits = []; ptr.moved4 = [];
   const lock = s => { const H = s[0] || s[1] ? sideHold(it, turnV({ x: s[0], y: s[1] }, it.rot)) : null; if (H && H.fixed && !ptr.told) { ptr.told = true; toast('Der Abstand auf dieser Seite ist fest. Maß antippen zum Ändern oder Lösen.', 4000); } return !!(H && H.fixed); };
   const end = isRun(it) && isStair(it) && it.an ? (it.an.k === 'nach' ? -1 : 1) : 0;   // dieses Ende hängt am Podest
   const one = (s, d0, k, vec) => {   // neue Länge einer Seite, mit Fang an Wänden, Treppen, Podesten und Raster
-    if (!s || (Math.abs(d0) < 7 * px && i < 4) || (k === 'd' && s === end) || lock(k === 'w' ? [s, 0] : [0, s])) return O[k]; let v = O[k] + d0;
-    if ((O.an || (O.place && O.place !== 'free')) && !(O.rot % 90) && !keys.alt) { const D = turnV(vec, O.rot); for (const g of chimGaps(f, O)) if ((g.ax === 'h' ? D.x : D.y) * g.dir > 0.5 && g.gap > -0.004) v = Math.min(v, O[k] + (g.gap < 0.004 ? 0 : g.gap)); }   // nicht in die Wand hinein
+    if (!s || (Math.abs(d0) < 7 * px && i < 4) || (k === 'd' && s === end) || lock(k === 'w' ? [s, 0] : [0, s])) return O[k]; let v = O[k] + d0, lim = 1e9;
+    if ((O.an || (O.place && O.place !== 'free')) && !(O.rot % 90) && !keys.alt) { const D = turnV(vec, O.rot); for (const g of chimGaps(f, O)) if ((g.ax === 'h' ? D.x : D.y) * g.dir > 0.5 && g.gap > -0.004) { lim = O[k] + (g.gap < 0.004 ? 0 : g.gap); v = Math.min(v, lim); } }   // nicht in die Wand hinein
     const T = { ...O, id: it.id }; sizeItem(T, k === 'w' ? v : T.w, k === 'd' ? v : T.d, k === 'w' ? s : 0, k === 'd' ? s : 0);
-    if (project.settings.snapObj !== false && !keys.alt) { const D = turnV(vec, O.rot), face = (T.x * D.x + T.y * D.y) + (k === 'w' ? T.w : T.d) / 2; let hit = null; const offer = c => { if (Math.abs(c) < 12 * px && (hit == null || Math.abs(c) < Math.abs(hit))) hit = c; };
+    if (LN) { const [ax, dir] = axDir(turnV(vec, O.rot)); ptr.moved4.push([ax, dir]); const b = keys.alt ? null : bestLine(T, LN, ax, [dir], lim - v); if (b && v + b.d * dir > 0.02) { ptr.hits.push(b); return v + b.d * dir; } }
+    else if (project.settings.snapObj !== false && !keys.alt) { const D = turnV(vec, O.rot), face = (T.x * D.x + T.y * D.y) + (k === 'w' ? T.w : T.d) / 2; let hit = null; const offer = c => { if (Math.abs(c) < 12 * px && (hit == null || Math.abs(c) < Math.abs(hit))) hit = c; };
       if (!(O.rot % 90)) for (const g of chimGaps(f, T)) if ((g.ax === 'h' ? D.x : D.y) * g.dir > 0.5) offer(g.gap);
       for (const o of f.items) if (o !== it && !itemOff(o) && (isStair(o) || isPod(o) || isChim(o) || o.type === it.type)) for (const c of itemCorners(o)) offer(c.x * D.x + c.y * D.y - face);
       if (hit != null) return v + hit; }
@@ -2309,18 +2546,18 @@ function dragSize(f, it, i, p) {
 }
 function sizeText(it) { const m = v => fmt(v) + ' m'; if (isRound(it)) return 'Ø ' + m(Math.min(it.w, it.d)); const st = isStair(it) && stairPath(it); return `${m(it.w)} × ${m(it.d)}` + (st ? ` · Auftritt ${fmt(st.going * 100, 1)} cm` : ''); }
 function drawSizeDims(it, fx, fy) {   // eigene Maße des ausgewählten Objekts, antippbar
-  const Q = itemCorners(it), ex = dist(Q[0], Q[1]) * view.s, ey = dist(Q[1], Q[2]) * view.s, o = { force: true, ...dimLook('free') }; if (it.rot % 90) { if (ex > 26) dimLine(Q[3], Q[2], 16, fmt(it.w), { ...o, act: { type: 'size', id: it.id, k: 'w' } }); if (ey > 26 && !isRound(it)) dimLine(Q[1], Q[2], -16, fmt(it.d), { ...o, act: { type: 'size', id: it.id, k: 'd' } }); return; }
-  const [hx, hy] = chimHalf(it), t = it.rot % 180; if (hx * 2 * view.s > 26) dimLine({ x: it.x - hx, y: it.y + fy * hy }, { x: it.x + hx, y: it.y + fy * hy }, fy * 16, fmt(hx * 2), { ...o, act: { type: 'size', id: it.id, k: t ? 'd' : 'w' } });
-  if (hy * 2 * view.s > 26 && !isRound(it)) dimLine({ x: it.x + fx * hx, y: it.y - hy }, { x: it.x + fx * hx, y: it.y + hy }, -fx * 16, fmt(hy * 2), { ...o, act: { type: 'size', id: it.id, k: t ? 'w' : 'd' } });
+  const Q = itemCorners(it), ex = dist(Q[0], Q[1]) * view.s, ey = dist(Q[1], Q[2]) * view.s, o = { force: true, ...dimLook('free') }, lk = ax => dimLook(!(it.rot % 90) && bothFix(it, ax) ? 'dep' : 'free'); if (it.rot % 90) { if (ex > 26) dimLine(Q[3], Q[2], 16, fmt(it.w), { ...o, act: { type: 'size', id: it.id, k: 'w' } }); if (ey > 26 && !isRound(it)) dimLine(Q[1], Q[2], -16, fmt(it.d), { ...o, act: { type: 'size', id: it.id, k: 'd' } }); return; }
+  const [hx, hy] = chimHalf(it), t = it.rot % 180; if (hx * 2 * view.s > 26) dimLine({ x: it.x - hx, y: it.y + fy * hy }, { x: it.x + hx, y: it.y + fy * hy }, fy * 16, fmt(hx * 2), { ...o, ...lk('h'), act: { type: 'size', id: it.id, k: t ? 'd' : 'w' } });
+  if (hy * 2 * view.s > 26 && !isRound(it)) dimLine({ x: it.x + fx * hx, y: it.y - hy }, { x: it.x + fx * hx, y: it.y + hy }, -fx * 16, fmt(hy * 2), { ...o, ...lk('v'), act: { type: 'size', id: it.id, k: t ? 'w' : 'd' } });
 }
 async function editItemSize(f, act) {
   const it = findEl('item', act.id, f); if (!it) return; const k = act.k, rnd = isRound(it), run = isStair(it) && isRun(it), nm = rnd ? 'Durchmesser' : k === 'w' ? 'Breite' : run ? 'Länge' : 'Tiefe', vec = s => turnV(k === 'w' ? { x: s, y: 0 } : { x: 0, y: s }, it.rot);
   const word = s => { const v = vec(s); return run && k === 'd' ? (s > 0 ? 'Unteres Ende (Antritt)' : 'Oberes Ende (Austritt)') : (Math.abs(v.x) > Math.abs(v.y) ? (v.x > 0 ? 'Rechte' : 'Linke') : v.y > 0 ? 'Untere' : 'Obere') + ' Kante'; };
   const near = s => { if (it.rot % 90) return 0; const v = vec(s), g = chimGaps(f, it).find(g => (g.ax === 'h' ? v.x : v.y) * g.dir > 0.5); return g ? g.gap : 99; }, H = sideHold(it, vec(1)), H2 = sideHold(it, vec(-1));
-  const S = run && k === 'd' && it.an ? [it.an.k === 'nach' ? 1 : -1] : H && H.fixed ? [-1] : H2 && H2.fixed ? [1] : [1, -1].sort((a, b) => near(b) - near(a));   // die freie Seite zuerst
-  const r = await lenDialog(`${it.name}: ${nm}`, 'Neues Maß', fmt(it[k]), rnd ? null : S.map(s => ({ s, label: word(s), edge: true })), 'm', S.length > 1 || rnd ? 'Die andere Seite bleibt stehen. Rückgängig mit ↶.' : `Es bewegt sich: ${word(S[0]).toLowerCase()}. Rückgängig mit ↶.`); if (!r) return;
+  const at = s => { const [ax, dir] = axDir(vec(s)); return !(it.rot % 90) && !!fixSide(it, ax, dir); }, two = !rnd && at(1) && at(-1), S = run && k === 'd' && it.an ? [it.an.k === 'nach' ? 1 : -1] : two ? [1, -1].sort((a, b) => (dimSide(it, ...axDir(vec(a))) ? 1 : 0) - (dimSide(it, ...axDir(vec(b))) ? 1 : 0)) : H && H.fixed ? [-1] : H2 && H2.fixed ? [1] : [1, -1].sort((a, b) => (at(a) ? 1 : 0) - (at(b) ? 1 : 0) || near(b) - near(a));   // die freie Seite zuerst
+  const r = await lenDialog(`${it.name}: ${nm}`, 'Neues Maß', fmt(it[k]), rnd ? null : S.map(s => ({ s, label: word(s), edge: true })), 'm', two ? 'Beide Seiten sind verankert. Die gewählte Kante löst sich, die andere bleibt fest.' : S.length > 1 || rnd ? 'Die andere Seite bleibt stehen. Rückgängig mit ↶.' : `Es bewegt sich: ${word(S[0]).toLowerCase()}. Rückgängig mit ↶.`); if (!r) return;
   const v = Math.max(minSize(it)[k === 'w' ? 0 : 1], r.v), s = rnd ? 0 : r.choice.s; if (it.an && isPod(it)) dockRoot(f, it);
-  sizeItem(it, k === 'w' || rnd ? v : it.w, k === 'd' || rnd ? v : it.d, k === 'w' ? s : 0, k === 'd' ? s : 0); afterSize(f, it); changed(); toast(`${nm} jetzt ${fmt(v)} m`);
+  sizeItem(it, k === 'w' || rnd ? v : it.w, k === 'd' || rnd ? v : it.d, k === 'w' ? s : 0, k === 'd' ? s : 0); afterSize(f, it, s && !(it.rot % 90) ? [axDir(vec(s))] : []); changed(); toast(`${nm} jetzt ${fmt(v)} m`);
 }
 /* ---------- Wand am Ende aufziehen ----------
    Freies Ende: Wand wird länger oder kürzer und rastet an der nächsten Wand ein. Ende an einer durchgehenden Wand: Wegziehen löst sie dort,
@@ -2370,12 +2607,9 @@ function pullWall(f, P, p) {
 /* Nach jeder Änderung: Exemplare angleichen, feste Wandabstände wiederherstellen */
 function syncChimneys() {
   for (const it of F().items) if (isChim(it)) for (const [f, c] of chimAll(it.cid)) if (c !== it) for (const k of CHIM_PROPS) c[k] = it[k];
-  for (const f of project.floors) for (const it of f.items) if (canHold(it)) { if (isChim(it)) it.h = f.height; for (const ax in it.hold || {}) {
-    const h = it.hold[ax], w = wallById(f, h.w), X = ax === 'h' ? 'x' : 'y'; if (!w) { delete it.hold[ax]; continue; } if (it.rot % 90) continue;
-    const { A, n, u } = wallFrame(f, w); if (Math.abs(u[X]) > 0.02) { delete it.hold[ax]; continue; }
-    const pos = r3(A[X] + n[X] * h.s * w.thickness / 2 - h.dir * (h.v + chimHalf(it)[ax === 'h' ? 0 : 1]));
-    for (const [, c] of kin(it)) c[X] = pos;
-  } }
+  for (const f of project.floors) for (const it of f.items) if (isChim(it)) it.h = f.height;
+  for (let n = 0, more = true; more && n < 6; n++) { more = false; for (const f of project.floors) for (const it of f.items) if ((it.hold || it.anc) && fixItem(f, it)) more = true; }   // hängt eines am anderen, braucht es mehrere Durchgänge
+  if (ancLost) { const t = ancLost; ancLost = ''; setTimeout(() => toast(t, 4500), 60); }
 }
 function drawChimney(it) {
   const s = view.s, Q = itemCorners(it), a = it.rot * Math.PI / 180, c = Math.cos(a), n = Math.sin(a), W = (x, y) => ({ x: it.x + x * c - y * n, y: it.y + x * n + y * c });
@@ -2400,7 +2634,7 @@ function drawChimneyDims(f, it) {
   // Maßlinie zur freien Seite hin versetzen, damit sie nicht auf den Raummaßen liegt
   const free = ax => { const q = gaps.filter(g => g.ax === ax).sort((a, b) => b.gap - a.gap)[0]; return q ? q.dir : 1; }, fx = free('h'), fy = free('v');
   for (const g of gaps) {
-    const H0 = holdOf(it, g.ax), H = H0 && !H0.h.auto ? H0 : null, fixed = H && H.it === it && H.h.dir === g.dir && H.h.w && wallById(f, H.h.w) && wallLineNodes(f, g.w).walls.has(H.h.w);
+    const H0 = holdOf(it, g.ax), H = H0 && !H0.h.auto ? H0 : bothFix(it, g.ax), R = dimSide(it, g.ax, g.dir) && fixSide(it, g.ax, g.dir), fixed = !!(R && R.w && wallById(f, R.w) && wallLineNodes(f, g.w).walls.has(R.w));
     if (!sel && !(fixed && vopt('dimRoom'))) continue; if (g.gap < 0.005 && !fixed) continue; if (g.gap > 12) continue;
     const a = g.ax === 'h' ? { x: it.x + g.dir * hx, y: it.y + fy * hy } : { x: it.x + fx * hx, y: it.y + g.dir * hy }, off = (g.ax === 'h' ? fy : -fx) * g.dir * 16, b = g.ax === 'h' ? { x: a.x + g.dir * g.gap, y: a.y } : { x: a.x, y: a.y + g.dir * g.gap };
     dimLine(a, b, off, fmt(g.gap), { force: true, ...dimLook(fixed ? 'fix' : H ? 'dep' : 'free'), act: { type: 'chim', id: it.id, ax: g.ax, dir: g.dir } });
@@ -2409,10 +2643,15 @@ function drawChimneyDims(f, it) {
 }
 async function editChimDim(f, act) {
   const it = findEl('item', act.id, f), g = it && chimGaps(f, it).find(q => q.ax === act.ax && q.dir === act.dir); if (!g) return;
-  const H0 = holdOf(it, act.ax), H = H0 && !H0.h.auto ? H0 : null, fixed = !!H && H.it === it && H.h.dir === act.dir;
-  const r = await lenDialog(`${it.name || (isChim(it) ? 'Schornstein' : 'Treppe')}: Abstand zur Wand`, 'Neuer Abstand', fmt(g.gap), null, 'm', H && !fixed ? 'In dieser Richtung ist schon ein anderer Abstand fest. Mit „Übernehmen“ gilt stattdessen dieser hier.' : null, { fixed, zero: true }); if (!r) return;
-  for (const [, c] of kin(it)) if (c.hold) delete c.hold[act.ax];
-  if (r.unlock) { changed(); toast('Abstand gelöst.'); return; }
+  const fixed = dimSide(it, act.ax, act.dir), opp = !it.an && !isRound(it) && canSize(it) && !!fixSide(it, act.ax, -act.dir), k = sizeKey(it, act.ax), run = isStair(it) && isRun(it) && k === 'd', nm = run ? 'Länge' : k === 'w' ? 'Breite' : 'Tiefe';
+  const ch = opp ? [{ k: 'house', m: 'mv', label: 'Das ganze Objekt verschieben' }, { k: 'house', m: 'sz', label: `Die ${nm} anpassen, die andere Seite bleibt verankert` }] : null; if (ch && fixSide(it, act.ax, act.dir)) ch.reverse();
+  const r = await lenDialog(`${it.name || (isChim(it) ? 'Schornstein' : 'Treppe')}: Abstand zur Wand`, 'Neuer Abstand', fmt(g.gap), ch, 'm', opp ? 'Danach ist dieser Abstand fest. Rückgängig mit ↶.' : null, { fixed, zero: true }); if (!r) return;
+  if (r.unlock) { freeSide(it, act.ax, act.dir); changed(); toast('Abstand gelöst.'); return; }
+  if (r.choice && r.choice.m === 'sz') {
+    const L = r3(it[k] + g.gap - r.v); if (L < minSize(it)[k === 'w' ? 0 : 1]) { toast('Dafür ist nicht genug Platz.'); return; }
+    freeSide(it, act.ax, act.dir); setAnc(it, act.ax, act.dir, { w: g.w.id, s: g.s }, r3(r.v), true); changed(); toast(`Abstand ${fmt(r.v)} m ist fest, ${nm} jetzt ${fmt(L)} m`); return;
+  }
+  for (const d of [-1, 1]) freeSide(it, act.ax, d);
   if (it.an && isStair(it)) {   // hängt am Podest: nur entlang der Kante schieben
     const q = podById(f, it.an.id), E = podEdge(q, it.an.side), k = act.ax === 'h' ? E.u.x : E.u.y; if (Math.abs(k) < 0.5) { toast('Die Treppe hängt am Podest. Ändere ihre Länge oder verschiebe das Podest.', 4500); return; }
     const t0 = it.an.t; it.an.t = r5(t0 + act.dir * (g.gap - r.v) * k); changed(); toast(Math.abs(it.an.t - t0 - act.dir * (g.gap - r.v) * k) > 0.002 ? 'Weiter geht es nicht, dort endet das Podest.' : `Abstand jetzt ${fmt(r.v)} m`); return;
@@ -2568,7 +2807,7 @@ function syncOpenings() {
   if (neu.length) setTimeout(() => toast(`„${neu[0].name || { door: 'Tür', window: 'Fenster', passage: 'Durchgang' }[neu[0].type]}“ passt mit dem festen Abstand ${fmtMm(neu[0].hold.v)} m nicht mehr (rot im Plan). Maß ändern oder lösen.`, 6000), 60);
 }
 function swapHoldWall(f, a, b) {   // Abstände, die an Wandstück a hängen, auf b in derselben Flucht umhängen
-  const R = [...f.openings.filter(o => o.hold).map(o => o.hold.r), ...f.dims.filter(d => d.op).flatMap(d => [d.op.a, d.op.b]), ...f.items.flatMap(it => Object.values(it.hold || {}))];
+  const R = [...f.openings.filter(o => o.hold).map(o => o.hold.r), ...f.dims.filter(d => d.op).flatMap(d => [d.op.a, d.op.b]), ...f.items.flatMap(it => [...Object.values(it.hold || {}), ...Object.values(it.anc || {}).filter(a => a.w && a.s)])];
   for (const r of R) if (r.w === a.id) { r.s = sideAs(f, a, r.s, b); r.w = b.id; }
 }
 const thisOp = o => o.name || { door: 'diese Tür', window: 'dieses Fenster', passage: 'dieser Durchgang' }[o.type];
@@ -3032,6 +3271,7 @@ function draw() {
   // Bemaßungen
   if (viewDim && tool === 'measure') drawDim(viewDim, C.sel);
   for (const d of f.dims) if (!fltOff('dims') || sameRef(selection, 'dim', d.id)) drawDim(d, sameRef(selection, 'dim', d.id) ? C.sel : DIM_COL[d.op ? opDimState(f, d) : dimInfo(f).dims.get(d.id)] || C.measure);
+  if (ptr.down && ptr.mode === 'drag' && ptr.hits && ptr.hits.length && ptr.hit) { const it = findEl('item', ptr.hit.id, f); if (it) drawHits(it, ptr.hits); }
   if (ptr.down && ptr.pull && ptr.pull.mark) drawSnapMark({ ...ptr.pull.mark, corner: true }); if (ptr.down && ptr.dk) drawSnapMark(ptr.dk);
   if (ptr.down && ptr.mode === 'drag' && ptr.hit && (ptr.hit.kind === 'dimEnd' || ptr.hit.kind === 'roomVertex' || ptr.hit.kind === 'itemCorner' || ptr.hit.kind === 'pipePt') && ptr.snap) drawSnapMark(ptr.snap);   // Fang beim Ziehen zeigen
   // Eckpunkte nur zeigen, wenn Wände frei gezogen werden dürfen und einer gerade angefasst wird
@@ -3760,6 +4000,16 @@ function dimInfo(f) {
   S.lines.forEach((l, i) => { if (l.ax && !lineDefined(S, i)) l.walls.forEach(id => free.add(id)); });
   dimInfoKey = key; return dimInfoVal = { S, rooms, dims, free, freeLines: S.lines.filter((l, i) => l.ax && !l.ext && !lineDefined(S, i)).length, freeSteps: S.lines.filter((l, i) => l.step && !lineDefined(S, i)).length };
 }
+/* Eine freie Wand so festsetzen, wie sie jetzt steht: Abstand zur nächsten Wand, die schon fest ist */
+function fixWallNow(f, w) {
+  const S = sketch(f), l = S.line(w); let best = null;
+  for (const r of f.rooms) for (const q of roomEdges(r.points)) {
+    const e = roomEnds(f, q.a, q.b); if (!e.ok) continue; const a = S.line(e.A.w), b = S.line(e.B.w); if (a === b || (a !== l && b !== l)) continue;
+    const o = a === l ? b : a, sc = (lineDefined(S, o) ? 0 : S.lines[o].ext ? 100 : 200) + e.L; if (!best || sc < best.sc) best = { sc, e, r };
+  }
+  if (!best) { toast('Diese Wand schließt noch keinen Raum ab. Ziehe sie bis an die nächste Wand, dann lässt sie sich festsetzen.', 5000); return; }
+  const d = defOf(f); if (best.sc >= 100) d.h = d.v = true; setFix(f, best.e.A, best.e.B); changed(); toast(`Fest: ${fmtMm(best.e.L)} m in „${best.r.name}“. Ändern oder lösen: Maß im Plan antippen.`, 5000);
+}
 /* Alles so festlegen, wie es jetzt ist: Außenmaß und so viele Raummaße, bis keine Wand mehr frei ist */
 function fixAll(f) {
   const d = defOf(f); d.h = d.v = d.all = true;
@@ -4028,7 +4278,7 @@ function drawItem(it) {
   if (small || GANGS.has(it.type)) {
     ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
     ctx.strokeStyle = '#4a5162'; ctx.lineWidth = 1.5; ctx.stroke();
-  } else if (/^(lampe|rauchmelder|pflanze|rundtisch|barhocker|pendel|spot|stehlampe|baum|speicher)$/.test(it.type)) {
+  } else if (ROUND_OBJ.test(it.type)) {
     ctx.beginPath(); ctx.arc(0, 0, Math.max(w, d) / 2, 0, Math.PI * 2); ctx.fillStyle = it.color + 'cc'; ctx.fill();
     ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 1; ctx.stroke();
   } else if (isChim(it)) {
@@ -4039,7 +4289,7 @@ function drawItem(it) {
     drawPodest(it); ctx.restore(); return;
   } else {
     ctx.fillStyle = it.color + (it.type === 'duschglas' ? '40' : it.type === 'teppich' ? '90' : 'e6'); ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 1;
-    if (it.type === 'ecksofa') { const m = it.mir ? -1 : 1, D = Math.min(0.95, it.d) * s; ctx.beginPath(); [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, -d / 2 + D], [-w / 2 + 0.95 * s, -d / 2 + D], [-w / 2 + 0.95 * s, d / 2], [-w / 2, d / 2]].forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x * m, y)); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    if (L_OBJ[it.type]) { const m = it.mir ? -1 : 1, D = Math.min(L_OBJ[it.type][0], it.d) * s, B = Math.min(L_OBJ[it.type][1], it.w) * s; ctx.beginPath(); [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, -d / 2 + D], [-w / 2 + B, -d / 2 + D], [-w / 2 + B, d / 2], [-w / 2, d / 2]].forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x * m, y)); ctx.closePath(); ctx.fill(); ctx.stroke(); }
     else if (it.type === 'duschglas') ctx.fillRect(-w / 2, -d / 2, w, d); else { ctx.fillRect(-w / 2, -d / 2, w, d); ctx.strokeRect(-w / 2, -d / 2, w, d); }
     const gl = it.type === 'duschglas' ? optVal(it, 'glas') : it.type === 'dusche' && it.glas; if (gl) for (const p of glassPanes(it, gl)) { ctx.beginPath(); ctx.moveTo(p.a.x * s, p.a.y * s); ctx.lineTo(p.b.x * s, p.b.y * s); ctx.strokeStyle = '#1f7fae'; ctx.lineWidth = p.door ? 2 : 4; ctx.stroke(); }
   }
@@ -4131,7 +4381,8 @@ function drawHighlight(f, ref, color, lw) {
   } else if (ref.kind === 'item') {
     const q = w2s(el); ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(el.rot * Math.PI / 180);
     const w = Math.max(el.w * view.s, 14) + 6, d = Math.max(el.d * view.s, 14) + 6; ctx.strokeRect(-w / 2, -d / 2, w, d); ctx.restore();
-    if (ref === selection && !viewOnly() && tool === 'select') for (const i of itemGrips(el)) drawGrip(gripPos(el, i), i > 3 ? turnV({ x: GRIPS[i][0], y: GRIPS[i][1] }, el.rot) : null);
+    if (ref === selection && !viewOnly() && tool === 'select') { const ok = !(el.rot % 90) && !el.an && !el.lb && canSize(el), on = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, y]) => axDir({ x, y })).filter(([ax, d]) => ok && fixSide(el, ax, d)); for (const [ax, d] of on) drawSide(el, ax, d);
+      for (const i of itemGrips(el)) { const v = turnV({ x: GRIPS[i][0], y: GRIPS[i][1] }, el.rot), has = (ax, c) => Math.abs(c) < 0.5 || on.some(q => q[0] === ax && q[1] === Math.sign(c)); drawGrip(gripPos(el, i), i > 3 ? v : null, ok && has('h', v.x) && has('v', v.y)); } }
     if (ref === selection && !viewOnly() && el.type === 'treppe') {
       const { up } = holeFloors(el); drawEyeDim(el);
       if (up && el.holeOff && stairsInto(up).includes(el)) { ctx.save(); pathPoly(holeOutline(el)); ctx.setLineDash([7, 5]); ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore(); }   // Loch darüber gestrichelt, wenn es von der Treppe abweicht
@@ -4201,6 +4452,7 @@ function drawToolPreview(f, deg) {
       hud = draft.typed ? `Länge: <b>${draft.typed}</b> m ⏎` : (isTouch() ? '' : `<span style="opacity:.75">Zahl tippen = exakte Länge</span>`);
       const q0 = w2s(draft.start); ctx.beginPath(); ctx.arc(q0.x, q0.y, 5, 0, Math.PI * 2); ctx.fillStyle = C.sel; ctx.fill();
     }
+    for (const n of looseEnds(f)) { const q = w2s(n); ctx.beginPath(); ctx.arc(q.x, q.y, 7, 0, Math.PI * 2); ctx.strokeStyle = '#e8590c'; ctx.lineWidth = 2; ctx.stroke(); }   // offenes Wandende
     drawSnapMark(s);
   } else if (tool === 'room') {
     const s = draft && draft.points ? orthoFrom(draft.points[draft.points.length - 1], snapMeasure(f, mouseW)) : snapMeasure(f, mouseW);
@@ -4240,11 +4492,11 @@ function drawToolPreview(f, deg) {
   } else if (tool === 'stair') {
     if (!isTouch() && !document.querySelector('.modal-bg')) { const [it, m, kg] = toolItem(f, mouseW), q = w2s(it), dn = kg || isDown(it);
       if (dn && !kg) { const I = footInfo(f, it); if (I.front && !(I.q && freeDepth(I.up, stairEndW(it, 'von'), -1) < 0.3)) { pathPoly(I.front); ctx.fillStyle = 'rgba(91,91,240,.12)'; ctx.fill(); const c = w2s(centroid(I.front)); canvasLabel(c.x, c.y, `unten: ${lvText(it.ab)}`, { bg: C.sel }); } hud = I.up ? (I.low ? `Klick: hinunter zu „${I.q.r.name}“, ${fmt(it.h)} m` : 'Klick: Treppe nach unten setzen') : 'In einen Raum zeigen'; } else if (kg) hud = `Klick: hinunter in „${kg.name}“, ${fmt(it.h)} m`;
-      ctx.save(); ctx.globalAlpha = 0.7; ctx.translate(q.x, q.y); ctx.rotate(it.rot * Math.PI / 180); drawStair(it); ctx.restore(); if (dn) stairTag(it, true); if (m) drawSnapMark(m); }
+      ctx.save(); ctx.globalAlpha = 0.7; ctx.translate(q.x, q.y); ctx.rotate(it.rot * Math.PI / 180); drawStair(it); ctx.restore(); drawHits(it, toolHits); if (dn) stairTag(it, true); if (m) drawSnapMark(m); }
   } else if (tool === 'chimney') {
-    if (!isTouch()) { const [it, m] = toolItem(f, mouseW); ctx.globalAlpha = 0.7; drawChimney(it); ctx.globalAlpha = 1; if (m) drawSnapMark(m); }
+    if (!isTouch()) { const [it, m] = toolItem(f, mouseW); ctx.globalAlpha = 0.7; drawChimney(it); ctx.globalAlpha = 1; drawHits(it, toolHits); if (m) drawSnapMark(m); }
   } else if (tool === 'shaft') {
-    if (!isTouch()) { const [it, m] = toolItem(f, mouseW); ctx.globalAlpha = 0.7; drawShaft(it, f); ctx.globalAlpha = 1; if (m) drawSnapMark(m); }
+    if (!isTouch()) { const [it, m] = toolItem(f, mouseW); ctx.globalAlpha = 0.7; drawShaft(it, f); ctx.globalAlpha = 1; drawHits(it, toolHits); if (m) drawSnapMark(m); }
   } else if (tool === 'pipe') {
     hud = pipePreview(f);
   } else if (tool === 'build') {
@@ -4256,7 +4508,7 @@ function drawToolPreview(f, deg) {
     if (!isTouch()) {
       const [it, m] = toolItem(f, mouseW), q = w2s(it), w = Math.max(it.w * view.s, 10), d = Math.max(it.d * view.s, 10);
       ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(it.rot * Math.PI / 180); if (isPod(it)) drawPodest(it); ctx.fillStyle = L.color + '88'; ctx.strokeStyle = C.sel; ctx.lineWidth = 1.5;
-      ctx.fillRect(-w / 2, -d / 2, w, d); ctx.strokeRect(-w / 2, -d / 2, w, d); ctx.restore(); if (m) drawSnapMark(m);
+      ctx.fillRect(-w / 2, -d / 2, w, d); ctx.strokeRect(-w / 2, -d / 2, w, d); ctx.restore(); drawHits(it, toolHits); if (m) drawSnapMark(m);
     }
     hud = isTouch() ? '' : L.ic + ' ' + L.name;
   } else if (tool === 'link') {
@@ -4327,8 +4579,8 @@ function snapWorld(f, p, opt = {}) {
     if (best) return best;
     for (const w of f.walls) {
       if (opt.exclude && (opt.exclude.has(w.a) || opt.exclude.has(w.b))) continue;
-      const pr = projOnSeg(p, N(f, w.a), N(f, w.b));
-      if (pr.d < bd && pr.t > 0.001 && pr.t < 0.999) { bd = pr.d; best = { x: pr.q.x, y: pr.q.y, wallId: w.id }; }
+      const pr = projOnSeg(p, N(f, w.a), N(f, w.b)), d = opt.body ? Math.max(0, pr.d - w.thickness / 2) + pr.d * 1e-3 : pr.d;   // body: überall auf der Wand, auch an ihrer Oberfläche
+      if (d < bd * (opt.body && d > pr.d * 1e-3 + 1e-9 ? 0.6 : 1) && pr.t > 0.001 && pr.t < 0.999) { bd = d; best = { x: pr.q.x, y: pr.q.y, wallId: w.id }; }
     }
     if (best) return best;
     for (const n of ghostNodes(f)) { const d = dist(n, p); if (d < bd) { bd = d; best = { x: n.x, y: n.y }; } }
@@ -4346,7 +4598,7 @@ function snapWorld(f, p, opt = {}) {
 }
 function wallSnap(f) {
   const p = mouseW;
-  if (!draft || !draft.start) return snapWorld(f, p);
+  if (!draft || !draft.start) return snapWorld(f, p, { body: true });
   const s0 = draft.start, tol = 10 / view.s;
   // exakte Eingabe
   const dir0 = { x: p.x - s0.x, y: p.y - s0.y };
@@ -4367,15 +4619,15 @@ function wallSnap(f) {
   const locked = Math.abs(ang - Math.atan2(dir0.y, dir0.x)) > 1e-9 || ortho || Math.abs(Math.sin(ang * 2)) < 1e-6;
   if (!locked) L = Math.hypot(dir0.x, dir0.y);
   let q = { x: s0.x + d.x * L, y: s0.y + d.y * L };
-  // Strahl trifft Wand?
-  for (const w of f.walls) {
-    const A = N(f, w.a), B = N(f, w.b), pr = projOnSeg(q, A, B);
-    if (pr.d < tol) {
-      const r = segIntersect(s0, { x: s0.x + d.x * 1000, y: s0.y + d.y * 1000 }, A, B);
-      if (r && r.u > 0.001 && r.u < 0.999 && dist(r.p, q) < tol * 2) return { x: r.p.x, y: r.p.y, wallId: w.id };
-      if (!locked) return { x: pr.q.x, y: pr.q.y, wallId: w.id };
-    }
+  // Strahl trifft Wand? Auch an ihrer Oberfläche: verbunden wird immer mit der Wandmitte
+  let con = null, cd = 1e9;
+  if (project.settings.snapObj !== false && !keys.alt) for (const w of f.walls) {
+    const A = N(f, w.a), B = N(f, w.b), pr = projOnSeg(q, A, B), body = w.thickness / 2; if (pr.d > Math.max(tol, body + tol * 0.6)) continue;
+    const r = segIntersect(s0, { x: s0.x + d.x * 1000, y: s0.y + d.y * 1000 }, A, B), k = r ? dist(r.p, q) : 1e9;
+    if (r && r.t > 0 && r.u > 0.001 && r.u < 0.999 && k < Math.max(tol * 2, (body + tol) * 1.5)) { if (k < cd && dist(r.p, s0) > 0.02) { cd = k; con = { x: r.p.x, y: r.p.y, wallId: w.id }; } }
+    else if (!locked && pr.d < cd) { cd = pr.d; con = { x: pr.q.x, y: pr.q.y, wallId: w.id }; }
   }
+  if (con) return con;
   // Ausrichtung an anderen Ecken entlang der Achse
   let guide = null;
   if (Math.abs(d.y) < 1e-6) { for (const n of [...gn, ...f.nodes]) if (Math.abs(n.x - q.x) < tol * 0.7) { q.x = n.x; guide = n; } }
@@ -4729,7 +4981,7 @@ function applyDrag(p) {
     const t = { x: r3(ptr.orig.x + g(p.x - ptr.start.x)), y: r3(ptr.orig.y + g(p.y - ptr.start.y)) };
     let par = false; if (ptr.parallel !== false) guardedMove(f, () => { par = moveCornerParallel(f, n.id, t); });
     if (par) { ptr.parallel = true; ptr.snap = null; }
-    else { ptr.parallel = false; const s = snapWorld(f, p, { exclude: new Set([n.id]) }); n.x = r5(s.x); n.y = r5(s.y); ptr.snap = s; }
+    else { ptr.parallel = false; const s = snapWorld(f, p, { exclude: new Set([n.id]), body: true }); n.x = r5(s.x); n.y = r5(s.y); ptr.snap = s; }
   } else if (hh.kind === 'wall') {
     // Wand zieht immer parallel: nur der Anteil quer zur Wand zählt, die ganze Wandflucht rückt mit
     const w = findEl('wall', hh.id, f), L = dist(ptr.orig.a, ptr.orig.b) || 1;
@@ -4747,14 +4999,16 @@ function applyDrag(p) {
       const c = itemCorners(it)[hh.index], s = snapMeasure(f, p); ptr.snap = s; it.x = r3(it.x + s.x - c.x); it.y = r3(it.y + s.y - c.y);
     } else {
       it.x = r3(ptr.orig.x + g(p.x - ptr.start.x)); it.y = r3(ptr.orig.y + g(p.y - ptr.start.y));
-      const held = ['h', 'v'].some(ax => { const q = holdOf(it, ax); return q && !q.h.auto; });
-      if (it.place !== 'free' && !held) { it.rot = ptr.orig.rot; ptr.snap = placeItem(f, it, { x: ptr.orig.x + p.x - ptr.start.x, y: ptr.orig.y + p.y - ptr.start.y }, it.place, { drag: true, back: ptr.orig.back || (backToWall(it) && it.place === 'wall' && it.rot % 90 !== 0) }); }
+      const held = ['h', 'v'].some(ax => { const q = holdOf(it, ax); return q && !q.h.auto; }), B = ptr.both = ptr.both || { h: bothFix(it, 'h'), v: bothFix(it, 'v') }, raw = { x: ptr.orig.x + p.x - ptr.start.x, y: ptr.orig.y + p.y - ptr.start.y }, LN = it.an ? null : ptr.lines = ptr.lines || snapLines(f, it); ptr.hits = [];
+      if (held || B.h || B.v || it.place === 'free') { it.rot = ptr.orig.rot; ptr.snap = null; ptr.hits = canSize(it) ? snapMove(it, raw, ['h', 'v'].filter(ax => !B[ax] && !(q => q && !q.h.auto)(holdOf(it, ax))), LN) : []; }
+      else { it.rot = ptr.orig.rot; ptr.snap = placeItem(f, it, { x: ptr.orig.x + p.x - ptr.start.x, y: ptr.orig.y + p.y - ptr.start.y }, it.place, { drag: true, back: ptr.orig.back || (backToWall(it) && it.place === 'wall' && it.rot % 90 !== 0) }); if (it.place === 'wall' && ptr.snap && canSize(it)) ptr.hits = snapAlong(f, it, raw, LN); }
     }
     if (canHold(it) && !dk && (hh.kind === 'item' || keys.shift)) {   // fest bemaßte Richtung bleibt stehen
-      const fx = ax => { const q = holdOf(it, ax); return q && !q.h.auto; }, hx = fx('h'), hy = fx('v'); if (hx) it.x = ptr.orig.x; if (hy) it.y = ptr.orig.y;
-      if (hx && hy && !ptr.told) { ptr.told = true; toast(`„${it.name}“ ist fest bemaßt. Abstand antippen zum Ändern oder Lösen.`, 4000); }
+      const fx = ax => { const q = holdOf(it, ax); return (q && !q.h.auto) || (ptr.both && ptr.both[ax]); }, hx = fx('h'), hy = fx('v'); if (hx) it.x = ptr.orig.x; if (hy) it.y = ptr.orig.y;
+      const by = ptr.both || {}, far = Math.max(by.h ? Math.abs(p.x - ptr.start.x) : 0, by.v ? Math.abs(p.y - ptr.start.y) : 0) * view.s;
+      if (((hx && hy) || far > 25) && !ptr.told) { ptr.told = true; toast(by.h || by.v ? `„${it.name}“ ist ${by.h && by.v ? 'an allen Seiten' : by.h ? 'links und rechts' : 'oben und unten'} verankert. Zum Lösen am Griff wegziehen oder rechts die grüne Seite antippen.` : `„${it.name}“ ist fest bemaßt. Abstand antippen zum Ändern oder Lösen.`, 4500); }
     }
-    syncDocks(f); if (f.items.some(isDown)) syncDown(f); syncPipes(false);
+    syncDocks(f); if (f.items.some(o => o !== it && o.anc)) for (const o of f.items) if (o !== it && o.anc) fixItem(f, o); if (f.items.some(isDown)) syncDown(f); syncPipes(false);   // was hier verankert ist, geht mit
   } else if (hh.kind === 'holeEdge') {
     const it = findEl('hole', hh.id, f); if (it) dragHole(f, it, hh.ks, { x: p.x, y: p.y, x0: ptr.start.x, y0: ptr.start.y, n: hh.n }, ptr.orig);
   } else if (hh.kind === 'pipe' || hh.kind === 'pipePt') {
@@ -4805,7 +5059,7 @@ function finishDrag(m) {
     cleanupNodes(f);
   }
   if (m.hit.kind === 'dimEnd') { const d = findEl('dim', m.hit.id, f); if (d) linkOpDim(f, d); }
-  if (m.hit.kind === 'item' || m.hit.kind === 'itemCorner') { const it = findEl('item', m.hit.id, f); if (it && m.moved !== false) { if (m.hit.kind === 'itemCorner') afterSize(f, it); else autoHold(f, it); if (m.dk && !(m.it0.an && m.it0.an.id === it.an.id && m.it0.an.side === it.an.side)) toast(placedText(it), 4500); } }
+  if (m.hit.kind === 'item' || m.hit.kind === 'itemCorner') { const it = findEl('item', m.hit.id, f); if (it && m.moved !== false) { if (m.hit.kind === 'itemCorner' && m.moved4) { const neu = (m.hits || []).filter(b => !fixSide(it, b.ax, b.dir)); afterSize(f, it, m.moved4, m.hits); if (neu.length && !it.an) toast(`⚓ ${neu.map(b => `${SIDE[b.ax + b.dir]} verankert: ${ancName(f, b.l.ref)}`).join(', ')}.`, 3500); } else if (m.hit.kind === 'itemCorner') { for (const q of sidesOf(it)) if (!q.dim) freeSide(it, q.ax, q.dir); afterSize(f, it); } else if (m.both) { const keep = sidesOf(it, ax => !m.both[ax]); if (m.both.h || m.both.v) it.place = placeFromGaps(f, it); setSides(f, it, [...keep, ...hitSides(it, m.hits)]); } else autoHold(f, it); if (m.dk && !(m.it0.an && m.it0.an.id === it.an.id && m.it0.an.side === it.an.side)) toast(placedText(it), 4500); } }
   if (m.pull) { cleanupNodes(f); changed(); const gone = [...m.pull.names].filter(([id]) => !f.rooms.some(r => r.id === id)).map(q => `„${q[1]}“`); if (gone.length) toast(`Die Wand ist offen. ${gone.join(' und ')} ${gone.length > 1 ? 'gehören' : 'gehört'} jetzt zum Nachbarraum. Rückgängig mit ↶.`, 5000); return; }
   changed();
 }
@@ -4834,7 +5088,7 @@ function duplicateItem() {
   if (selection && selection.kind === 'dorm') { dupDorm(F(), findEl('dorm', selection.id)); return; }
   if (!selection || selection.kind !== 'item') return;
   const f = F(), it = findEl('item', selection.id, f), c = { ...clone(it), id: uid(), x: r3(it.x + 0.3), y: r3(it.y + 0.3), photos: [] };
-  delete c.hold; c.place = 'free'; unlinkItem(c); if (c.lb) { if (f.items.some(q => q !== it && q.lb && q.lb.o === c.lb.o && q.lb.s === -c.lb.s)) c.z = r3(c.z + 0.1); else c.lb.s = -c.lb.s; }
+  delete c.hold; delete c.anc; delete c.ancS; c.place = 'free'; unlinkItem(c); if (c.lb) { if (f.items.some(q => q !== it && q.lb && q.lb.o === c.lb.o && q.lb.s === -c.lb.s)) c.z = r3(c.z + 0.1); else c.lb.s = -c.lb.s; }
   if (isChim(it)) { const cid = it.cid; c.cid = uid(); delete c.hold; for (const [fl] of chimAll(cid)) if (fl !== f) fl.items.push(chimCopy(c, fl)); }
   f.items.push(c); selection = { kind: 'item', id: c.id }; changed();
 }
@@ -5593,6 +5847,7 @@ function fillPanel(p) {
     p.append(row('Stärke', h('button', { style: 'width:100%', onclick: () => thickDialog(el) }, cmText(el.thickness) + (el.tfix ? ' 🔒' : '') + ' ✏️')));
     if (el.tn) p.append(h('div', { class: 'muted', style: 'font-size:12px;margin:-2px 0 6px' }, `Angeglichen an gemessene Maße, eingegeben waren ${cmText(el.tn)}.`));
     p.append(h('div', { class: 'hint' }, dimInfo(f).free.has(el.id) ? '🔵 Diese Wand ist noch frei. Griff am Ende ziehen = länger oder kürzer. Maß im Plan antippen und eingeben, dann ist sie fest.' : '🔒 Diese Wand ist durch feste Maße bestimmt.'));
+    if (dimInfo(f).free.has(el.id)) p.append(h('div', { class: 'btns' }, h('button', { title: 'Abstand zur nächsten festen Wand übernehmen, wie er jetzt ist', onclick: () => fixWallNow(f, el) }, '🔒 Wand hier festsetzen')));
     p.append(numRow('Höhe', () => el.height, v => run.walls.forEach(w => w.height = v), { allowEmpty: true, placeholder: f.roof ? (roofCap(f, { ...el, height: null }) > 90 ? 'bis ans Dach' : `Decke (${fmt(f.height)})`) : `Stockwerk (${fmt(f.height)})`, min: 0.1 }));
     p.append(h('div', { class: 'btns' },
       h('button', { onclick: () => { setTool('door'); closeSheetOnMobile(); } }, '+ Tür'),
@@ -5662,13 +5917,13 @@ function fillPanel(p) {
     p.append(textRow('Name', () => el.name, v => el.name = v, { focus: 'name' }));
     if (el.an && isStair(el)) p.append(selectRow('Am Podest', [['nach', 'führt vom Boden hinauf'], ['von', 'geht weiter nach oben']], () => el.an.k, v => { const q = podById(f, el.an.id), A = el.an; if (q && v !== A.k) { setDock(f, el, q, v, A.side, A.t); el.steps = null; } }),
       h('div', { class: 'btns' }, h('button', { onclick: () => { selection = { kind: 'item', id: el.an.id }; renderPanel(); requestDraw(); } }, '🔳 Zum Podest'), h('button', { title: 'Die Treppe steht danach wieder frei im Raum', onclick: () => { unDock(el); el.place = 'free'; changed(); toast('Treppe vom Podest gelöst.'); } }, 'Lösen')));
-    else if (el.lb) lbItemPanel(p, f, el); else p.append(placeRow('Platz im Raum', placeOf(f, el), v => setPlace(f, el, v)));
+    else if (el.lb) lbItemPanel(p, f, el); else p.append(placeRow('Platz im Raum', placeOf(f, el), v => setPlace(f, el, v)), ancRow(f, el) || '');
     if (isPod(el)) podPanel(p, f, el);
     for (const [k, l, opts] of OBJ_OPTS[el.type] ? OBJ_OPTS[el.type](el) : []) p.append(selectRow(l, opts, () => optVal(el, k), v => { el[k] = v; }));
     if (el.type === 'hkv') hkvPanel(p, f, el);
     if (el.type === 'zaehler' || el.type === 'verteiler') schrankPanel(p, f, el);
     if (el.type === 'meterriss') rissPanel(p, f, el);
-    if (el.type === 'kueche') p.append(checkRow('Oberschränke', () => upperCabs(el), v => el.ober = v));
+    if (/^(eck)?kueche$/.test(el.type)) p.append(checkRow('Oberschränke', () => upperCabs(el), v => el.ober = v));
     if (GANGS.has(el.type)) gangPanel(p, f, el);
     if (el.type === 'treppe') {
       const st = stairPath(el), n = stairSteps(el), rise = el.h / n, going = st.going;
@@ -5763,16 +6018,47 @@ function fillPanel(p) {
 }
 
 const placeRow = (title, cur, set) => h('div', {}, h('h3', {}, title), h('div', { class: 'btns', style: 'margin-top:4px' }, PLACES.map(([v, l, tt]) => h('button', { class: cur === v ? 'primary' : '', title: tt, onclick: () => set(v) }, l))));
+let libQ = '';
+const norm1 = t => t.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
+function libTile(it) {
+  const pic = h('span', { class: 'ic' }, it.ic), tk = thumbKey(it.key); if (thumbs.get(tk)) pic.replaceChildren(h('img', { src: thumbs.get(tk), alt: '', draggable: 'false' })); else if (!thumbs.has(tk)) pic.dataset.thumb = it.key;
+  return h('button', { class: libKey === it.key ? 'active' : '', onclick: () => {
+    const T1 = { treppe: 'stair', schornstein: 'chimney', schacht: 'shaft', meterriss: 'riss' }[it.key]; if (T1) { setTool(T1); closeSheetOnMobile(); return; }
+    libKey = it.key; gangPick(libKey); toolRot = 0; renderPanel(); renderToolOpts(); closeSheetOnMobile(); requestDraw(); } }, pic, it.name);
+}
 function renderLibrary(p) {
   setSheetTitle('🛋️ Objekt wählen');
   p.append(h('h2', {}, '🛋️ Objekt platzieren'));
+  const q = h('input', { class: 'search', type: 'search', placeholder: '🔍 Suchen, z. B. Schrank', value: libQ }), hits = h('div', { class: 'lib' });
+  const find = () => {
+    const w = norm1(libQ).split(/\s+/).filter(Boolean); hits.replaceChildren(); if (!w.length) return;
+    const L = LIB.flatMap(c => c.items.map(i => [i, norm1(`${i.name} ${i.s || ''} ${c.cat}`)])).filter(([, t]) => w.every(x => t.includes(x))).map(([i]) => i), rank = i => { const n = norm1(i.name); return n.startsWith(w[0]) ? 0 : n.includes(w[0]) ? 1 : 2; }; L.sort((a, b) => rank(a) - rank(b));   // Treffer im Namen zuerst
+    hits.append(...(L.length ? L.map(libTile) : [h('div', { class: 'muted', style: 'grid-column:1/-1' }, 'Nichts gefunden. „Objekt“ unter „Bau & Sonstiges“ geht für alles andere.')])); fillThumbs();
+  };
+  q.addEventListener('input', () => { libQ = q.value; find(); }); p.append(q, hits); find();
   p.append(h('div', { class: 'hint' }, isTouch() ? 'Objekt antippen, dann an die gewünschte Stelle im Plan tippen.' : 'Objekt wählen und in den Plan klicken. Danach Maße, Farbe, Fotos & Notizen anpassen.'));
   p.append(placeRow(`Platz für „${LIBMAP[libKey].name}“`, placeMode(), v => { placeSel[libKey] = v; renderPanel(); renderToolOpts(); requestDraw(); }));
-  for (const c of LIB) {
-    p.append(h('h3', {}, c.cat));
-    p.append(h('div', { class: 'lib' }, c.items.map(it => h('button', { class: libKey === it.key ? 'active' : '', onclick: () => { const T1 = { treppe: 'stair', schornstein: 'chimney', schacht: 'shaft', meterriss: 'riss' }[it.key]; if (T1) { setTool(T1); closeSheetOnMobile(); return; } libKey = it.key; gangPick(libKey); toolRot = 0; renderPanel(); renderToolOpts(); closeSheetOnMobile(); requestDraw(); } },
-      h('span', { class: 'ic' }, it.ic), it.name))));
-  }
+  for (const c of LIB) p.append(h('h3', { 'data-sub': c.items.length }, c.cat), h('div', { class: 'lib' }, c.items.map(libTile)));
+  fillThumbs();
+}
+/* Vorschaubilder: das echte 3D-Modell, klein gezeichnet, sobald der Bereich aufgeklappt ist. false = geht nicht, dann bleibt das Zeichen */
+const thumbs = new Map(), thumbKey = k => k + (gangKey(k) ? '|' + (project.settings.swp || '') : ''); let thumbR = null, thumbRun = 0, thumbOff = 0;
+function thumbShot(key) {
+  if (/^(podest|schornstein|schacht|meterriss)$/.test(key)) return false;
+  try {
+    if (!thumbR) { const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(144, 108, false); r.outputColorSpace = THREE.SRGBColorSpace; const sc = new THREE.Scene(), sun = new THREE.DirectionalLight(0xffffff, 2.4); sun.position.set(2, 4, 3.5); sc.add(new THREE.HemisphereLight(0xffffff, 0x9a968c, 2), sun); thumbR = { r, sc, cam: new THREE.PerspectiveCamera(24, 4 / 3, 0.01, 200) }; }
+    const p = { x: 0, y: 0 }, it = key === 'treppe' ? newStair(F(), p) : newItem(F(), key, p), g = itemMesh(it), { r, sc, cam } = thumbR; sc.add(g); g.updateMatrixWorld(true);
+    const B = new THREE.Box3().setFromObject(g), S = B.getBoundingSphere(new THREE.Sphere()), dir = new THREE.Vector3(0.62, LIBMAP[key].z === 'ceil' ? -0.35 : 0.5, 1).normalize(); cam.position.copy(S.center).addScaledVector(dir, 10 * S.radius + 1); cam.lookAt(S.center); cam.updateMatrixWorld(true);
+    let k = 0; const v = new THREE.Vector3(); for (let i = 0; i < 8; i++) { v.set(i & 1 ? B.max.x : B.min.x, i & 2 ? B.max.y : B.min.y, i & 4 ? B.max.z : B.min.z).applyMatrix4(cam.matrixWorldInverse); k = Math.max(k, Math.abs(v.y / v.z), Math.abs(v.x / v.z) * 0.75); }   // Bild ausfüllen
+    cam.fov = 2 * Math.atan(k * 1.04) * 180 / Math.PI; cam.near = S.radius; cam.far = 30 * S.radius + 3; cam.updateProjectionMatrix(); r.render(sc, cam); const u = r.domElement.toDataURL(); sc.remove(g); g.traverse(m => { if (m.geometry) m.geometry.dispose(); }); return u;
+  } catch (e) { return false; }
+}
+function fillThumbs() {   // nach und nach, damit nichts hakt
+  if (thumbRun) return; const step = () => {
+    thumbRun = 0; const t0 = performance.now(), L = [...document.querySelectorAll('#panelBody .ic[data-thumb]')].filter(e => e.offsetParent); let n = 0;
+    for (const e of L) { const k = e.dataset.thumb, tk = thumbKey(k); if (!thumbs.has(tk)) thumbs.set(tk, thumbShot(k)); const u = thumbs.get(tk); e.removeAttribute('data-thumb'); if (u) e.replaceChildren(h('img', { src: u, alt: '', draggable: 'false' })); n++; if (performance.now() - t0 > 14) break; }
+    if (n < L.length) thumbRun = setTimeout(step, 8); else { clearTimeout(thumbOff); thumbOff = setTimeout(() => { if (thumbR) { thumbR.r.dispose(); thumbR.r.forceContextLoss(); thumbR = null; } }, 20000); }
+  }; thumbRun = setTimeout(step, 0);
 }
 
 // Alle Elemente des Projekts durchlaufen
@@ -5819,7 +6105,7 @@ function renderOverview(p, f) {
     }
     if (!n) results.append(h('div', { class: 'muted' }, 'Nichts gefunden.'));
   });
-  p.append(search, results, h('div', { class: 'foldbar' }, foldAllBtn()));
+  p.append(search, results);
   renderFilter(p, f);
 
   p.append(h('h3', {}, `Räume (${RL.length})`));
@@ -5837,7 +6123,7 @@ function renderOverview(p, f) {
     p.append(h('h3', {}, `Objekte (${f.items.length})`));
     const il = h('div', { class: 'list' }), G = new Map();   // nach Gruppen zusammengefasst
     for (const it of f.items) {
-      const cat = FLT_BAU[it.type] ? 'Bauteile' : (FLT_CATS.find(c => c[1].includes(it.type)) || ['Sonstiges'])[0]; if (!G.has(cat)) G.set(cat, h('div', { class: 'list' }));
+      const cat = FLT_BAU[it.type] ? 'Bauteile' : (FLT_CATS.find(c => c[1].includes(it.type)) || ['Bau & Sonstiges'])[0]; if (!G.has(cat)) G.set(cat, h('div', { class: 'list' }));
       const room = f.rooms.find(r => itemIn(f, it, r));
       G.get(cat).append(h('div', { class: 'it', style: fltOff('t:' + it.type) ? 'opacity:.5' : null, onclick: () => { selection = { kind: 'item', id: it.id }; renderPanel(); requestDraw(); dirty3d = true; } },
         h('span', {}, elIcon('item', it)), h('span', { class: 'grow' }, it.name), (it.photos || []).length ? h('span', { class: 'sub' }, '📷') : null, h('span', { class: 'sub' }, room ? room.name : '')));
@@ -5981,7 +6267,7 @@ document.addEventListener('pointerdown', e => { if (floorPop && !floorPop.contai
 document.addEventListener('keydown', e => { if (floorPop && e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); closeFloorMenu(); } }, true);
 window.addEventListener('resize', closeFloorMenu);
 function showFloorPanel() {   // Abschnitt „Stockwerk“ in der Leiste aufklappen und zeigen
-  if (elev.on) closeElev(); if (tool !== 'select') setTool('select'); selection = null; folds['ov:Stockwerk'] = folds['ov:Höhen'] = true; saveFolds(); showPanel(true); renderPanel(); openSheet(); requestDraw();
+  if (elev.on) closeElev(); if (tool !== 'select') setTool('select'); selection = null; openFold('ov:Höhen'); showPanel(true); renderPanel(); openSheet(); requestDraw();
   const t = $('#panelBody h3[data-key="ov:Höhen"]') || $('#panelBody h3[data-key="ov:Stockwerk"]'); if (t) t.scrollIntoView({ block: 'start' });
 }
 // Stockwerke, die ganz über f liegen. Halb versetzte (Garage, Anbau) zählen nicht, die bleiben beim Kopieren und Löschen stehen.
@@ -6038,7 +6324,7 @@ function remapFloorIds(nf) {
   for (const o of nf.openings) o.wallId = map.get(o.wallId);
   for (const r of nf.rooms) if (r.auto) r.auto.nodes = r.auto.nodes.map(x => map.get(x));
   nf.fix = (nf.fix || []).map(x => ({ ...x, id: uid(), a: map.get(x.a), b: map.get(x.b) })).filter(x => x.a && x.b);
-  for (const r of nf.rooms) if (r.st) r.st = map.get(r.st); for (const it of nf.items) { for (const k of ['von', 'nach']) if (it[k]) it[k] = map.get(it[k]); if (it.an) it.an.id = map.get(it.an.id); if (it.lb) it.lb.o = map.get(it.lb.o); it.photos = []; if (isChim(it)) delete it.hold; else for (const ax in it.hold || {}) it.hold[ax].w = map.get(it.hold[ax].w); }
+  for (const r of nf.rooms) if (r.st) r.st = map.get(r.st); for (const it of nf.items) { for (const k of ['von', 'nach']) if (it[k]) it[k] = map.get(it[k]); if (it.an) it.an.id = map.get(it.an.id); if (it.lb) it.lb.o = map.get(it.lb.o); it.photos = []; if (isChim(it)) { delete it.hold; delete it.anc; delete it.ancS; } else { for (const ax in it.hold || {}) it.hold[ax].w = map.get(it.hold[ax].w); for (const a of Object.values(it.anc || {})) for (const q of ['w', 'o', 'op', 'r']) if (a[q]) a[q] = map.get(a[q]); } }
   for (const r of [...nf.openings.filter(o => o.hold).map(o => o.hold.r), ...nf.dims.filter(d => d.op).flatMap(d => [d.op.a, d.op.b])]) for (const k of ['w', 'o', 'n']) if (r[k]) r[k] = map.get(r[k]);
   for (const r of [...nf.rooms, ...nf.walls, ...nf.openings, ...nf.dims]) { if (r.photos) r.photos = []; delete r.views; delete r.quads; }   // auch Wandfotos in 3D
   for (const p of nf.pipes) { p.photos = []; for (const k of ['e1', 'e2']) if (p[k]) p[k] = map.has(p[k].id) ? { ...p[k], id: map.get(p[k].id) } : null; }
@@ -6824,7 +7110,7 @@ function roofSection(p, f) {
   p.append(h('div', { class: 'btns' }, h('button', { class: 'ghost danger', onclick: () => { for (const D of [...roofAdds(f)]) dropDorm(f, D.id); delete f.roof; changed(); toast('Dach entfernt. Wände und Räume bleiben. Rückgängig mit ↶.', 4000); } }, 'Dach entfernen')));
 }
 function showRoofPanel(f) {
-  if (elev.on) closeElev(); if (tool !== 'select') setTool('select'); if (f.id !== currentFloorId) { currentFloorId = f.id; renderTabs(); dirty3d = true; } selection = null; folds['ov:Dach'] = folds['ov:Dachfenster und Gauben'] = folds['ov:Balkenlage'] = true; saveFolds(); showPanel(true); renderPanel(); openSheet(); requestDraw();
+  if (elev.on) closeElev(); if (tool !== 'select') setTool('select'); if (f.id !== currentFloorId) { currentFloorId = f.id; renderTabs(); dirty3d = true; } selection = null; openFold('ov:Dach'); showPanel(true); renderPanel(); openSheet(); requestDraw();
   const t = $('#panelBody h3[data-key="ov:Dach"]'); if (t) t.scrollIntoView({ block: 'start' });
 }
 function setRoof3d(v) { ui.roof3d = v; $('#roof3d').value = v; dirty3d = true; }
@@ -6837,7 +7123,7 @@ function takeWalls(src, nf, mode, th) {
   const W = mode === 'outer' ? src.walls.filter(w => R.walls.has(w.id)) : src.walls, map = new Map(); for (const n of src.nodes) if (W.some(w => w.a === n.id || w.b === n.id)) { const id = uid(); map.set(n.id, id); nf.nodes.push({ id, x: n.x, y: n.y }); }
   for (const w of W) nf.walls.push({ id: uid(), a: map.get(w.a), b: map.get(w.b), thickness: w.thickness, height: null, name: w.name || '', notes: '', props: [], ...thickExtra(w) }); healWalls(nf);
 }
-function stairOn(it, hh) { const c = clone(it); c.id = uid(); c.h = r3(hh); c.z = 0; c.notes = ''; c.props = []; c.photos = []; delete c.hold; delete c.ab; return c; }   // dieselbe Treppe ein Stockwerk weiter
+function stairOn(it, hh) { const c = clone(it); c.id = uid(); c.h = r3(hh); c.z = 0; c.notes = ''; c.props = []; c.photos = []; delete c.hold; delete c.anc; delete c.ancS; delete c.ab; return c; }   // dieselbe Treppe ein Stockwerk weiter
 function putStairs(list, to, hh) {   // Treppen in ein anderes Stockwerk übernehmen, samt ihrer Podeste (Höhen im gleichen Verhältnis)
   const done = new Set(); for (const it of list) { if (done.has(it)) continue; if (!it.von && !it.nach) { to.items.push(stairOn(it, hh(it))); continue; }
     const C = podChain(holeFloors(it).f, it), top = C.find(q => isStair(q) && !q.nach) || it, k = hh(top) / (top.z + top.h), map = new Map(C.map(q => [q.id, uid()])); C.forEach(q => done.add(q));
@@ -7555,7 +7841,7 @@ const LAGE_STD = { el: 'decke', nw: 'decke', lr: 'decke', lu: 'decke' };
 const curSize = () => pipeSet.s[pipeSet.m] || MED[pipeSet.m].std, curLage = () => pipeSet.lage[pipeSet.m] || LAGE_STD[pipeSet.m] || 'boden';
 const pipeOff = p => fltOff('m:' + p.m) && !sameRef(selection, 'pipe', p.id);
 // Anschlusshöhen über Fertigfußboden: [Wasser / Heizung, Abwasser]
-const CONN = { waschbecken: [0.55, 0.5], wc: [1.0, 0.2], bidet: [0.2, 0.1], dusche: [1.1, -0.05], badewanne: [0.7, 0.05], kueche: [0.5, 0.45], insel: [0.3, 0.3], spuele: [0.5, 0.45], geschirrspueler: [0.5, 0.45], waschmaschine: [0.75, 0.6], trockner: [0.75, 0.6], therme: [1.2, 0.5], speicher: [0.8, 0.1], hkv: [0.45, 0.45], heizung: [0.15, 0.15], waermepumpe: [0.4, 0] };
+const CONN = { waschbecken: [0.55, 0.5], wc: [1.0, 0.2], bidet: [0.2, 0.1], dusche: [1.1, -0.05], badewanne: [0.7, 0.05], kueche: [0.5, 0.45], insel: [0.3, 0.3], spuele: [0.5, 0.45], geschirrspueler: [0.5, 0.45], waschmaschine: [0.75, 0.6], trockner: [0.75, 0.6], therme: [1.2, 0.5], speicher: [0.8, 0.1], hkv: [0.45, 0.45], heizung: [0.15, 0.15], waermepumpe: [0.4, 0], eckkueche: [0.5, 0.45], urinal: [1.0, 0.45], waschturm: [0.75, 0.6], ausguss: [1.0, 0.45], heizkessel: [1.2, 0.2], hauswasser: [1.05, 0.5] };
 const runZ = (f, p) => p.lage === 'wand' ? p.z ?? 0.3 : p.lage === 'decke' ? r3(f.height - 0.05) : -r3(Math.max(0.04, okffb(f) - 0.03));
 const runZAt = (f, p, q) => runZ(f, p) + (p.lage === 'decke' ? 0 : lvAt(f, q));   // Höhe an einer Stelle, über dem Boden des Stockwerks
 function pipeJogs(f, p) {   // Höhensprünge zwischen Räumen: [Stück, Anteil, Höhe davor, danach]
@@ -7631,7 +7917,7 @@ function syncPipes(tidy = true) {   // Enden an Objekten und Abzweigen mitführe
 function inItem(it, p, tol = 0) { const a = -it.rot * Math.PI / 180, dx = p.x - it.x, dy = p.y - it.y; return Math.abs(dx * Math.cos(a) - dy * Math.sin(a)) <= it.w / 2 + tol && Math.abs(dx * Math.sin(a) + dy * Math.cos(a)) <= it.d / 2 + tol; }
 
 /* ---------- Zeichnen von Leitungen ---------- */
-const PIPE_OBJ = new Set(LIB.filter(c => /Küche|Bad|Elektro|Heizung/.test(c.cat)).flatMap(c => c.items.map(i => i.as || i.key)).filter(k => !/^(meterriss|duschglas|wannenglas|haengeschrank|hochschrank)$/.test(k)));
+const PIPE_OBJ = new Set(LIB.filter(c => /Küche|Bad|Waschen|Elektro|Heizung/.test(c.cat)).flatMap(c => c.items.map(i => i.as || i.key)).filter(k => !/^(duschglas|wannenglas|haengeschrank|hochschrank|unterschrank|vorratsschrank|muelleimer|badschrank|waeschekorb|waeschestaender|buegelbrett|werkbank)$/.test(k)).concat('schacht'));
 function pipeSnap(f, p, skip) {   // Objekt, vorhandene Leitung, sonst Ecken / Wände / Raster
   const prev = draft && draft.pipe && draft.pipe[draft.pipe.length - 1], tol = pxTol() / view.s, free = skip ? skip.bend === 'free' : curBend() === 'free', ortho = project.settings.ortho !== false && !free;
   const its = f.items.filter(it => PIPE_OBJ.has(it.type) && !itemOff(it) && inItem(it, p, Math.min(tol * 0.7, 0.15))).sort((a, b) => a.w * a.d - b.w * b.d);
@@ -8498,6 +8784,8 @@ const OBJ_OPTS = {
   wc: () => [['form', 'Bauart', [['wand', 'wandhängend'], ['stand', 'stehend mit Spülkasten']]]],
   waschbecken: () => [['form', 'Bauart', [['wand', 'an der Wand'], ['schrank', 'mit Unterschrank']]]],
   ecksofa: () => [['mir', 'Lange Seite', [['', 'links'], ['1', 'rechts']]]],
+  ...Object.fromEntries(['eckschrank', 'eckkueche', 'eckschreibtisch', 'eckbank'].map(k => [k, () => [['mir', 'Seitenteil', [['', 'links'], ['1', 'rechts']]]]])),
+  vorhang: () => [['form', 'Stellung', [['auf', 'offen'], ['zu', 'zugezogen']]]],
   badewanne: () => [['form', 'Bauart', [['einbau', 'Einbauwanne'], ['frei', 'freistehend (oval)']]]],
   schrank: () => [['form', 'Türen', [['dreh', 'Drehtüren'], ['schiebe', 'Schiebetüren'], ['spiegel', 'Schiebetüren mit Spiegel']]]],
 };
@@ -8602,7 +8890,50 @@ const WHITE = '#f6f7f8', OBJ = {
   bild(o) { o.add(o.w, o.h, o.d, 0, o.h / 2, 0, o.black); o.add(o.w - 0.05, o.h - 0.05, 0.004, 0, o.h / 2, o.d / 2 + 0.002, o.white); o.add(o.w - 0.2, o.h - 0.2, 0.004, 0, o.h / 2, o.d / 2 + 0.005); },
   kamin(o) { const { w, d, h } = o, r = Math.min(w, d) / 2; o.soft(w, h - 0.06, d, 0, 0.04, 0, o.m, 0.08, 0.01); o.add(w * 0.72, h * 0.42, 0.01, 0, h * 0.58, d / 2, o.screen); o.add(w * 0.5, h * 0.12, 0.01, 0, h * 0.5, d / 2 + 0.004, mat('#ff8a2a', { emissive: new THREE.Color('#ff6a10'), emissiveIntensity: 1.2 })); o.rod([w * 0.3, h * 0.45, d / 2 + 0.03], [w * 0.3, h * 0.7, d / 2 + 0.03], 0.01, o.chrome); o.cyl(0.075, h - 0.02, h + 0.75, 0, -d / 2 + 0.14, o.black); o.rod([0, h + 0.72, -d / 2 + 0.14], [0, h + 0.72, -d / 2], 0.075, o.black); },
   klavier(o) { const { w, d, h } = o; o.add(w, h, d * 0.55, 0, h / 2, -d * 0.22); o.add(w, 0.1, d * 0.5, 0, 0.68, d * 0.24); o.add(w - 0.12, 0.015, 0.15, 0, 0.735, d * 0.36, o.white); for (let i = 0; i < 25; i++) if (i % 7 !== 2 && i % 7 !== 6) o.add(0.014, 0.015, 0.09, -w / 2 + 0.1 + i * (w - 0.2) / 25, 0.748, d * 0.33, o.black); for (const x of [-1, 1]) o.add(0.05, 0.63, 0.05, x * (w / 2 - 0.04), 0.315, d * 0.42); },
+  hocker(o) { const r = Math.min(o.w, o.d) / 2; o.cyl(r * 0.8, 0, 0.05, 0, 0, o.black); o.soft(o.w, o.h - 0.05, o.d, 0, 0.05, 0, o.m, r - 0.001, 0.05); o.ring(r * 0.99, 0.006, 0, o.h * 0.55, 0, o.dark, true); },
+  beistelltisch(o) { const r = Math.min(o.w, o.d) / 2; o.cyl(r, o.h - 0.022, o.h, 0, 0, o.m, r, 36); for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3 + 0.5; o.rod([Math.cos(a) * r * 0.55, o.h - 0.02, Math.sin(a) * r * 0.55], [Math.cos(a) * r * 0.85, 0, Math.sin(a) * r * 0.85], 0.011, o.black); } },
+  stehtisch(o) { const r = Math.min(o.w, o.d) / 2; o.cyl(r, o.h - 0.03, o.h, 0, 0, o.m, r, 40); o.cyl(0.035, 0.02, o.h - 0.03, 0, 0, o.black); o.cyl(r * 0.72, 0, 0.02, 0, 0, o.black, r * 0.7, 36); },
+  sitzbank(o) { const { w, d, h } = o; o.soft(w, 0.045, d, 0, h - 0.045, 0, o.m, 0.02, 0.008); for (const x of [-1, 1]) { o.add(0.05, h - 0.045, d * 0.8, x * (w / 2 - 0.16), (h - 0.045) / 2, 0, o.dark); } o.add(w - 0.36, 0.05, 0.035, 0, h * 0.35, 0, o.dark); },
+  eckbank(o) { const { w, d, h } = o, s = o.side(), [D, B] = L_OBJ.eckbank, zb = -d / 2, xs = -s * w / 2; o.add(w, 0.38, D - 0.06, 0, 0.19, zb + (D - 0.06) / 2, o.dark); o.add(B - 0.06, 0.38, d, xs + s * (B - 0.06) / 2, 0.19, 0, o.dark);
+    o.soft(w - 0.05, 0.08, D - 0.05, s * 0.025, 0.38, zb + 0.05 + (D - 0.05) / 2, o.light, 0.04, 0.02); o.soft(B - 0.05, 0.08, d - D, xs + s * (0.05 + (B - 0.05) / 2), 0.38, D / 2, o.light, 0.04, 0.02); o.soft(w, h - 0.38, 0.05, 0, 0.38, zb + 0.025, o.m, 0.015, 0.01); o.soft(0.05, h - 0.38, d, xs + s * 0.025, 0.38, 0, o.m, 0.015, 0.01); },
+  hochstuhl(o) { const { w, d, h } = o; for (const x of [-1, 1]) for (const z of [-1, 1]) o.rod([x * (w / 2 - 0.02), 0, z * (d / 2 - 0.02)], [x * w * 0.32, 0.55, z * d * 0.26], 0.016, o.m); o.soft(w * 0.7, 0.04, d * 0.55, 0, 0.55, 0, o.m, 0.04, 0.01); o.soft(w * 0.66, h - 0.6, 0.035, 0, 0.6, -d * 0.26, o.light, 0.015, 0.012); o.soft(w * 0.82, 0.025, d * 0.42, 0, 0.76, d * 0.22, o.white, 0.06, 0.008); for (const x of [-1, 1]) o.rod([x * w * 0.34, 0.77, -d * 0.24], [x * w * 0.34, 0.77, d * 0.2], 0.013, o.m); o.add(w * 0.6, 0.02, 0.1, 0, 0.28, d * 0.36); },
+  eckschrank(o) { const { w, d, h } = o, s = o.side(), [D, B] = L_OBJ.eckschrank, zb = -d / 2, xs = -s * w / 2, y0 = 0.06; o.add(w - 0.04, y0, D - 0.06, 0, y0 / 2, zb + D / 2 - 0.03, o.dark); o.add(B - 0.06, y0, d - 0.04, xs + s * (B / 2 - 0.03), y0 / 2, 0, o.dark); o.add(B, h - y0, D, xs + s * B / 2, (h + y0) / 2, zb + D / 2);
+    o.cab(s * B / 2, w - B, y0, h, { rows: 1, cols: Math.max(1, Math.round((w - B) / 0.5)), d: D, z: zb + D / 2 }); o.cabX(xs, xs + s * B, zb + D, d / 2, y0, h, Math.max(1, Math.round((d - D) / 0.5))); },
+  ankleide(o) { const { w, d, h } = o, n = Math.max(1, Math.round(w)), c = w / n, K = ['#3f5f86', '#8d4a4a', '#e3ddd0', '#4c6b52', '#2f3338', '#b98d5a', '#9aa5b1']; o.add(w, h, 0.012, 0, h / 2, -d / 2 + 0.006, o.light); for (let i = 0; i <= n; i++) o.add(0.022, h, d, -w / 2 + 0.011 + (w - 0.022) * i / n, h / 2, 0);
+    for (let i = 0; i < n; i++) { const x = -w / 2 + c * (i + 0.5), cw = c - 0.022, sh = y => o.add(cw, 0.022, d - 0.012, x, y, 0.006); sh(0.05); sh(h - 0.011); sh(h - 0.3); for (let k = 0; k < 3; k++) o.soft(cw * 0.26, 0.1 + (k + i) % 3 * 0.03, d * 0.6, x + (k - 1) * cw * 0.31, h - 0.288, 0, mat(K[(k * 2 + i) % 7], { roughness: 1 }), 0.02, 0.015);
+      if (i % 2 === 0) { o.rod([x - cw / 2, h - 0.38, 0], [x + cw / 2, h - 0.38, 0], 0.012, o.chrome); const m = Math.max(4, Math.round(cw / 0.07)); for (let k = 0; k < m; k++) { const H = Math.min(h - 0.85, 0.75 + (k * 7 % 4) * 0.12); o.soft(0.035, H, d * 0.74, x - cw / 2 + 0.05 + k * (cw - 0.1) / (m - 1), h - 0.42 - H, 0, mat(K[(k * 3 + i) % 7], { roughness: 1 }), 0.012, 0.01); } for (let k = 0; k < 3; k++) o.soft(0.09, 0.09, 0.26, x - cw * 0.3 + k * cw * 0.3, 0.061, 0.04, mat(K[(k + 4) % 7]), 0.03, 0.02); }
+      else { o.cab(x, cw, 0.061, 0.62, { rows: 2, cols: 1, d: d - 0.02, z: 0 }); const y1 = h - 0.3, m = 3; for (let k = 0; k < m; k++) { const y = 0.63 + (y1 - 0.63) * k / m; if (k) sh(y); for (const q of [-1, 1]) for (let j = 0; j < 3; j++) o.soft(cw * 0.4, 0.05, d * 0.6, x + q * cw * 0.23, y + 0.012 + j * 0.052, 0, mat(K[(k * 2 + j + (q > 0 ? 3 : 0)) % 7], { roughness: 1 }), 0.02, 0.015); } } } },
+  sideboard(o) { const { w, d, h } = o; o.cab(0, w, 0.15, h, { rows: 1, cols: Math.max(2, Math.round(w / 0.6)) }); o.legs(0.016, 0.15, 0.08, 0.06); },
+  vitrine(o) { const { w, d, h } = o, n = w > 0.6 ? 2 : 1; o.cab(0, w, 0.05, 0.5, { rows: 1, cols: n }); o.add(w - 0.04, 0.05, d - 0.05, 0, 0.025, -0.02, o.dark); for (const x of [-1, 1]) o.add(0.025, h - 0.5, d - 0.02, x * (w / 2 - 0.0125), (h + 0.5) / 2, -0.01); o.add(w, h - 0.5, 0.012, 0, (h + 0.5) / 2, -d / 2 + 0.006, o.light); o.add(w, 0.03, d, 0, h - 0.015, 0);
+    for (let i = 1; i < 4; i++) { const y = 0.5 + (h - 0.53) * i / 4; o.add(w - 0.05, 0.008, d - 0.05, 0, y, -0.01, o.glass); } for (let i = 0; i < 4; i++) { const y = 0.504 + (h - 0.53) * i / 4; for (let k = 0; k < 4; k++) if ((i + k) % 3) o.cyl(0.035, y, y + 0.1 + (k * 5 + i) % 3 * 0.04, -w * 0.33 + k * w * 0.22, -0.02, k % 2 ? o.white : mat('#7fa3b8'), 0.045); }
+    for (let i = 0; i < n; i++) { const c = w / n, x = -w / 2 + c * (i + 0.5); o.add(c - 0.006, h - 0.54, 0.006, x, (h + 0.48) / 2, d / 2 - 0.008, o.glass); o.rod([x + (i % 2 ? -1 : 1) * (c / 2 - 0.03), 1.1, d / 2 + 0.01], [x + (i % 2 ? -1 : 1) * (c / 2 - 0.03), 1.25, d / 2 + 0.01], 0.005, o.chrome); } },
+  wuerfelregal(o) { const { w, d, h } = o, nx = Math.max(1, Math.round(w / 0.37)), ny = Math.max(1, Math.round(h / 0.37)), K = ['#c9a878', '#7fa3b8', '#d98f6a', '#8fae86']; for (let i = 0; i <= nx; i++) o.add(0.03, h, d, -w / 2 + 0.015 + (w - 0.03) * i / nx, h / 2, 0); for (let j = 0; j <= ny; j++) o.add(w, 0.03, d, 0, 0.015 + (h - 0.03) * j / ny, 0);
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const x = -w / 2 + 0.015 + (w - 0.03) * (i + 0.5) / nx, y = 0.03 + (h - 0.03) * j / ny, cw = w / nx - 0.05, q = (i * 3 + j * 2) % 5; if (q < 2) o.soft(cw, h / ny - 0.07, d - 0.04, x, y, 0, mat(K[(i + j) % 4], { roughness: 1 }), 0.01, 0.008); else if (q < 4) for (let k = 0; k < 5; k++) o.add(0.03, 0.2 + k % 3 * 0.025, d * 0.6, x - cw / 2 + 0.03 + k * 0.038, y + 0.1 + k % 3 * 0.0125, 0, mat(K[(k + i) % 4])); } },
+  schuhschrank(o) { const { w, d, h } = o, n = Math.max(2, Math.round(h / 0.4)); o.cab(0, w, 0.04, h - 0.02, { rows: n, cols: Math.max(1, Math.round(w / 0.9)) }); o.add(w + 0.01, 0.02, d + 0.01, 0, h - 0.01, 0); o.add(w - 0.04, 0.04, d - 0.03, 0, 0.02, -0.015, o.dark); },
+  aktenschrank(o) { const { w, d, h } = o, y0 = Math.min(0.8, h * 0.45), n = Math.max(1, Math.round((h - y0) / 0.37)); o.cab(0, w, 0.04, y0, { rows: 1, cols: 2 }); for (const x of [-1, 1]) o.add(0.02, h - y0, d - 0.01, x * (w / 2 - 0.01), (h + y0) / 2, 0); o.add(w, h - y0, 0.01, 0, (h + y0) / 2, -d / 2 + 0.005, o.dark);
+    for (let i = 0; i <= n; i++) { const y = y0 + (h - y0 - 0.02) * i / n; o.add(w - 0.04, 0.02, d - 0.02, 0, y + 0.01, 0); if (i === n) break; const m = Math.floor((w - 0.08) / 0.08); for (let k = 0; k < m - (i % 2) * 2; k++) { const x = -w / 2 + 0.07 + k * 0.08; o.add(0.074, 0.31, 0.28, x, y + 0.177, 0.02, mat(['#2b2f35', '#33507a', '#7a3838', '#4d5a50'][(k + i * 2) % 4])); o.add(0.045, 0.12, 0.002, x, y + 0.21, 0.162, o.white); } } },
+  kellerregal(o) { const { w, d, h } = o, n = Math.max(3, Math.round(h / 0.45)), K = ['#c79f6b', '#4b7fae', '#c79f6b', '#5c6670', '#a9443c']; for (const x of [-1, 1]) for (const z of [-1, 1]) o.add(0.035, h, 0.035, x * (w / 2 - 0.0175), h / 2, z * (d / 2 - 0.0175)); for (let i = 0; i < n; i++) { const y = 0.12 + (h - 0.17) * i / (n - 1); o.add(w, 0.045, 0.02, 0, y, d / 2 - 0.01); o.add(w, 0.045, 0.02, 0, y, -d / 2 + 0.01); o.add(w - 0.04, 0.012, d - 0.03, 0, y + 0.02, 0, mat('#c9ad80'));
+      if (i < n - 1) { let x = -w / 2 + 0.05, k = i * 2; while (x < w / 2 - 0.25) { const bw = 0.2 + (k * 7 % 4) * 0.05, bh = 0.14 + (k * 5 % 3) * 0.05; o.soft(bw, bh, d * 0.7, x + bw / 2, y + 0.027, 0, mat(K[k % 5], { roughness: 0.9 }), 0.01, 0.006); x += bw + 0.04; k++; } } } },
+  schminktisch(o) { const { w, d, h } = o; o.cab(0, w, 0.62, 0.76, { rows: 1, cols: 2 }); o.legs(0.018, 0.62, 0.05, 0.05, o.light); const r = Math.min(0.29, (h - 0.78) / 2); const f = o.ring(r, 0.014, 0, 0.78 + r, -d / 2 + 0.05, o.chrome); f.castShadow = true; o.disc(r, 0, 0.78 + r, -d / 2 + 0.05, o.mirror); o.cyl(0.17, 0.4, 0.46, 0, d / 2 + 0.06, mat('#d9b8b0'), 0.17, 28); o.cyl(0.02, 0.02, 0.4, 0, d / 2 + 0.06, o.chrome); o.cyl(0.14, 0, 0.02, 0, d / 2 + 0.06, o.chrome); },
+  babybett(o) { const { w, d, h } = o; for (const x of [-1, 1]) for (const z of [-1, 1]) o.add(0.05, h, 0.05, x * (w / 2 - 0.025), h / 2, z * (d / 2 - 0.025)); for (const y of [0.24, h - 0.03]) { for (const x of [-1, 1]) o.add(0.03, 0.05, d - 0.06, x * (w / 2 - 0.025), y, 0); for (const z of [-1, 1]) o.add(w - 0.06, 0.05, 0.03, 0, y, z * (d / 2 - 0.025)); }
+    const n = Math.round(d / 0.095), m = Math.round(w / 0.095); for (const x of [-1, 1]) for (let i = 1; i < n; i++) o.cyl(0.008, 0.26, h - 0.05, x * (w / 2 - 0.025), -d / 2 + d * i / n, o.m, 0.008, 8); for (const z of [-1, 1]) for (let i = 1; i < m; i++) o.cyl(0.008, 0.26, h - 0.05, -w / 2 + w * i / m, z * (d / 2 - 0.025), o.m, 0.008, 8); o.soft(w - 0.08, 0.12, d - 0.08, 0, 0.26, 0, o.white, 0.03, 0.02); o.soft(w - 0.12, 0.05, d * 0.55, 0, 0.37, d * 0.16, mat('#a9c4d6', { roughness: 1 }), 0.03, 0.02); o.soft(w * 0.55, 0.06, 0.2, 0, 0.38, -d / 2 + 0.2, o.white, 0.05, 0.025); },
+  wickelkommode(o) { const { w, d, h } = o, b = Math.min(0.5, d), y = h - 0.1; o.cab(0, w, 0.06, y, { rows: 3, cols: 1, d: b, z: -d / 2 + b / 2 }); o.add(w - 0.04, 0.06, b - 0.05, 0, 0.03, -d / 2 + b / 2 - 0.02, o.dark); o.add(w, 0.02, d, 0, y + 0.01, 0); for (const x of [-1, 1]) o.add(0.02, 0.1, d, x * (w / 2 - 0.01), y + 0.05, 0); o.add(w, 0.1, 0.02, 0, y + 0.05, -d / 2 + 0.01); o.soft(w * 0.6, 0.05, d - 0.06, 0, y + 0.02, 0, mat('#bcd3df', { roughness: 1 }), 0.06, 0.02); },
+  eckschreibtisch(o) { const { w, d, h } = o, s = o.side(), [D, B] = L_OBJ.eckschreibtisch, zb = -d / 2, xs = -s * w / 2; o.soft(w, 0.03, D, 0, h - 0.03, zb + D / 2, o.m, 0.01, 0.005); o.soft(B, 0.03, d - D, xs + s * B / 2, h - 0.03, D / 2, o.m, 0.01, 0.005); for (const [x, z] of [[xs + s * 0.05, zb + 0.05], [-xs - s * 0.05, zb + 0.05], [-xs - s * 0.05, zb + D - 0.05], [xs + s * 0.05, d / 2 - 0.05], [xs + s * (B - 0.05), d / 2 - 0.05]]) o.add(0.045, h - 0.03, 0.045, x, (h - 0.03) / 2, z, o.black);
+    o.soft(0.6, 0.35, 0.025, s * 0.12, h + 0.13, zb + 0.16, o.black, 0.01, 0.005); o.add(0.04, 0.15, 0.03, s * 0.12, h + 0.075, zb + 0.14, o.black); o.soft(0.24, 0.012, 0.17, s * 0.12, h, zb + 0.16, o.black, 0.03, 0.004); o.soft(0.42, 0.015, 0.13, s * 0.12, h, zb + D - 0.24, o.white, 0.01, 0.004); },
+  vorhang(o) { const { w, d, h } = o, zu = optVal(o.it, 'form') === 'zu', pw = w * (zu ? 0.5 : 0.2), n = Math.max(4, Math.round(pw / 0.07)); o.rod([-w / 2, h - 0.02, 0], [w / 2, h - 0.02, 0], 0.012, o.black); for (const x of [-1, 1]) { o.ball(0.022, x * w / 2, h - 0.02, 0, o.black); for (let i = 0; i < n; i++) { const c = o.cyl(pw / n * 0.72, 0.02, h - 0.035, x * (w / 2 - pw * (i + 0.5) / n), (i % 2 ? 1 : -1) * 0.014, i % 2 ? o.m : o.light, pw / n * 0.62, 12); c.scale.z = 0.7; } } },
+  aquarium(o) { const { w, d, h } = o, y = h * 0.56; o.cab(0, w, 0.04, y, { rows: 1, cols: 2 }); o.add(w, h - y - 0.05, d, 0, (h + y - 0.05) / 2, 0, o.glass); o.add(w - 0.02, h - y - 0.12, d - 0.02, 0, y + (h - y - 0.12) / 2, 0, mat('#5fb4cf', { transparent: true, opacity: 0.45, depthWrite: false })); o.add(w - 0.02, 0.04, d - 0.02, 0, y + 0.02, 0, mat('#cdb88f')); o.add(w, 0.05, d, 0, h - 0.025, 0, o.black);
+    for (let i = 0; i < 5; i++) { const l = o.ball(1, -w * 0.36 + i * w * 0.17, y + 0.12, -0.05 + i % 2 * 0.08, mat('#3f8a4c')); l.scale.set(0.025, 0.11, 0.025); } for (const [x, q] of [[-0.18, 0.3], [0.12, 0.42], [0.28, 0.24]]) { const f = o.ball(1, x * w, y + (h - y) * q, 0.05, mat('#f08a2c')); f.scale.set(0.035, 0.018, 0.01); } },
   // Küche
+  eckkueche(o) { const { w, d, h } = o, s = o.side(), [D, B] = L_OBJ.eckkueche, zb = -d / 2, xs = -s * w / 2, y0 = 0.1, y1 = h - 0.04; o.add(w - 0.04, y0, D - 0.08, 0, y0 / 2, zb + D / 2 - 0.04, o.black); o.add(B - 0.08, y0, d - 0.04, xs + s * (B / 2 - 0.04), y0 / 2, 0, o.black); o.add(B - 0.02, y1 - y0, D - 0.02, xs + s * (B / 2 - 0.01), (y0 + y1) / 2, zb + D / 2 - 0.01);
+    o.cab(s * B / 2, w - B, y0, y1, { rows: 1, cols: Math.max(1, Math.round((w - B) / 0.6)), d: D - 0.02, z: zb + D / 2 - 0.01 }); o.cabX(xs, xs + s * (B - 0.02), zb + D, d / 2, y0, y1, Math.max(1, Math.round((d - D) / 0.6))); o.add(w, 0.04, D, 0, h - 0.02, zb + D / 2, o.top); o.add(B, 0.04, d - D, xs + s * B / 2, h - 0.02, D / 2, o.top);
+    if (w - B > 0.7) o.hob(s * (B / 2 + Math.min(0.15, (w - B - 0.6) / 2)), h, zb + D / 2); if (d - D > 0.6) { const x = xs + s * (B / 2 + 0.02), z = zb + D + (d - D) / 2; o.add(0.42, 0.006, 0.5, x, h + 0.003, z, o.steel); o.add(0.34, 0.004, 0.4, x, h + 0.007, z, mat('#6d747b', { roughness: 0.4, metalness: 0.5 })); const t = xs + s * 0.07; o.cyl(0.014, h, h + 0.26, t, z, o.chrome); o.rod([t, h + 0.26, z], [t + s * 0.2, h + 0.25, z], 0.011, o.chrome); o.rod([t + s * 0.2, h + 0.25, z], [t + s * 0.2, h + 0.2, z], 0.011, o.chrome); }
+    if (upperCabs(o.it)) o.cab(s * B / 2 * 0.58, w - B * 0.58, 1.45, 2.15, { rows: 1, cols: Math.max(1, Math.round((w - 0.35) / 0.6)), d: 0.35, z: zb + 0.175 }); },
+  unterschrank(o) { const { w, d, h } = o; o.add(w, 0.1, d - 0.08, 0, 0.05, -0.04, o.black); o.cab(0, w, 0.1, h - 0.04, { rows: 3, cols: Math.max(1, Math.round(w / 0.9)), d: d - 0.02, z: -0.01 }); o.add(w, 0.04, d, 0, h - 0.02, 0, o.top); },
+  vorratsschrank(o) { const { w, d, h } = o, n = Math.max(1, Math.round(w / 0.6)); o.add(w, 0.1, d - 0.08, 0, 0.05, -0.04, o.black); o.cab(0, w, 0.1, 1.32, { rows: 1, cols: n }); if (h > 1.5) o.lift(() => o.cab(0, w, 0, h - 1.32, { rows: 1, cols: n }), 1.32); },
+  sbs(o) { const { w, d, h } = o; o.add(w, h, d - 0.05, 0, h / 2, -0.025, o.dark); for (const x of [-1, 1]) { o.soft(w / 2 - 0.005, h - 0.05, 0.05, x * w / 4, 0.04, d / 2 - 0.025, o.m, 0.012, 0.008); o.rod([x * 0.045, h * 0.35, d / 2 + 0.04], [x * 0.045, h * 0.85, d / 2 + 0.04], 0.012, o.chrome); } o.add(w * 0.22, 0.34, 0.008, -w * 0.27, h * 0.62, d / 2 + 0.003, o.black); o.add(w * 0.14, 0.05, 0.004, -w * 0.27, h * 0.7, d / 2 + 0.008, o.screen); },
+  gefrierschrank(o) { const { w, d, h } = o; o.add(w, h, d - 0.04, 0, h / 2, -0.02, o.dark); o.soft(w - 0.004, h - 0.04, 0.04, 0, 0.035, d / 2 - 0.02, o.m, 0.012, 0.008); o.rod([-w * 0.4, h * 0.5, d / 2 + 0.035], [-w * 0.4, h * 0.8, d / 2 + 0.035], 0.01, o.chrome); for (let i = 0; i < 3; i++) o.add(0.05, 0.006, 0.003, w * 0.3, h - 0.12 - i * 0.02, d / 2 + 0.002, mat('#4b7fae')); },
+  mikrowelle(o) { const { w, d, h } = o; o.soft(w, h, d - 0.01, 0, 0, -0.005, o.m, 0.01, 0.006); o.add(w * 0.66, h - 0.06, 0.008, -w * 0.13, h / 2, d / 2, o.screen); o.rod([w * 0.23, 0.05, d / 2 + 0.025], [w * 0.23, h - 0.05, d / 2 + 0.025], 0.008, o.chrome); const k = o.cyl(0.022, 0, 0.02, 0, 0, o.chrome); k.rotation.x = Math.PI / 2; k.position.set(w * 0.38, h * 0.4, d / 2 + 0.01); o.add(w * 0.16, 0.04, 0.004, w * 0.38, h * 0.76, d / 2 + 0.002, mat('#8fe0b0')); },
+  muelleimer(o) { const r = Math.min(o.w, o.d) / 2, h = o.h; o.cyl(r * 0.92, 0, 0.03, 0, 0, o.black); o.cyl(r * 0.92, 0.03, h - 0.07, 0, 0, o.steel, r * 0.96, 36); o.cyl(r, h - 0.07, h - 0.035, 0, 0, o.black, r, 36); o.cyl(r * 0.96, h - 0.035, h, 0, 0, o.steel, r * 0.6, 36); o.add(0.09, 0.015, 0.05, 0, 0.03, r, o.black); },
   kueche(o) { const { w, d, h } = o, n = Math.max(1, Math.round(w / 0.6)); o.cab(0, w, 0.1, h - 0.04, { rows: 1, cols: n, d: d - 0.02 }); o.add(w, 0.1, d - 0.08, 0, 0.05, -0.04, o.black); const sink = w >= 1.8 ? -w / 2 + 0.6 : null; if (sink != null) { o.holed(w, d, 0.004, 0.48, 0.38, 0.04, sink, 0.02, h - 0.04, h, o.top); o.add(0.5, 0.012, 0.4, sink, h - 0.17, 0.02, o.steel); for (const q of [-1, 1]) { o.add(0.01, 0.16, 0.38, sink + q * 0.24, h - 0.09, 0.02, o.steel); o.add(0.48, 0.16, 0.01, sink, h - 0.09, 0.02 + q * 0.19, o.steel); } o.tap(sink, h, -d / 2 + 0.07, 0.28, 0.2); o.hob(w / 2 - 0.6, h, 0.01); } else o.add(w, 0.04, d, 0, h - 0.02, 0, o.top);
     if (upperCabs(o.it)) o.cab(0, w, 1.45, 2.15, { rows: 1, cols: n, d: 0.35, z: -d / 2 + 0.175 }); },
   haengeschrank(o) { o.cab(0, o.w, 0, o.h, { rows: 1, cols: Math.max(1, Math.round(o.w / 0.5)) }); },
@@ -8619,6 +8950,9 @@ const WHITE = '#f6f7f8', OBJ = {
   bidet(o) { const { w, d } = o; o.bowl(w * 0.92, d, 0, 0.1, 0, 0.3); o.bowl(w * 0.6, d * 0.5, 0, 0.39, 0.06, 0.012, o.grey); o.tap(0, 0.4, -d / 2 + 0.1, 0.1, 0.1); },
   waschbecken(o) { const { w, d, h } = o, n = w > 1.05 ? 2 : 1, cab = optVal(o.it, 'form') === 'schrank'; if (cab) o.cab(0, w - 0.02, 0.3, h - 0.14, { rows: 2, cols: n, d: d - 0.03, z: -0.01, m: mat('#b8a080') }); else { o.cyl(0.018, h - 0.45, h - 0.14, 0, -0.02, o.chrome); o.rod([0, h - 0.4, -0.02], [0, h - 0.4, -d / 2], 0.018, o.chrome); }
     for (let i = 0; i < n; i++) { const pw = w / n, x = -w / 2 + pw * (i + 0.5); o.holed(pw, d, cab ? 0.02 : 0.05, pw * 0.76, d * 0.6, 0.09, 0, d * 0.07, h - 0.14, h, o.m, x); o.add(pw * 0.8, 0.02, d * 0.64, x, h - 0.12, d * 0.07); o.cyl(0.02, h - 0.112, h - 0.107, x, d * 0.07, o.chrome); o.tap(x, h, -d / 2 + 0.06, 0.14, 0.13); } },
+  badschrank(o) { const { w, d, h } = o; o.cab(0, w, 0, h * 0.5 - 0.005, { rows: 1, cols: 1 }); o.lift(() => o.cab(0, w, 0, h * 0.5, { rows: 1, cols: 1 }), h * 0.5); },
+  urinal(o) { const { w, d, h } = o; o.soft(w * 0.92, h * 0.86, d * 0.38, 0, h * 0.14, -d * 0.31, o.m, 0.05, 0.03); o.bowl(w, d, 0, 0, 0, h * 0.42); o.bowl(w * 0.72, d * 0.62, 0, h * 0.415, d * 0.06, 0.008, o.grey); const e = o.ball(1, 0, h * 0.62, -d * 0.12, o.grey); e.scale.set(w * 0.32, h * 0.26, 0.012); o.cyl(0.014, h, h + 0.12, 0, -d / 2 + 0.05, o.chrome); },
+  waeschekorb(o) { const { w, d, h } = o; o.soft(w * 0.94, h - 0.05, d * 0.94, 0, 0, 0, o.m, 0.05, 0.02); for (let i = 1; i < 6; i++) o.soft(w * 0.965, 0.012, d * 0.965, 0, h * i / 6.6, 0, o.dark, 0.05, 0.004); o.soft(w, 0.05, d, 0, h - 0.05, 0, o.light, 0.05, 0.015); for (const x of [-1, 1]) o.soft(0.012, 0.03, 0.12, x * w * 0.485, h * 0.7, 0, o.black, 0.004, 0.003); },
   dusche(o) { const { w, d, h } = o, H = Math.max(0.03, Math.min(h, 0.2)); o.holed(w, d, 0.02, w - 0.08, d - 0.08, 0.03, 0, 0, 0, H, o.m); o.add(w - 0.07, H * 0.55, d - 0.07, 0, H * 0.275, 0); o.cyl(0.045, H * 0.55, H * 0.55 + 0.006, 0, -d / 2 + 0.2, o.chrome); o.shower(); if (o.it.glas) o.glassWall(o.it.glas, H, 2.0); },
   duschglas(o) { o.glassWall(optVal(o.it, 'glas'), 0.01, o.h); },
   badewanne(o) { const { w, d, h } = o, frei = optVal(o.it, 'form') === 'frei'; o.holed(w, d, frei ? d / 2 : 0.02, w - (frei ? 0.12 : 0.16), d - (frei ? 0.12 : 0.16), frei ? d / 2 - 0.06 : 0.2, 0, 0, 0.02, h, o.m); o.soft(w - 0.1, 0.05, d - 0.1, 0, 0.1, 0, o.white, frei ? d / 2 - 0.05 : 0.18, 0.01); o.cyl(0.03, 0.15, 0.156, w * 0.32, 0, o.chrome); if (frei) { o.cyl(0.018, 0, h + 0.28, w / 2 - 0.25, -d / 2 - 0.05, o.chrome); o.rod([w / 2 - 0.25, h + 0.27, -d / 2 - 0.05], [w / 2 - 0.25, h + 0.25, -d / 2 + 0.16], 0.014, o.chrome); } else o.tap(0, h, -d / 2 + 0.04, 0.1, 0.16); },
@@ -8627,6 +8961,15 @@ const WHITE = '#f6f7f8', OBJ = {
   handtuchheizung(o) { const { w, d, h } = o, n = Math.max(6, Math.round(h / 0.07)); for (const x of [-1, 1]) o.cyl(0.018, 0, h, x * (w / 2 - 0.018), 0, o.m); for (let i = 0; i < n; i++) if (i % 6 !== 5) o.rod([-w / 2 + 0.02, 0.04 + i * (h - 0.08) / (n - 1), 0.012], [w / 2 - 0.02, 0.04 + i * (h - 0.08) / (n - 1), 0.012], 0.011, o.m); },
   waschmaschine(o) { const { w, d, h } = o; o.soft(w, h, d - 0.02, 0, 0, -0.01, o.m, 0.02, 0.008); const z = d / 2 - 0.01, r = Math.min(w, h) * 0.29, y = h * 0.47; o.ring(r, 0.025, 0, y, z, o.chrome); o.disc(r, 0, y, z + 0.004, o.screen); o.add(w - 0.04, 0.1, 0.006, 0, h - 0.08, z, o.grey); o.rod([w * 0.02, h - 0.08, z], [w * 0.02, h - 0.08, z + 0.025], 0.03, o.chrome); o.add(0.14, 0.05, 0.004, w * 0.28, h - 0.08, z + 0.005, o.black); },
   trockner(o) { OBJ.waschmaschine(o); },
+  waschturm(o) { const h = o.h / 2 - 0.02; OBJ.waschmaschine({ ...o, h }); o.add(o.w, 0.03, o.d - 0.03, 0, o.h / 2 - 0.005, -0.015, o.grey); o.lift(() => OBJ.waschmaschine({ ...o, h }), o.h / 2 + 0.02); },
+  ausguss(o) { const { w, d, h } = o; o.holed(w, d, 0.03, w - 0.07, d - 0.09, 0.05, 0, 0.015, h - 0.3, h, o.m); o.add(w - 0.05, 0.02, d - 0.07, 0, h - 0.29, 0.015); o.soft(w, 0.12, 0.03, 0, h, -d / 2 + 0.015, o.m, 0.01, 0.01); o.cyl(0.025, h - 0.279, h - 0.274, 0, 0.02, o.chrome); for (let i = 0; i < 7; i++) o.rod([-w * 0.4, h + 0.008, -d * 0.1 + i * d * 0.08], [w * 0.4, h + 0.008, -d * 0.1 + i * d * 0.08], 0.004, o.chrome); o.cyl(0.02, h - 0.55, h - 0.3, 0, 0, o.white); o.rod([0, h - 0.55, 0], [0, h - 0.55, -d / 2], 0.02, o.white); o.rod([0, h + 0.3, -d / 2], [0, h + 0.3, -d / 2 + 0.16], 0.012, o.chrome); o.rod([0, h + 0.3, -d / 2 + 0.16], [0, h + 0.24, -d / 2 + 0.17], 0.012, o.chrome); },
+  gefriertruhe(o) { const { w, d, h } = o; o.soft(w, h - 0.12, d, 0, 0.03, 0, o.m, 0.03, 0.01); o.add(w - 0.06, 0.03, d - 0.06, 0, 0.015, 0, o.black); o.soft(w + 0.01, 0.085, d + 0.01, 0, h - 0.085, 0, o.light, 0.04, 0.02); o.soft(0.26, 0.03, 0.03, 0, h - 0.075, d / 2 + 0.015, o.black, 0.01, 0.006); o.add(0.16, 0.05, 0.004, w * 0.32, 0.12, d / 2 + 0.002, o.black); },
+  werkbank(o) { const { w, d, h } = o; o.soft(w, 0.06, d, 0, h - 0.06, 0, o.m, 0.01, 0.006); for (const x of [-1, 1]) for (const z of [-1, 1]) o.add(0.06, h - 0.06, 0.06, x * (w / 2 - 0.06), (h - 0.06) / 2, z * (d / 2 - 0.06), o.black); o.add(w - 0.1, 0.025, d - 0.12, 0, 0.2, 0, o.dark); o.cab(w * 0.24, w * 0.36, h - 0.42, h - 0.07, { rows: 3, cols: 1, d: d - 0.08, z: 0, m: mat('#a43c36') });
+    o.soft(0.12, 0.1, 0.14, -w * 0.36, h, d * 0.24, mat('#33507a'), 0.01, 0.01); o.soft(0.14, 0.05, 0.05, -w * 0.36, h + 0.05, d * 0.44, mat('#33507a'), 0.01, 0.006); o.rod([-w * 0.36 - 0.08, h + 0.03, d * 0.54], [-w * 0.36 + 0.08, h + 0.03, d * 0.54], 0.007, o.chrome); o.soft(0.36, 0.14, 0.18, -w * 0.05, 0.215, 0, mat('#33507a'), 0.02, 0.01); },
+  waeschestaender(o) { const { w, d, h } = o; for (const x of [-0.3, 0.3]) for (const z of [-1, 1]) o.rod([x * w, 0, z * d / 2], [x * w * 0.92, h * 0.93, -z * d * 0.42], 0.011, o.m); for (const z of [-1, 1]) { o.rod([-0.3 * w, 0.02, z * d / 2], [0.3 * w, 0.02, z * d / 2], 0.01, o.m); o.rod([-0.29 * w, h * 0.92, z * d * 0.44], [0.29 * w, h * 0.92, z * d * 0.44], 0.01, o.m); for (const x of [-1, 1]) o.rod([x * 0.29 * w, h * 0.92, z * d * 0.44], [x * w / 2, h, z * d * 0.4], 0.009, o.m); }
+    for (let i = 0; i < 9; i++) o.rod([-0.29 * w, h * 0.92, -d * 0.36 + i * d * 0.09], [0.29 * w, h * 0.92, -d * 0.36 + i * d * 0.09], 0.003, o.grey); for (const x of [-1, 1]) for (let i = 0; i < 3; i++) o.rod([x * (0.35 + i * 0.07) * w, h * 0.94 + i * h * 0.03, -d * 0.4], [x * (0.35 + i * 0.07) * w, h * 0.94 + i * h * 0.03, d * 0.4], 0.003, o.grey); for (const [x, c, l] of [[-0.16, '#7fa3b8', 0.42], [0.03, '#e3ddd0', 0.5], [0.2, '#a9443c', 0.36]]) o.soft(w * 0.15, l, 0.02, x * w, h * 0.92 - l, d * 0.09, mat(c, { roughness: 1 }), 0.005, 0.004); },
+  buegelbrett(o) { const { w, d, h } = o, s = new THREE.Shape(), r = d / 2 - 0.01; s.moveTo(-w / 2 + 0.02, -r); s.lineTo(w / 2 - 0.45, -r); s.quadraticCurveTo(w / 2 - 0.05, -r * 0.8, w / 2, 0); s.quadraticCurveTo(w / 2 - 0.05, r * 0.8, w / 2 - 0.45, r); s.lineTo(-w / 2 + 0.02, r); o.ext(s, h - 0.035, 0.035, 0.008, o.m, 0, 0); for (const z of [-1, 1]) { o.rod([-w * 0.32, 0.01, z * d * 0.4], [w * 0.22, h - 0.04, z * d * 0.18], 0.012, o.white); o.rod([w * 0.3, 0.01, z * d * 0.3], [-w * 0.24, h - 0.04, z * d * 0.14], 0.012, o.white); } o.rod([-w * 0.32, 0.012, -d * 0.45], [-w * 0.32, 0.012, d * 0.45], 0.012, o.white); o.rod([w * 0.3, 0.012, -d * 0.35], [w * 0.3, 0.012, d * 0.35], 0.012, o.white);
+    o.soft(0.22, 0.03, 0.11, -w * 0.36, h, 0, o.black, 0.05, 0.005); o.soft(0.16, 0.06, 0.07, -w * 0.37, h + 0.03, 0, mat('#4b7fae'), 0.03, 0.015); },
   // Elektro
   steckdose(o) { o.plates(); }, schalter(o) { o.plates(); }, netzwerk(o) { o.plates(); }, tvdose(o) { o.plates(); },
   lampe(o) { const r = Math.max(o.w, o.d) / 2; o.cyl(r, o.h * 0.35, o.h, 0, 0, o.white, r, 36); o.cyl(r * 0.96, 0, o.h * 0.35, 0, 0, o.glow, r * 0.8, 36); },
@@ -8635,6 +8978,11 @@ const WHITE = '#f6f7f8', OBJ = {
   wandlampe(o) { o.soft(o.w * 0.7, o.h, 0.03, 0, 0, -o.d / 2 + 0.015, o.chrome, 0.01, 0.005); o.cyl(o.w / 2, o.h * 0.15, o.h * 0.85, 0, 0.01, o.glow); },
   stehlampe(o) { const r = Math.min(o.w, o.d) / 2; o.cyl(r * 0.8, 0, 0.025, 0, 0, o.black); o.cyl(0.012, 0, o.h - 0.1, 0, 0, o.black); o.cyl(r, o.h - 0.3, o.h, 0, 0, o.glow, r * 0.7, 32, true); },
   rauchmelder(o) { const r = Math.max(o.w, o.d) / 2; o.cyl(r * 0.8, 0, o.h, 0, 0, o.m, r, 32); o.disc(0.006, r * 0.4, o.h * 0.1, 0, mat('#e33')); },
+  feuchtraum(o) { const { w, d, h } = o; o.soft(w, h * 0.45, d, 0, h * 0.55, 0, o.m, 0.02, 0.006); o.soft(w - 0.04, h * 0.6, d * 0.86, 0, 0, 0, o.glow, 0.03, 0.02); for (const x of [-1, 1]) for (const z of [-1, 1]) o.add(0.03, h * 0.35, 0.006, x * w * 0.3, h * 0.55, z * d / 2, o.chrome); },
+  strahler(o) { const { w, d, h } = o, n = Math.max(2, Math.round(w / 0.35)); o.add(w, 0.025, 0.035, 0, h - 0.0125, 0); for (let i = 0; i < n; i++) { const x = -w / 2 + w / n * (i + 0.5), t = i % 2 ? 0.05 : -0.05; o.cyl(0.008, h - 0.07, h - 0.025, x, 0, o.m); o.rod([x - t * 0.4, h - 0.07, -0.02], [x + t, 0.02, 0.05], 0.034, o.m); const g = o.ball(0.03, x + t, 0.022, 0.05, o.glow); g.scale.y = 0.5; } },
+  ventilator(o) { const r = Math.min(o.w, o.d) / 2, h = o.h; o.cyl(0.07, h - 0.04, h, 0, 0, o.chrome); o.cyl(0.014, h * 0.5, h - 0.04, 0, 0, o.chrome); o.cyl(0.1, h * 0.25, h * 0.55, 0, 0, o.chrome, 0.11, 28); o.cyl(0.07, 0.02, h * 0.25, 0, 0, o.glow, 0.09, 28); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4, b = o.add(r - 0.12, 0.01, 0.14, Math.cos(a) * (r / 2 + 0.06), h * 0.42, -Math.sin(a) * (r / 2 + 0.06), mat('#a07850')); b.rotation.set(0.14, a, 0, 'YXZ'); } },
+  bewegung(o) { const { w, d, h } = o; o.soft(w * 0.8, h, d * 0.4, 0, 0, -d * 0.3, o.m, 0.008, 0.006); o.ball(w * 0.48, 0, h * 0.45, d * 0.05, o.white); o.add(w * 0.5, h * 0.18, 0.004, 0, h * 0.42, d * 0.05 + w * 0.47, o.grey); },
+  router(o) { const { w, d, h } = o; o.soft(w, h, d, 0, 0, 0, o.m, 0.012, 0.01); o.add(w * 0.9, 0.035, 0.003, 0, h * 0.72, d / 2 + 0.001, mat('#a43c36')); for (let i = 0; i < 5; i++) o.add(0.008, 0.008, 0.003, -w * 0.3 + i * w * 0.15, h * 0.3, d / 2 + 0.001, mat('#39c26d', { emissive: new THREE.Color('#1f9a4e'), emissiveIntensity: 0.8 })); },
   zaehler(o) {   // Zählerschrank: Türen zu oder offen mit Zählern, Automaten und Klemmen
     const { w, d, h, it } = o, n = zsCols(it), Z = +optVal(it, 'zp'), open = it.tuer === 'auf', dn = w > 0.6 ? 2 : 1, dw = w / dn;
     const leaf = (sd, x0) => { const g = o.g, L = new THREE.Group(); L.position.set(x0, h / 2, d / 2); const b = box(dw - 0.006, h - 0.01, 0.018, o.m); b.position.x = sd * (dw / 2 - 0.003); L.add(b); const k = box(0.022, 0.1, 0.012, o.black); k.position.set(sd * (dw - 0.035), 0, 0.014); L.add(k); L.rotation.y = open ? -sd * 1.85 : 0; g.add(L); };
@@ -8666,6 +9014,20 @@ const WHITE = '#f6f7f8', OBJ = {
   therme(o) { const { w, d, h } = o; o.soft(w, h, d, 0, 0, 0, o.m, 0.03, 0.015); o.add(w * 0.4, 0.08, 0.004, 0, h * 0.2, d / 2 + 0.002, o.screen); for (let i = -2; i <= 2; i++) o.cyl(0.011, -0.25, 0, i * w * 0.16, -d / 4, mat('#b87333', { metalness: 0.5, roughness: 0.4 })); o.cyl(0.05, h, h + 0.35, 0, -0.04, o.white); },
   speicher(o) { const r = Math.min(o.w, o.d) / 2; o.cyl(r, 0.06, o.h - 0.05, 0, 0, o.m, r, 40); o.cyl(r, o.h - 0.05, o.h, 0, 0, o.dark, r * 0.8, 40); o.cyl(r * 0.8, 0, 0.06, 0, 0, o.black); o.disc(0.04, 0, o.h * 0.65, r + 0.002, o.white); for (const y of [0.25, 0.6, 0.8]) o.rod([0, o.h * y, -r + 0.02], [0, o.h * y, -r - 0.08], 0.016, mat('#b87333', { metalness: 0.5, roughness: 0.4 })); },
   // Sonstiges
+  heizkessel(o) { const { w, d, h } = o; o.soft(w, h - 0.06, d, 0, 0.06, 0, o.m, 0.03, 0.012); o.add(w - 0.08, 0.06, d - 0.08, 0, 0.03, 0, o.black); o.soft(w * 0.8, h * 0.34, 0.03, 0, h * 0.16, d / 2 + 0.01, mat('#a43c36'), 0.01, 0.008); o.soft(w * 0.8, h * 0.2, 0.03, 0, h * 0.56, d / 2 + 0.01, mat('#a43c36'), 0.01, 0.008); for (const y of [0.33, 0.66]) o.rod([w * 0.3, h * y - 0.05, d / 2 + 0.05], [w * 0.3, h * y + 0.05, d / 2 + 0.05], 0.01, o.black); o.add(w * 0.4, 0.1, 0.008, 0, h * 0.88, d / 2 + 0.002, o.screen); o.cyl(0.075, h * 0.72, h * 0.72 + 0.5, w * 0.2, -d / 2 - 0.02, o.steel); for (const x of [-1, 1]) o.cyl(0.018, h, h + 0.18, -w * 0.2 + x * 0.09, -d * 0.3, mat('#b87333', { metalness: 0.5, roughness: 0.4 })); },
+  lueftung(o) { const { w, d, h } = o; o.soft(w, h, d, 0, 0, 0, o.m, 0.02, 0.01); o.add(w * 0.9, 0.004, 0.004, 0, h * 0.5, d / 2 + 0.001, o.grey); o.add(w * 0.24, 0.07, 0.005, w * 0.25, h * 0.86, d / 2 + 0.002, o.screen); for (let i = 0; i < 4; i++) o.cyl(0.075, h, h + 0.16, -w * 0.36 + i * w * 0.24, 0, i % 2 ? mat('#4b7fae') : mat('#b5654a'), 0.075, 24); },
+  hauswasser(o) { const { w, d, h } = o, y = h * 0.62, z = 0, cu = mat('#b87333', { metalness: 0.5, roughness: 0.4 }); o.rod([-w / 2, y, z], [w / 2, y, z], 0.018, cu); o.cyl(0.05, y - 0.035, y + 0.045, -w * 0.18, z, mat('#33507a'), 0.05, 24); o.cyl(0.04, y + 0.045, y + 0.055, -w * 0.18, z, o.white, 0.04, 24); for (const x of [-0.38, 0.02, 0.4]) { o.cyl(0.024, y - 0.03, y + 0.03, x * w, z, o.chrome); o.add(0.09, 0.012, 0.022, x * w, y + 0.05, z, mat('#a43c36')); } o.cyl(0.045, y - 0.24, y - 0.03, w * 0.22, z, o.glass, 0.045, 24); o.cyl(0.03, y - 0.22, y - 0.05, w * 0.22, z, o.white, 0.03, 20); o.cyl(0.05, y - 0.03, y + 0.03, w * 0.22, z, o.black, 0.05, 24); for (const x of [-0.28, 0.32]) o.rod([x * w, y, z], [x * w, y, -d / 2], 0.01, o.grey); },
+  wechselrichter(o) { const { w, d, h } = o; o.soft(w, h, d, 0, 0, 0, o.m, 0.03, 0.015); o.add(w * 0.4, h * 0.16, 0.005, 0, h * 0.72, d / 2 + 0.001, o.screen); o.disc(0.012, 0, h * 0.55, d / 2 + 0.003, mat('#39c26d', { emissive: new THREE.Color('#1f9a4e'), emissiveIntensity: 0.8 })); for (let i = 0; i < 9; i++) o.add(0.006, h * 0.9, 0.02, -w * 0.4 + i * w * 0.1, h / 2, -d / 2 - 0.005, o.grey); for (let i = 0; i < 4; i++) o.cyl(0.012, -0.05, 0.005, -w * 0.3 + i * w * 0.2, 0, o.black); },
+  batterie(o) { const { w, d, h } = o, n = Math.max(2, Math.round(h / 0.4)); for (let i = 0; i < n; i++) o.soft(w, h / n - 0.008, d, 0, i * h / n, 0, o.m, 0.025, 0.012); o.add(w * 0.05, h * 0.5, 0.004, -w * 0.36, h * 0.55, d / 2 + 0.001, mat('#39c26d', { emissive: new THREE.Color('#1f9a4e'), emissiveIntensity: 0.8 })); },
+  // Garten
+  motorrad(o) { const d = o.d, r = 0.31, z = d / 2 - r - 0.03; for (const q of [-1, 1]) { for (const [R, t, mm] of [[r - 0.06, 0.06, o.black], [r - 0.14, 0.014, o.chrome]]) { const k = o.ring(R, t, 0, r, q * z, mm); k.rotation.y = Math.PI / 2; } o.rod([-0.06, r, q * z], [0.06, r, q * z], 0.05, o.chrome); } o.soft(0.3, 0.32, 0.46, 0, 0.26, -0.02, o.steel, 0.05, 0.03); o.soft(0.32, 0.24, 0.52, 0, 0.62, 0.2, o.m, 0.12, 0.08); o.soft(0.28, 0.11, 0.66, 0, 0.7, -0.34, o.black, 0.1, 0.04); o.soft(0.16, 0.09, 0.3, 0, 0.72, -0.76, o.m, 0.06, 0.03);
+    for (const x of [-1, 1]) { o.rod([x * 0.1, r, z], [x * 0.1, 0.92, z - 0.34], 0.022, o.chrome); o.rod([x * 0.09, r, -z], [x * 0.09, 0.42, -0.1], 0.02, o.black); o.rod([x * 0.08, 0.98, z - 0.38], [x * o.w / 2, 1.0, z - 0.5], 0.014, o.black); o.rod([x * 0.17, 0.3, 0.1], [x * 0.19, 0.36, -z + 0.08], 0.035, o.chrome); } o.ball(0.1, 0, 0.84, z - 0.24, o.chrome); const l = o.ball(0.085, 0, 0.84, z - 0.2, o.glow); l.scale.z = 0.8; },
+  liege(o) { const { w, d, h } = o, y = h * 0.72, b = d * 0.34; for (const x of [-1, 1]) o.add(0.05, 0.06, d, x * (w / 2 - 0.025), y - 0.03, 0); for (const x of [-1, 1]) for (const z of [-0.36, 0.4]) o.add(0.05, y - 0.05, 0.05, x * (w / 2 - 0.03), (y - 0.05) / 2, z * d); const n = Math.round((d - b) / 0.09); for (let i = 0; i < n; i++) o.add(w - 0.08, 0.02, 0.06, 0, y, -d / 2 + b + (i + 0.5) * (d - b) / n); o.soft(w - 0.06, 0.07, d - b - 0.02, 0, y + 0.012, b / 2, mat('#e3ddd0', { roughness: 1 }), 0.04, 0.025);
+    const q = o.soft(w - 0.06, 0.07, b * 1.12, 0, y, -d / 2 + b / 2, mat('#e3ddd0', { roughness: 1 }), 0.04, 0.025); q.rotation.x = -Math.PI / 2 + 0.6; q.position.y = y + Math.sin(0.6) * b / 2; },
+  grill(o) { const r = Math.min(o.w, o.d) / 2, h = o.h, y = h * 0.72; const a = o.ball(r * 0.92, 0, y, 0); a.scale.y = 0.62; o.ring(r * 0.93, 0.012, 0, y, 0, o.chrome, true); o.rod([-0.06, y + r * 0.62, 0], [0.06, y + r * 0.62, 0], 0.012, o.dark); for (let i = 0; i < 3; i++) { const t = i * Math.PI * 2 / 3 + Math.PI / 2; o.rod([Math.cos(t) * r * 0.5, y - r * 0.4, Math.sin(t) * r * 0.5], [Math.cos(t) * r * 0.9, i ? 0.07 : 0, Math.sin(t) * r * 0.9], 0.012, o.chrome); if (i) o.rod([Math.cos(t) * r * 0.9 - 0.02, 0.07, Math.sin(t) * r * 0.9], [Math.cos(t) * r * 0.9 + 0.02, 0.07, Math.sin(t) * r * 0.9], 0.07, o.black); } o.cyl(r * 0.45, 0.3, 0.31, 0, 0, o.chrome); },
+  schirm(o) { const r = Math.min(o.w, o.d) / 2, h = o.h; o.cyl(0.25, 0, 0.06, 0, 0, o.dark, 0.23, 28); o.cyl(0.02, 0.06, h - 0.02, 0, 0, o.white); o.cyl(r, h - r * 0.32, h, 0, 0, mat(o.it.color, { side: THREE.DoubleSide, roughness: 0.95 }), 0.03, 8, true); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; o.rod([0, h - 0.03, 0], [Math.sin(a) * r * 0.99, h - r * 0.32 - 0.006, Math.cos(a) * r * 0.99], 0.008, o.white); } },
+  tonne(o) { const { w, d, h } = o, a = new THREE.CylinderGeometry(w * 0.68, w * 0.56, h - 0.17, 4, 1); a.rotateY(Math.PI / 4); const b = new THREE.Mesh(a, o.m); b.scale.z = d * 0.86 / w; b.position.set(0, (h - 0.17) / 2 + 0.06, 0.02); b.castShadow = b.receiveShadow = true; o.g.add(b); o.soft(w, 0.07, d * 0.92, 0, h - 0.11, 0.02, mat('#33507a'), 0.05, 0.03); o.rod([-w * 0.34, h - 0.13, -d / 2 + 0.02], [w * 0.34, h - 0.13, -d / 2 + 0.02], 0.016, o.black); for (const x of [-1, 1]) o.rod([x * w * 0.36, 0.1, -d * 0.36], [x * w * 0.47, 0.1, -d * 0.36], 0.1, o.black); },
+  hecke(o) { const { w, d, h } = o, n = Math.max(2, Math.round(w / 0.32)), m = Math.max(2, Math.round(h / 0.34)); o.soft(w * 0.96, h * 0.95, d * 0.82, 0, 0.02, 0, o.dark, 0.08, 0.06); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) for (const z of [-1, 1]) { const b = o.ball(1, -w / 2 + w * (i + 0.5) / n + (j % 2 ? 0.04 : -0.04), h * (j + 0.5) / m, z * d * 0.27, (i * 2 + j + (z > 0 ? 1 : 0)) % 3 ? o.m : o.light, 1); b.scale.set(w / n * 0.62, h / m * 0.62, d * 0.25); } },
   pflanze(o) { const r = Math.min(o.w, o.d) / 2, h = o.h; o.cyl(r * 0.5, 0, h * 0.28, 0, 0, mat('#9a6b4f'), r * 0.62); o.cyl(r * 0.56, h * 0.265, h * 0.275, 0, 0, mat('#4a3526')); for (let i = 0; i < 13; i++) { const a = i * 2.4, t = 0.45 + (i % 5) * 0.12, R = r * (0.35 + (i % 3) * 0.22), y = h * t; o.rod([0, h * 0.27, 0], [Math.cos(a) * R, y, Math.sin(a) * R], 0.006, o.dark); const l = o.ball(1, Math.cos(a) * R, y, Math.sin(a) * R, i % 2 ? o.m : o.light); l.scale.set(r * 0.34, h * 0.05, r * 0.17); l.rotation.set(0, -a, 0.5); } },
   baum(o) { const r = Math.min(o.w, o.d) / 2, h = o.h; o.cyl(h * 0.035, 0, h * 0.5, 0, 0, mat('#6f5138'), h * 0.02); [[0, 0.7, 0, 0.8], [0.4, 0.58, 0.2, 0.55], [-0.35, 0.6, -0.3, 0.6], [0.05, 0.86, -0.1, 0.5], [-0.1, 0.56, 0.42, 0.5]].forEach(([x, y, z, k], i) => { const b = o.ball(r * k, x * r, h * y, z * r, i % 2 ? o.light : o.m, 1); b.scale.y = 0.85; }); },
   teppich(o) { o.soft(o.w, 0.012, o.d, 0, 0, 0, o.m, 0.02, 0.002); o.soft(o.w - 0.16, 0.004, o.d - 0.16, 0, 0.011, 0, o.light, 0.02, 0.001); },
@@ -8681,7 +9043,7 @@ function itemMesh(it) {
   const metal = { roughness: 0.25, metalness: 0.75 };
   const o = { it, g, w, d, h: hh, m: mat(it.color, { roughness: 0.7 }), dark: mat(tone(it.color, -0.22)), light: mat(tone(it.color, 0.18)), white: mat(WHITE, { roughness: 0.6 }), grey: mat('#c9ced4'), black: mat('#23272e', { roughness: 0.55 }),
     chrome: mat('#c4cad0', metal), steel: mat('#b4bac0', { roughness: 0.4, metalness: 0.55 }), top: mat('#6b6257', { roughness: 0.5 }), screen: mat('#14181e', { roughness: 0.12, metalness: 0.3 }), mirror: mat('#dbe6ec', { roughness: 0.05, metalness: 0.6 }),
-    glow: mat('#fff3d6', { emissive: new THREE.Color('#ffdf9a'), emissiveIntensity: 0.9 }) };
+    glass: mat('#cfe8ee', { transparent: true, opacity: 0.28, roughness: 0.05, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false }), glow: mat('#fff3d6', { emissive: new THREE.Color('#ffdf9a'), emissiveIntensity: 0.9 }) };
   o.add = (bw, bh, bd, x, y, z, mm = o.m) => { const b = box(bw, bh, bd, mm); b.position.set(x, y, z); g.add(b); return b; };
   o.cyl = (r, y0, y1, x, z, mm = o.m, r1 = r, seg = 20, open = false) => put(new THREE.CylinderGeometry(r1, r, Math.max(1e-3, y1 - y0), seg, 1, open), mm, x, (y0 + y1) / 2, z);
   o.ball = (r, x, y, z, mm = o.m, lod = 0) => put(lod ? new THREE.IcosahedronGeometry(r, 2) : new THREE.SphereGeometry(r, 14, 10), mm, x, y, z);
@@ -8698,6 +9060,12 @@ function itemMesh(it) {
     for (let i = 0; i < c.cols; i++) for (let j = 0; j < c.rows; j++) { const fx = x - cw / 2 + fw * (i + 0.5), fy = y0 + fh * (j + 0.5), zf = z + cd / 2; o.add(fw - 0.005, fh - 0.005, 0.018, fx, fy, zf - 0.009, mm);
       if (c.rows > 1) o.rod([fx - Math.min(0.08, fw * 0.25), fy + fh * 0.22, zf + 0.018], [fx + Math.min(0.08, fw * 0.25), fy + fh * 0.22, zf + 0.018], 0.005, o.chrome);
       else { const s = i % 2 ? -1 : 1, hx = fx + s * (fw / 2 - 0.04), hy = y0 > 1.2 ? y0 + 0.14 : Math.min(y1 - 0.14, 1.05); o.rod([hx, hy - 0.07, zf + 0.018], [hx, hy + 0.07, zf + 0.018], 0.005, o.chrome); } } };
+  o.cabX = (x0, x1, z0, z1, y0, y1, n) => {   // Schrankteil an der Seitenwand: Rücken bei x0, Fronten bei x1
+    const s = Math.sign(x1 - x0), cw = (z1 - z0) / n, y = (y0 + y1) / 2; o.add(Math.abs(x1 - x0) - 0.02, y1 - y0, z1 - z0, (x0 + x1) / 2 - s * 0.01, y, (z0 + z1) / 2, o.dark);
+    for (let i = 0; i < n; i++) { const z = z0 + cw * (i + 0.5), hy = Math.min(y1 - 0.14, 1.05), hz = z + (i % 2 ? -1 : 1) * (cw / 2 - 0.04); o.add(0.018, y1 - y0 - 0.005, cw - 0.005, x1 - s * 0.009, y, z); o.rod([x1 + s * 0.018, hy - 0.07, hz], [x1 + s * 0.018, hy + 0.07, hz], 0.005, o.chrome); } };
+  o.side = () => it.mir ? -1 : 1;   // über Eck: 1 = Seitenteil links
+  o.legs = (r, h1, ix, iz, mm = o.black, y0 = 0) => { for (const a of [-1, 1]) for (const b of [-1, 1]) o.cyl(r, y0, h1, a * (w / 2 - ix), b * (d / 2 - iz), mm); };
+  o.lift = (fn, dy) => { const n = g.children.length; fn(); for (const c of g.children.slice(n)) c.position.y += dy; };
   o.tap = (x, y, z, th, l) => { o.cyl(0.014, y, y + th, x, z, o.chrome); o.rod([x, y + th, z], [x, y + th - 0.01, z + l], 0.011, o.chrome); o.rod([x, y + th - 0.01, z + l], [x, y + th - 0.04, z + l], 0.011, o.chrome); o.rod([x, y + th, z], [x, y + th + 0.035, z - 0.01], 0.007, o.chrome); };
   o.hob = (x, y, z, bw = 0.58, bd = 0.5) => { o.soft(bw, 0.01, bd, x, y, z, o.screen, 0.01, 0.002); for (const [a, b, r] of [[-1, -1, 0.07], [1, -1, 0.09], [-1, 1, 0.09], [1, 1, 0.07]]) { const t = o.ring(r, 0.0015, x + a * bw * 0.23, y + 0.0105, z + b * bd * 0.23, o.grey, true); t.castShadow = false; } };
   o.shower = () => { const x = it.mir ? w * 0.18 : -w * 0.18, z = -d / 2; o.cyl(0.01, 1.05, 2.12, x, z + 0.05, o.chrome); o.rod([x, 2.12, z + 0.05], [x, 2.12, z + 0.38], 0.01, o.chrome); o.cyl(0.11, 2.08, 2.095, x, z + 0.38, o.chrome, 0.11, 32); o.rod([x - 0.14, 1.08, z + 0.05], [x + 0.14, 1.08, z + 0.05], 0.022, o.chrome); o.rod([x + 0.03, 1.5, z + 0.07], [x + 0.03, 1.72, z + 0.1], 0.012, o.chrome); };
@@ -8832,7 +9200,7 @@ function renderElevBar() {
     btn('⇄' + (elevMobile() ? '' : ' Rückseite'), elevFlip, false, 'Andere Seite dieser Wand zeigen'), btn('⚡' + (elevMobile() ? '' : ' Leitungszonen'), () => { elev.zones = !elev.zones; renderElevBar(); requestDraw(); }, elev.zones, 'Übliche Installationszonen einblenden')));
   if (viewOnly()) { elev.tool = null; elevHint(); return; }
   const pick = k => { elev.tool = elev.tool === k ? null : k; gangPick(k); if (elev.tool) { selection = { kind: 'wall', id: g.w.id }; renderPanel(); closeSheetOnMobile(); } renderElevBar(); requestDraw(); };
-  const more = h('select', { title: 'Weitere Objekte an die Wand setzen' }, h('option', { value: '' }, '+ mehr …'), LIB.map(c => h('optgroup', { label: c.cat }, c.items.filter(i => i.z !== 'ceil' && !/treppe|schornstein|auto|baum/.test(i.key)).map(i => h('option', { value: i.key }, i.ic + ' ' + i.name)))));
+  const more = h('select', { title: 'Weitere Objekte an die Wand setzen' }, h('option', { value: '' }, '+ mehr …'), LIB.filter(c => !/^Garten/.test(c.cat)).map(c => h('optgroup', { label: c.cat }, c.items.filter(i => i.z !== 'ceil' && !/treppe|schornstein|auto|baum/.test(i.key)).map(i => h('option', { value: i.key }, i.ic + ' ' + i.name)))));
   const std = ELEV_TOOLS.some(([k]) => k === elev.tool); more.value = elev.tool && !std ? elev.tool : ''; more.onchange = () => { elev.tool = more.value || null; gangPick(elev.tool); renderElevBar(); requestDraw(); };
   el.append(h('div', { class: 'erow escroll' }, ELEV_TOOLS.map(([k, l]) => btn(l, () => pick(k), elev.tool === k)), more));
   const op = $('#elevOpts'); op.innerHTML = ''; if (elev.tool) op.append(h('div', { class: 'erow' }, gangKey(elev.tool) ? [h('span', { class: 'muted' }, gangOpts(elev.tool)[0]), ...gangOpts(elev.tool)[1].map(([n, l]) => btn(l, () => { elev.gang = n; renderElevBar(); requestDraw(); }, elev.gang === n)), elev.gang > 1 ? btn('↕ Senkrecht', () => { elev.vert = !gangVert(elev.tool); renderElevBar(); requestDraw(); }, gangVert(elev.tool)) : null] : null,
@@ -8934,7 +9302,8 @@ function elevRefs(g, q, ops) {
   return { a, b, left: Math.max(0, ...hit.filter(o => o.b <= a + 1e-6).map(o => o.b)), right: Math.min(g.L, ...hit.filter(o => o.a >= b - 1e-6).map(o => o.a)) };
 }
 const elevAxis = g => Math.abs(g.u.x) > 0.999 ? 'h' : Math.abs(g.u.y) > 0.999 ? 'v' : null;
-function elevHold(g, it) { const ax = elevAxis(g), H = ax && holdOf(it, ax); return H && !H.h.auto ? H.h : null; }
+function elevHold(g, it) { const ax = elevAxis(g), d = ax && [-1, 1].find(d => dimSide(it, ax, d)); return d ? { ...fixSide(it, ax, d), dir: d } : null; }
+const elevStuck = (g, it) => elevHold(g, it) || (elevAxis(g) && bothFix(it, elevAxis(g)));   // lässt sich entlang der Wand nicht schieben
 // Öffnung in der Wandansicht: geltendes Maß, umgerechnet auf X (k = linke/rechte Kante aus Sicht des Betrachters)
 function elevOpenMeas(g, o) { const M = openMeas(g.f, o); if (!M) return null; const p = g.P(0), q = g.P(1), sg = Math.sign((q.x - p.x) * M.X.u.x + (q.y - p.y) * M.X.u.y) || 1; return { ...M, sg, ref: g.at(M.X.B(M.t)), pos: g.at(M.X.B(M.m)), is: (ref, k) => M.k * sg === k && Math.abs(g.at(M.X.B(M.t)) - ref) < 0.003 }; }
 function elevSelDims(c, g, q, ops, px, pz) {
@@ -8960,7 +9329,7 @@ function elevNew(g, key, X, Z) {   // neues Objekt an der Wand; X, Z = gewünsch
   if (L.z != null && !['heizung', 'meterriss', 'hkv'].includes(key)) it.z = r3(clamp(Z - it.h / 2, 0, Math.max(0, g.H - it.h)) + (g.room ? 0 : g.lv)); else it.z = L.z || 0;
   elevMoveItem(g, it, clamp(X, Math.min(it.w / 2, g.L / 2), Math.max(g.L - it.w / 2, g.L / 2)), it.d / 2); return it;
 }
-function elevMoveItem(g, it, X, off) { const p = g.P(X), m = { x: g.n.x * g.k, y: g.n.y * g.k }; if (off == null) off = (it.x - g.P(0).x) * m.x + (it.y - g.P(0).y) * m.y; it.x = r3(p.x + m.x * off); it.y = r3(p.y + m.y * off); }
+function elevMoveItem(g, it, X, off) { if (it.anc && elevAxis(g)) for (const d of [-1, 1]) delete it.anc[elevAxis(g) + d]; const p = g.P(X), m = { x: g.n.x * g.k, y: g.n.y * g.k }; if (off == null) off = (it.x - g.P(0).x) * m.x + (it.y - g.P(0).y) * m.y; it.x = r3(p.x + m.x * off); it.y = r3(p.y + m.y * off); }
 function elevSnap(g, X, Z, it, ops, items, key) {   // Fang: übliche Höhen, Flucht mit anderen Dosen, 1-cm-Raster
   const tol = (lastPtrType === 'touch' ? 16 : 9) / elev.T.s, near = (v, l) => l.filter(t => Math.abs(t - v) < tol).sort((a, b) => Math.abs(a - v) - Math.abs(b - v))[0]; elev.guides = [];
   const o = items.filter(q => q.mount && q.id !== (it && it.id)), z = near(Z, [...elevStd(key, it), ...o.map(q => r3((q.z0 + q.z1) / 2))]), x = near(X, o.filter(q => !q.lb).map(q => r3(q.c)));
@@ -9002,12 +9371,12 @@ async function elevEdit(act) {
   const name = { left: 'Abstand links', right: 'Abstand rechts', zc: 'Höhe über Boden (Mitte)', zs: 'Höhe über Fensterbank (Mitte)', z: act.kind === 'opening' ? 'Brüstungshöhe' : 'Höhe über Boden', h: 'Höhe', w: 'Breite' }[act.k], H = q.kind === 'item' && corner && elevHold(g, o), ax = elevAxis(g), D = ax === 'h' ? 'x' : 'y';
   const ref = () => { const dir = Math.sign(g.P(act.ref)[D] - o[D]) || 1; return chimGaps(g.f, o).find(e => e.ax === ax && e.dir === dir && Math.abs(e.w ? e.gap + (q.b - q.a) / 2 - Math.abs(g.P(act.ref)[D] - o[D]) : 9) < 0.03); }, can = q.kind === 'item' && corner && ax && ref();
   const r = await lenDialog(`${elName(g.f, q.kind, o)}: ${name}`, 'Neues Maß', fmt(cur), null, 'm', can ? null : 'Alles andere bleibt stehen. Rückgängig mit ↶.', { fixed: !!H, zero: true }); if (!r) return; const v = r.v;
-  if (r.unlock) { if (ax) delete o.hold[ax]; changed(); return; }
+  if (r.unlock) { if (ax && H) freeSide(o, ax, H.dir); changed(); return; }
   if (q.lb) { const hh = q.z1 - q.z0, z = v + (act.k === 'zs' ? q.lb.z0 : 0) - hh / 2; if (z < q.lb.z0 - 0.001 || z + hh > q.lb.z1 + 0.001) { toast(LB_OUT); return; } o.z = z - q.d; changed(); return; }
   if (act.k === 'left' || act.k === 'right') {
     const X = act.k === 'left' ? act.ref + v + half : act.ref - v - half; if (X - half < -0.001 || X + half > g.L + 0.001) { toast('Das passt nicht auf diese Wand.'); return; }
     if (q.kind === 'opening') { const old = [o.wallId, o.offset, o.flip, o.side]; if (!elevMoveOpening(g, o, X)) { [o.wallId, o.offset, o.flip, o.side] = old; toast('Dort geht es nicht: Dahinter stößt eine Wand an oder die Wand ist getrennt.', 4500); return; } }
-    else { elevMoveItem(g, o, X); if (ax) { if (o.hold) delete o.hold[ax]; if (corner) { const n = ref(); if (n) (o.hold = o.hold || {})[ax] = { w: n.w.id, s: n.s, dir: n.dir, v: r3(n.gap) }; } } }
+    else { elevMoveItem(g, o, X); if (ax) { for (const d of [-1, 1]) freeSide(o, ax, d); if (corner) { const n = ref(); if (n) (o.hold = o.hold || {})[ax] = { w: n.w.id, s: n.s, dir: n.dir, v: r3(n.gap) }; } } }
   } else if (act.k === 'zc' || act.k === 'z') { const z = act.k === 'zc' ? v - (q.z1 - q.z0) / 2 : v; if (z < -0.001 || z + (q.z1 - q.z0) > g.H + 0.001) { toast('Das passt nicht in die Wandhöhe.'); return; } if (q.kind === 'opening') o.sill = r3(Math.max(0, z - q.d)); else o.z = r3(Math.max(0, z - q.d)); }
   else if (act.k === 'h') { if (q.z0 + v > g.H + 0.001 || v < 0.1) { toast('Das passt nicht in die Wandhöhe.'); return; } o.height = r3(v); }
   else if (act.k === 'w') { if (v < 0.2 || v > g.L) { toast('Das passt nicht auf diese Wand.'); return; } if (openFixed(o)) { if (setOpenWidth(g.f, o, r3(v))) changed(); return; } o.width = r3(v); if (!elevMoveOpening(g, o, clamp(q.c, v / 2, g.L - v / 2))) toast('Etwas verschoben, weil dahinter eine Wand anstößt.', 4000); }
@@ -9016,7 +9385,7 @@ async function elevEdit(act) {
 function elevNudge(dx, dz) {   // Pfeiltasten: ausgewähltes Element verschieben
   const g = elevGeom(), q = g && elevSel(g, [...elevItems(g), ...elevOpenings(g)]); if (!q) return false; const half = (q.b - q.a) / 2, X = clamp(q.c + dx, half, g.L - half), hh = q.z1 - q.z0;
   if (q.kind === 'opening') { if (dx) { if (openFixed(q.o)) { toast(OPEN_FIXED); return true; } elevMoveOpening(g, q.o, X); } if (dz && q.o.type === 'window') q.o.sill = r3(Math.max(0, clamp(q.z0 + dz, 0, g.H - hh) - q.d)); }
-  else { if (q.lb) { if (dx) q.o.lb = { ...q.o.lb, ...elevLb(g, q.lb, q.lb.c + dx) }; } else if (dx) { if (elevHold(g, q.o)) { toast('Der Abstand ist fest. Maß antippen zum Ändern oder Lösen.'); return true; } elevMoveItem(g, q.o, X); autoHold(g.f, q.o); } if (dz) q.o.z = r3(clamp(q.z0 + dz, 0, Math.max(0, g.H - hh)) - q.d); }
+  else { if (q.lb) { if (dx) q.o.lb = { ...q.o.lb, ...elevLb(g, q.lb, q.lb.c + dx) }; } else if (dx) { if (elevStuck(g, q.o)) { toast('Der Abstand ist fest. Maß antippen zum Ändern oder Lösen.'); return true; } elevMoveItem(g, q.o, X); autoHold(g.f, q.o); } if (dz) q.o.z = r3(clamp(q.z0 + dz, 0, Math.max(0, g.H - hh)) - q.d); }
   changed(); return true;
 }
 function elevDimAt(e) {   // Maß unter dem Zeiger; mit dem Finger darf man etwas danebentippen
@@ -9051,7 +9420,7 @@ function initElevInput() {
       else if (q.lb) { delete it.lb; it.rot = elevRot(g); it.place = 'wall'; it.z = r3(z + (g.room ? 0 : g.lv)); elevMoveItem(g, it, clamp(m.X, it.w / 2, g.L - it.w / 2), it.d / 2); d.gx = 0; }
       else elevMoveItem(g, it, X);
     }
-    else { if (elevHold(g, q.o)) { if (!d.told && Math.abs(X - q.c) > 0.05) { d.told = true; toast('Der Abstand ist fest. Maß antippen zum Ändern oder Lösen.', 3500); } } else elevMoveItem(g, q.o, X); if (q.mount || q.z0 > 0.05) q.o.z = r3(clamp(Z - hh / 2, 0, Math.max(0, g.H - hh)) - q.d); else elev.guides = []; }
+    else { if (elevStuck(g, q.o)) { if (!d.told && Math.abs(X - q.c) > 0.05) { d.told = true; toast('Der Abstand ist fest. Maß antippen zum Ändern oder Lösen.', 3500); } } else elevMoveItem(g, q.o, X); if (q.mount || q.z0 > 0.05) q.o.z = r3(clamp(Z - hh / 2, 0, Math.max(0, g.H - hh)) - q.d); else elev.guides = []; }
     syncLb(g.f); dirty3d = true; requestDraw();
   });
   const end = e => {
@@ -9178,6 +9547,7 @@ async function enterProject(p) {
   if (T3.r) T3.fitted = false; dirty3d = true;
   if (isMobile()) $('#panel').classList.add('collapsed');
   refreshAll();
+  if (!viewOnly()) joinAll();
   document.title = project.name + ' – Grundrissplaner';
   requestAnimationFrame(() => { resize2D(); resize3D(); zoomFit(); });
   bauSendRooms(true);
@@ -9497,14 +9867,14 @@ function fltShow(...keys) {   // neu Gesetztes darf nicht sofort im Filter versc
   const k = keys.filter(fltOff); if (!k.length) return; k.forEach(q => delete flt.off[q]); flt.pre = ''; lsWrite('grundrissplaner.filter.' + project.id, flt); dirty3d = true;
 }
 const FLT_BAU = { treppe: 'Treppen', podest: 'Podeste', schornstein: 'Schornsteine', schacht: 'Schächte', meterriss: 'Meterriss' };   // Objektarten, die zum Bau gehören
-const FLT_CATS = LIB.map(c => [c.cat, [...new Set(c.items.map(i => i.as || i.key))].filter(t => !FLT_BAU[t])]);
+const FLT_CATS = (seen => LIB.map(c => [c.cat, [...new Set(c.items.map(i => i.as || i.key))].filter(t => !FLT_BAU[t] && !seen.has(t) && seen.add(t))]))(new Set());
 const FLT_PRE = [
   ['all', 'Alles zeigen'],
   ['roh', '🧱 Rohbau', { t: [], m: [] }],
-  ['el', '⚡ Elektro', { t: ['Elektro & Licht'], m: ['Strom & Netzwerk'], links: true }],
-  ['san', '🚿 Sanitär', { t: ['Bad'], x: ['spuele', 'geschirrspueler', 'speicher', 'therme'], m: ['Wasser', 'Abwasser'] }],
+  ['el', '⚡ Elektro', { t: ['Elektro & Licht'], x: ['wechselrichter', 'batterie'], m: ['Strom & Netzwerk'], links: true }],
+  ['san', '🚿 Sanitär', { t: ['Bad'], x: ['spuele', 'eckkueche', 'geschirrspueler', 'speicher', 'therme', 'heizkessel', 'hauswasser', 'waschmaschine', 'trockner', 'waschturm', 'ausguss'], m: ['Wasser', 'Abwasser'] }],
   ['hz', '♨️ Heizung', { t: ['Heizung & Technik'], x: ['handtuchheizung', 'thermostat'], m: ['Heizung'], fbh: true }],
-  ['mob', '🛋️ Einrichtung', { t: ['Möbel', 'Schlafen & Arbeiten', 'Küche', 'Bad', 'Sonstiges'], m: [] }],
+  ['mob', '🛋️ Einrichtung', { t: LIB.map(c => c.cat).filter(c => !/Elektro|Heizung/.test(c)), m: [] }],
   ['mass', '📏 Nur Maße', { t: [], m: [], dims: true }],
 ];
 function fltPreset(id) {
@@ -9546,40 +9916,42 @@ function renderFilter(p, f) {
     keys('Raumnamen', ['names']), BAU ? keys('Offene Aufgaben', ['tasks']) : null, project.links.length ? keys('Verknüpfungen', ['links'], project.links.length) : null]));
   p.append(grp('Darstellung', [keys('Raumfarben', ['rcolor']), keys('Schraffur', ['hatch']), keys('Raster', ['grid']), all.length > 1 ? opt(ghostFloor(f) && ghostFloor(f).elevation > f.elevation ? 'Stockwerk darüber' : 'Stockwerk darunter', 'showGhost') : null, all.some(q => q.roof) ? opt('Dachlinien', 'roofLines', true) : null, all.some(q => q.roof) ? opt('1-m- und 2-m-Linie', 'roofHeights', true) : null, f.underlay && f.underlay.show !== false ? keys('Planvorlage', ['bg']) : null,
     isMobile() || viewOnly() ? null : keys('Hilfe zum Werkzeug unten', ['help'])]));
-  top.append(h('details', { class: 'fone', ...(folds['ov:flt'] ? { open: true } : {}), ontoggle: e => { if (!!folds['ov:flt'] !== e.target.open) { folds['ov:flt'] = e.target.open; saveFolds(); } } }, h('summary', {}, 'Einzeln ein- und ausblenden'), p));
+  top.append(h('details', { class: 'fone', ...(folds['ov:flt'] ? { open: true } : {}), ontoggle: e => { folds['ov:flt'] = e.target.open; } }, h('summary', {}, 'Einzeln ein- und ausblenden'), p));
 }
 // 👁-Knopf im Plan und in 3D: Filter in der Seitenleiste öffnen
 function openFilter() {
-  if (elev.on) closeElev(); if (tool !== 'select') setTool('select'); selection = null; folds['ov:Filter'] = folds['ov:flt'] = true; showPanel(true); renderPanel(); openSheet(); requestDraw(); dirty3d = true;
+  if (elev.on) closeElev(); if (tool !== 'select') setTool('select'); selection = null; openFold('ov:Filter'); folds['ov:flt'] = true; showPanel(true); renderPanel(); openSheet(); requestDraw(); dirty3d = true;
   const ys = F().nodes.map(q => q.y); if (viewOnly() && viewMode === '2d' && ys.length) viewLift((Math.min(...ys) + Math.max(...ys)) / 2 * view.s + view.oy);
   const t = document.querySelector('#panelBody h3[data-key="ov:Filter"]'); if (t) $('#panelBody').scrollTop = t.offsetTop - $('#panelBody').offsetTop - 6;
 }
 
 /* ---------- Abschnitte zuklappen ----------
    Jede Überschrift (h3) direkt in der Seitenleiste wird zum Schalter; der Inhalt bis zur nächsten Überschrift wandert in eine Hülle. */
-const folds = lsRead('grundrissplaner.klappen', {});
-const saveFolds = () => lsWrite('grundrissplaner.klappen', folds);
+const folds = {};   // offener Abschnitt je Seite, nur für diese Sitzung: beim Öffnen der App ist alles zu
+const foldSub = k => /^ov:(obj:|flt$)/.test(k);   // Untergruppen in einem Abschnitt
+function openFold(key) { const c = key.split(':')[0] + ':'; for (const k in folds) if (k.startsWith(c) && !foldSub(k)) delete folds[k]; folds[key] = true; }   // immer nur einer offen
 const foldEnd = () => h('div', { 'data-nofold': 1 });   // ab hier gehört der Inhalt nicht mehr zum Abschnitt darüber
 const foldName = h3 => h3.dataset.name || h3.textContent.replace(/\s*\([^)]*\)\s*$/, '').replace(/\s*·.*$/, '').trim();
-const FOLD_OPEN = new Set(['ov:Filter', 'ov:Räume']);   // in der Übersicht sind sonst alle Abschnitte zu
 function foldSections(p, ctx) {
   for (const h3 of [...p.children].filter(e => e.tagName === 'H3')) {
     const key = ctx + ':' + foldName(h3), box = h('div', { class: 'sec' }); let n = h3.nextSibling;
     while (n && n.tagName !== 'H3' && !(n.dataset && n.dataset.nofold)) { const q = n.nextSibling; box.append(n); n = q; }
-    h3.after(box); h3.dataset.key = key; const open = folds[key] ?? (ctx !== 'ov' || FOLD_OPEN.has(key));
+    h3.after(box); h3.dataset.key = key; const open = !!folds[key];
     const m = h3.textContent.match(/^(.*?)\s*\(([^)]*)\)$/), sub = h3.dataset.sub || (m ? m[2] : ''), name = m ? m[1] : h3.textContent;
     h3.innerHTML = ''; h3.append(h('span', { class: 'fn' }, name), sub ? h('span', { class: 'fs' }, sub) : ''); h3.insertAdjacentHTML('beforeend', svg('chevdown'));
     const set = o => { box.hidden = !o; h3.classList.toggle('zu', !o); h3.setAttribute('aria-expanded', o); };
     h3.classList.add('fold'); h3.tabIndex = 0; h3.setAttribute('role', 'button'); set(open);
-    const flip = () => { const o = box.hidden; set(o); folds[key] = o; saveFolds(); const a = p.querySelector('.foldall'); if (a) a.textContent = foldAllText(p); };
+    h3.foldZu = () => set(false);
+    const flip = () => {
+      const o = box.hidden, y0 = h3.getBoundingClientRect().top; if (o) { p.querySelectorAll('h3.fold:not(.zu)').forEach(e => e.foldZu()); openFold(key); } else delete folds[key]; set(o); if (!o) return;
+      p.scrollTop += h3.getBoundingClientRect().top - y0; const P = p.getBoundingClientRect(), over = box.getBoundingClientRect().bottom - P.bottom + 8, up = h3.getBoundingClientRect().top - P.top - 4;   // Überschrift bleibt unter dem Finger, der Inhalt rückt ins Bild
+      if (over > 0 && up > 0) p.scrollTop += Math.min(over, up); if (ctx === 'lib') fillThumbs();
+    };
     h3.addEventListener('click', flip); h3.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); flip(); } });
   }
-  const a = p.querySelector('.foldall'); if (a) a.textContent = foldAllText(p);
 }
-const foldAllText = p => p.querySelector('h3.fold:not(.zu)') ? 'Alles zuklappen' : 'Alles aufklappen';
-const foldAllBtn = () => h('button', { class: 'ghost foldall', onclick: () => { const p = $('#panelBody'), o = !p.querySelector('h3.fold:not(.zu)'); p.querySelectorAll('h3.fold').forEach(e => { folds[e.dataset.key] = o; }); saveFolds(); renderPanel(); } }, 'Alles zuklappen');
 function subFold(key, title, n, body) {   // Untergruppe in einer Liste, anfangs zu
-  return h('details', { class: 'sub', ...(folds[key] ? { open: true } : {}), ontoggle: e => { if (!!folds[key] !== e.target.open) { folds[key] = e.target.open; saveFolds(); } } }, h('summary', {}, title, h('span', { class: 'fs' }, String(n))), body);
+  return h('details', { class: 'sub', ...(folds[key] ? { open: true } : {}), ontoggle: e => { const t = e.target; folds[key] = t.open; if (t.open) for (const q of t.parentNode ? t.parentNode.children : []) if (q !== t && q.tagName === 'DETAILS') q.open = false; } }, h('summary', {}, title, h('span', { class: 'fs' }, String(n))), body);
 }
 // ganze Seitenleiste am Rechner ein- und ausblenden
 let panelHidden = lsRead('grundrissplaner.leisteZu', false);
@@ -9708,7 +10080,7 @@ function renderView(p, f, kind, el) {
   } else if (kind === 'room') {
     const E = roomEdges(el.points), xs = el.points.map(q => q.x), ys = el.points.map(q => q.y), A = roomArea(f, el), D = dimEdges(el.points), ds = e => roomDimState(f, el, e.i), lk = e => ds(e) === 'fix' ? ' 🔒' : '', edE = e => ds(e) && (() => editDim({ type: 'room', roomId: el.id, i: e.i })), two = D.rect && D.show.length === 2 && D.show.every(ds), any = !two && E.some(ds); if (BAU) p.append(bauRoomBox(el));
     const wfl = f.roof && f.roof.type !== 'flach' ? livingArea(f, el) : null; p.append(stat([...(two ? D.show.map((e, i) => [fmt(e.L) + ' m', (i ? 'Tiefe' : 'Breite') + lk(e), edE(e)]) : []), [fmt(A) + ' m²', 'Fläche'], [fmt(roomH(f, el)) + ' m', 'Raumhöhe'], wfl != null ? [fmt(wfl) + ' m²', 'Wohnfläche'] : [fmt(polyPerimeter(el.points), 1) + ' m', 'Umfang']]));
-    if (two) p.append(dimNote()); else if (any) p.append(h('h3', {}, 'Lichte Maße'), dimNote(), h('div', {}, roomSides(f, el, E).map(([l, e]) => edE(e) ? roE(l, fmt(e.L) + ' m' + lk(e), edE(e)) : ro(l, fmt(e.L) + ' m'))));
+    if (two) p.append(dimNote()); else if (any) p.append(h('h3', { 'data-sub': E.length + ' Seiten' }, 'Lichte Maße'), dimNote(), h('div', {}, roomSides(f, el, E).map(([l, e]) => edE(e) ? roE(l, fmt(e.L) + ' m' + lk(e), edE(e)) : ro(l, fmt(e.L) + ' m'))));
     else if (E.length === 4) p.append(ro('Breite × Tiefe', `${fmt(Math.max(...xs) - Math.min(...xs))} × ${fmt(Math.max(...ys) - Math.min(...ys))} m`)); else if (!el.shape || el.shape.type !== 'circle') p.append(ro('Wandlängen', E.map(e => fmt(e.L)).join(' · ') + ' m'));
     p.append(ro('Bodenhöhe', el.lvl ? lvText(el.lvl) + ' als „' + f.name + '“' : ''), ro('Bodenbelag', el.floorMaterial), ''); roomHeights(p, f, el);
     if (el.fb && el.fb.layers.length) p.append(h('h3', {}, 'Schichten im Boden'), list(el.fb.layers.map(l => h('div', { class: 'it', style: 'cursor:default' }, h('span', { class: 'swatch', style: `background:${FL[l.k].c}` }), h('span', { class: 'grow' }, FL[l.k].n), h('span', { class: 'sub' }, l.d ? fmt(l.d, l.d % 1 ? 1 : 0) + ' mm' : '')))));
@@ -9722,7 +10094,7 @@ function renderView(p, f, kind, el) {
     if (el.type === 'treppe') { const n = stairSteps(el); p.append(ro('Stufen', `${n} Steigungen, je ${fmt(el.h / n * 100, 1)} cm hoch, Auftritt ${fmt(stairPath(el).going * 100, 1)} cm`)); if (isDown(el) && pits(f).some(q => q.pit === el)) { const q = footInfo(f, el); p.append(ro('Führt hinunter', q.low ? `zu „${q.q.r.name}“, ${fmt(el.h)} m` : `${fmt(el.h)} m`)); } }
     if (el.type === 'schacht') { p.append(h('h3', {}, `Leitungen im Schacht (${(el.media || []).reduce((s, q) => s + (q.n || 1), 0)})`), shaftSvg(f, el), list((el.media || []).map(q => h('div', { class: 'it', style: 'cursor:default' }, h('span', { class: 'swatch', style: `background:${MED[q.m].c}` }), h('span', { class: 'grow' }, medName(q.m, q.s)), h('span', { class: 'sub' }, (q.n || 1) + ' ×'))))); }
     const W = { h: { '-1': 'links', 1: 'rechts' }, v: { '-1': 'oben', 1: 'unten' } }, g = chimGaps(f, el).filter(q => q.gap > 0.004 && q.gap < 12), r = f.rooms.find(q => itemIn(f, el, q)); if (el.lb && opById(f, el.lb.o)) p.append(ro('Sitzt', lbWhere(f, el)));
-    if (g.length) p.append(h('h3', {}, 'Abstand zur Wand'), h('div', {}, g.map(q => own || mount ? roE(W[q.ax][q.dir], m(q.gap), () => editDim({ type: 'chim', id: el.id, ax: q.ax, dir: q.dir })) : ro(W[q.ax][q.dir], m(q.gap))))); if (r) p.append(ro('Raum', h('a', { href: '#', onclick: e => { e.preventDefault(); go('room', r)(); } }, r.name)));
+    if (g.length) p.append(h('h3', { 'data-sub': g.slice(0, 3).map(q => fmt(q.gap)).join(' · ') + ' m' }, 'Abstand zur Wand'), h('div', {}, g.map(q => own || mount ? roE(W[q.ax][q.dir], m(q.gap), () => editDim({ type: 'chim', id: el.id, ax: q.ax, dir: q.dir })) : ro(W[q.ax][q.dir], m(q.gap))))); if (r) p.append(ro('Raum', h('a', { href: '#', onclick: e => { e.preventDefault(); go('room', r)(); } }, r.name)));
   } else if (kind === 'pipe') {
     const L = pipeLen(f, el); p.append(stat([[fmt(L.sum) + ' m', medParts(el.m).length > 1 ? 'Länge je Rohr' : 'Länge'], [fmt(L.run) + ' m', 'waagerecht'], [fmt(L.v) + ' m', 'senkrecht']]), ro('Größe', sizOf(el.m, el.s)[1]), ro('Verlegung', (LAGE.find(q => q[0] === el.lage) || [])[1] + (el.lage === 'wand' ? `, ${fmt(el.z ?? 0.3)} m hoch` : '')), ro('Verlauf', p2bend(el)), ro('Von', L.a.name), ro('Nach', L.b.name));
   } else if (kind === 'dim') p.append(stat([[fmt(dimGeom(el).L) + ' m', 'Maß'], [fmt(Math.abs(el.b.x - el.a.x)) + ' m', 'waagerecht'], [fmt(Math.abs(el.b.y - el.a.y)) + ' m', 'senkrecht']]));

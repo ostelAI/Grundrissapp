@@ -82,6 +82,15 @@ Weitere Tasten am PC:
 - Haustür, Fenster und Objekte im Raum gehen mit. Brüstung und *Über Boden* zählen ab dem Boden dieses Raums, auch in der Wandansicht.
 - Kellertreppe: im Keller unter den Raum setzen, sie endet von selbst auf der richtigen Höhe. *Führt hinauf zu* wählt ein anderes Ziel.
 
+**Objekte** (1.2.44): Werkzeug *Objekt*. Oben suchen (z. B. „Schrank“) oder einen Bereich aufklappen: Wohnen, Schränke & Regale, Schlafen & Kinder, Essen, Arbeiten, Flur & Deko, Küche, Bad, Waschen & Keller, Elektro & Licht, Heizung & Technik, Garten & Garage, Bau & Sonstiges. In allen Leisten ist immer nur ein Abschnitt offen.
+
+**Verankern** (1.2.44): Objekt, Treppe oder Podest an einer Ecke oder Kante ziehen, bis es an einer Linie einrastet (Wand, Tür- oder Fensterkante, anderes Objekt). Die Seite wird grün und bleibt dort fest, die andere Ecke behält ihren Platz.
+- Sind links und rechts fest, ergibt sich die Breite von selbst und ändert sich mit, wenn die Wand rückt.
+- Rechts unter *Platz im Raum*: freie Seite antippen = bis zur nächsten Linie rücken und festhalten, grüne Seite antippen = lösen. Im Plan löst Wegziehen am Griff.
+- Abstand zur Wand antippen: Wert eingeben und wählen, ob das Objekt rückt oder sich die Breite anpasst. Beim Ziehen Alt halten = ohne Einrasten.
+
+**Wände anschließen** (1.2.44): Eine Wand kann überall auf einer anderen beginnen oder enden, sie wird verbunden und trennt den Raum ab. Lose Enden sind beim Zeichnen orange eingekreist. Ältere Pläne werden beim Öffnen am PC angeschlossen. Blaue Wand anklicken → *Wand hier festsetzen* übernimmt den jetzigen Abstand als festes Maß.
+
 **Höhen** (1.2.43): Stockwerk oben anklicken (▾) → *Höhen: Rohbau, Boden, Decke*, oder rechts der Block *Höhen*. Drei Werte eingeben: *Rohbauhöhe* (Rohboden bis Rohdecke, bleibt fest), *Fußbodenaufbau*, *Decke abgehängt um*. Die *fertige Raumhöhe* rechnet sich daraus. Geht auch am Handy.
 - Gilt für alle Räume im Stockwerk. Ein Raum mit anderem Boden oder anderer Decke: Raum anklicken, dort im Block *Höhen* eigene Werte eintragen, leer = wie im Stockwerk.
 - Ändert sich etwas, rücken die Stockwerke darüber, Treppen und Deckenlampen mit. Der Keller wächst nach unten, das Erdgeschoss bleibt auf ±0,00.
@@ -290,6 +299,12 @@ Objekt `type: 'podest'` (`h` = Oberkante über dem Boden, `build`, `rail`). Eine
 Form (`stair`): gerade, gerade mit Podest (`sland`, Podestlänge `landL`), U-/L-Form mit Podest (`uland`, `lland`; `landN` = Stufen bis zum Podest), viertel-/halbgewendelt, Spindeltreppe (`spiral`).
 Bauart (`build`): `beton`, `massiv`, `stahl` (Stahlwangen), `holz` (Holzwangen), `holm` (Mittelholm), `krag` (nur an der Wand befestigt).
 Dazu Setzstufen (`riser`) und Geländer (`rail`; `railAuto` wählt die freie Seite). 3D: `stairMesh`. Treppen ohne `build` sind über ein ganzes Stockwerk `beton` (unten offen), sonst `massiv` (`stairBuildOf`); alte massive Treppen stellt `normalize` einmal um (`settings.stairV2`).
+
+## Verankern und Wandanschluss (Technik)
+
+`it.hold` hält je Richtung eine Seite an einer Wand, `it.anc` weitere Seiten (`h-1`, `h1`, `v-1`, `v1`) an Wandfläche, Wandende, Öffnung, Objekt oder Raumrand (`ancPos`). `fixItem` rechnet Lage und Größe daraus, `syncChimneys` ruft es nach jeder Änderung auf, mehrfach, weil Objekte aneinander hängen können. `leansOn` verhindert Kreise. `snapLines`/`bestLine` sind der Fang, `setSides` merkt sich die Treffer nach dem Ziehen.
+`joinEnds` führt Wandenden, die im Mauerwerk oder höchstens 2 cm vor einer anderen Wand enden, bis zu deren Achse und verbindet sie. Knoten mit `cut` bleiben getrennt.
+Vorschaubilder der Objekte entstehen beim Aufklappen aus den 3D-Modellen (`thumbShot`) und werden nicht gespeichert.
 
 ## Höhen (Technik)
 
