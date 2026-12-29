@@ -52,6 +52,7 @@ Beim Öffnen erscheint das Hauptmenü mit allen deinen Projekten als Vorschaubil
 - *Leitungen:* Medium, Größe und Verlegung (Boden, Wand, Decke) wählen, Anfang antippen, Ecken setzen, am Objekt aufhören. Zahl tippen und Enter = genaue Länge, Doppelklick oder Esc = Ende. Ändern mit „Auswahl“: Leitung antippen, dann Stück oder Ecke ziehen.
 - *Schacht:* Größe wählen und in den Raum tippen. In der Seitenleiste die Leitungen festlegen; der Querschnitt zeigt, ob alles mit Dämmung und Muffen hineinpasst.
 - *Materialliste:* für Raum, Stockwerk oder ganzes Haus. Reste aus einem Raum werden im nächsten verwendet. Paketgrößen lassen sich mit ✏️ ändern.
+- *Im Bauablaufplan* (1.2.47) steht die Liste vom ganzen Haus im Reiter *Einkauf*, nach Gewerk und zum Abhaken. Technik: `matHouse` rechnet, `bauSendMat` schickt sie als `grundriss-material`, solange der Einkauf offen ist (`bau-material`). Die Zuordnung Bereich → Reiter steht in `MAT_TABS`.
 - *Höhen:* 0 ist immer die Oberkante Fertigfußboden (OKFFB). Der Aufbau liegt darunter.
 - Die Mengen sind Richtwerte. Statik, Brandschutz, Heizungsauslegung und Elektroanschluss macht der Fachbetrieb.
 

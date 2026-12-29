@@ -612,8 +612,10 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.46';
+const APP_VERSION = '1.2.47';
 const CHANGELOG = [
+  { v: '1.2.47', items: ['Die Materialliste vom ganzen Haus steht jetzt im Bauablaufplan im Reiter „Einkauf“: komplett oder einzeln nach Trockenbau, Fußboden, Heizung & Wasser, Abwasser, Elektro, Lüftung, Dach & Balken',
+    'Sie rechnet sich bei jeder Änderung am Plan neu. In der Materialliste hier führt der Knopf „Im Einkauf zeigen“ dorthin'] },
   { v: '1.2.46', items: ['Vorsatzwand: eine neue Wand vor eine vorhandene Mauer setzen. Werkzeug „Ausbau“, oben „Wand“, Aufbau wählen und im Plan an die Wand klicken. Oder Wand anklicken und „Wand davorsetzen“ öffnen',
     'Fertige Aufbauten: Trockenbau weiß oder grün, wedi, OSB, OSB mit Gipskarton, schmal, direkt aufgeklebt und Vorwand mit Platz für Rohre. Jede Schicht lässt sich ändern, ergänzen und umsortieren',
     'Schnittbild wie beim Fußbodenaufbau: Mauer, Abstand, Profil, Dämmung und Platten mit Maßen. „Schnitt in 3D“ zeigt dasselbe im Raum',
@@ -1159,7 +1161,7 @@ currentFloorId = sortedFloors()[0].id;
 let undoStack = [], redoStack = [];
 let lastState = JSON.stringify(project);
 let saveTimer = null;
-function persist() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 500); }
+function persist() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 500); bauSendMat(); }
 function projectStats(p) {
   let area = 0, rooms = 0;
   for (const f of p.floors) for (const r of f.rooms) { rooms++; area += roomArea(f, r); }
@@ -5897,7 +5899,7 @@ function applyRemote(p) {
   project = p; lastState = JSON.stringify(project); undoStack = []; redoStack = []; updateUndoBtns();
   currentFloorId = project.floors.some(f => f.id === fl) ? fl : sortedFloors()[0].id;
   selection = sel && findEl(sel.kind, sel.id) ? sel : null; draft = null;
-  dirty3d = true; refreshAll(); bauSendRooms(true);
+  dirty3d = true; refreshAll(); bauSendRooms(true); bauSendMat();
 }
 
 /* ---------- Planvorlage (Foto/PDF des echten Grundrisses zum Nachzeichnen) ----------
@@ -7686,6 +7688,8 @@ function matVor(add, brd, S, floors, room) {   // Vorsatzwände: Platten, Profil
   for (const d in cw) { put('vcw' + d, `CW-Profil ${d}`, cw[d], [2.6, 2.75, 3, 3.5, 4]); put('vuw' + d, `UW-Profil ${d}`, uw[d], [4]); } put('vcd', 'CD-Profil 60/27', cdL, CD_LEN); put('vud', 'UD-Profil 28/27', udL, [3]);
   for (const d in wood) add(K, 'vho' + d, `Latte / Kantholz ${d} × 50 mm, gehobelt und trocken`, wood[d].reduce((s, v) => s + v, 0) * 1.1, 'm', { info: '10 % Verschnitt' });
 }
+/* Ergebnis je Zeile: n, needT (Bedarf), buy (Kaufen), info. Für den Einkauf im Bauablaufplan zusätzlich als Zahl in e.u:
+   req = so viel muss da sein, got = so viel hat man nach diesem Einkauf (ganze Gebinde), packs = mögliche Gebinde. */
 function matCalc(list, o = {}) {
   const M = new Map(), stock = {}, res = 1 + (project.settings.reserve || 0) / 100, S = k => stock[k] = stock[k] || newStock(), cd = {}, ud = [], rolls = {}, skirt = [];
   const add = (sec, key, n, need, u, x = {}) => { const e = M.get(key) || { sec, key, n, need: 0, u, ...x }; e.need += need; if (x.info) e.info = x.info; M.set(key, e); return e; };
@@ -7738,12 +7742,14 @@ function matCalc(list, o = {}) {
   if (o.floors && o.scope !== 'room') { matPipes(add, S, o.floors); for (const f of o.floors) matRoof(add, f); }
   const rank = e => [/^(gk|rohr|osb\d|lt|ht|v(gk|gf|osb|wedi)\S*\dx\d)/, /^(cd|vcw|vuw|vcd|vud|vho)/, /^ud$/, /^lv$/, /^(dir|nonius)/, /^kreuz/].findIndex(q => q.test(e.key)) + 1 || 9, out = [...M.values()].sort((a, b) => a.sec === b.sec ? rank(a) - rank(b) : 0);
   for (const e of out) {
-    if (e.L) { const n = Math.ceil(e.need * res - 1e-6); e.buy = `${n} Platten`; e.info = `${fmt(n * e.L * e.W, 1)} m² für ${fmt(e.area, 1)} m², ${Math.max(0, Math.round(100 - 100 * e.area / (n * e.L * e.W)))} % Rest`; e.needT = fmt(e.area, 1) + ' m²'; continue; }
-    if (e.unit) { e.buy = `${Math.ceil(e.need * res - 1e-6)} Stangen`; e.needT = e.info; e.info = ''; continue; }
+    if (e.L) { const n = e.req = e.got = Math.ceil(e.need * res - 1e-6); e.buy = `${n} ${n === 1 ? 'Platte' : 'Platten'}`; e.info = `${fmt(n * e.L * e.W, 1)} m² für ${fmt(e.area, 1)} m², ${Math.max(0, Math.round(100 - 100 * e.area / (n * e.L * e.W)))} % Rest`; e.needT = fmt(e.area, 1) + ' m²'; continue; }
+    if (e.unit) { const n = e.req = e.got = Math.ceil(e.need * res - 1e-6); e.buy = `${n} ${n === 1 ? 'Stange' : 'Stangen'}`; e.needT = e.info; e.info = ''; continue; }
     const need = e.need * (/Stück/.test(e.u) && !e.pack ? 1 : res); e.needT = fmt(need, e.u === 'm²' || (e.u === 'kg' && need < 100) || (e.u === 'm' && need < 100) ? 1 : 0) + ' ' + e.u;
     if (e.vol) e.info = `= ${fmt(e.vol * res, 2)} m³, ab etwa 1 m³ lohnt die Lieferung mit Pumpe`;
-    if (e.buy) continue; if (!e.pack) { e.buy = e.u === 'Stück' ? `${Math.ceil(need)} Stück` : e.needT; continue; }
-    const b = buyPacks(need, packOf(e.key, e.pack)); e.buy = [...new Set(b.list)].sort((x, y) => y - x).map(s => { const n = b.list.filter(q => q === s).length; return `${n} ${n > 1 ? PACK_PL[e.pn] || e.pn : e.pn} à ${fmt(s, s % 1 ? 2 : 0).replace(/(,\d)0$/, '$1')} ${e.u === 'Stück' ? 'St.' : e.u}`; }).join(' + ');
+    e.req = e.got = e.u === 'Stück' && !e.pack ? Math.ceil(need) : need; if (e.pack) e.packs = packOf(e.key, e.pack);
+    if (e.buy) { const q = e.pack ? [...e.buy.matchAll(/(\d+) \S+ à ([\d.,]+)/g)].reduce((a, m) => a + m[1] * parseFloat(m[2].replace(',', '.')), 0) : 0; if (q) e.req = e.got = q; continue; }
+    if (!e.pack) { e.buy = e.u === 'Stück' ? `${Math.ceil(need)} Stück` : e.needT; continue; }
+    const b = buyPacks(need, e.packs); e.got = b.sum; e.buy = [...new Set(b.list)].sort((x, y) => y - x).map(s => { const n = b.list.filter(q => q === s).length; return `${n} ${n > 1 ? PACK_PL[e.pn] || e.pn : e.pn} à ${fmt(s, s % 1 ? 2 : 0).replace(/(,\d)0$/, '$1')} ${e.u === 'Stück' ? 'St.' : e.u}`; }).join(' + ');
   }
   return out;
 }
@@ -8146,13 +8152,24 @@ async function copyDlg(f, r, key) {
 }
 
 /* ---------- Materialliste ---------- */
+const MAT_TABS = [   // Reiter im Einkauf des Bauablaufplans → Bereiche aus matCalc
+  ['Trockenbau', ['Abgehängte Decke', 'Vorsatzwand', 'Versorgungsschacht']], ['Fußboden', ['Fußboden']], ['Heizung & Wasser', ['Fußbodenheizung', 'Wasser & Heizung']], ['Abwasser', ['Abwasser']],
+  ['Elektro', ['Strom & Netzwerk', 'Schalter & Steckdosen']], ['Lüftung', ['Lüftung']], ['Dach & Balken', ['Dachstuhl', 'Dachdeckung', 'Dachfenster und Gauben', 'Deckenbalken']]];
+function matHouse(p) {   // Material fürs ganze Haus nach Reitern, auch für ein Projekt, das gerade nicht geöffnet ist
+  const P0 = project, C0 = currentFloorId;
+  try {
+    if (p !== project) { project = normalize(clone(p)); currentFloorId = sortedFloors()[0].id; }
+    const L = sortedFloors(), M = matCalc(L.flatMap(f => f.rooms.filter(q => q.points.length > 2).map(q => [f, q])), { hkv: L, scope: 'house', floors: L }), T = new Map(MAT_TABS.flatMap(([t, S], i) => S.map((s, j) => [s, [t, i * 100 + j]]))), secs = [...new Set(M.map(e => e.sec))].sort((a, b) => (T.get(a) || [0, 1e4])[1] - (T.get(b) || [0, 1e4])[1]);
+    return { pid: project.id, name: project.name || '', reserve: project.settings.reserve || 0, secs: secs.map(s => ({ tab: (T.get(s) || ['Sonstiges'])[0], sec: s, rows: M.filter(e => e.sec === s).map(e => ({ k: e.key, n: e.n, info: e.info || '', need: e.needT, buy: e.buy, u: e.u, req: r3(e.req || 0), got: r3(e.got || 0), ...(e.packs ? { packs: e.packs, pn: e.pn } : {}) })) })) };
+  } finally { project = P0; currentFloorId = C0; }
+}
 async function matDlg(scope = 'floor', r0) {
   const r = r0 || (selection && selection.kind === 'room' ? findEl('room', selection.id, F()) : null); if (scope === 'room' && !r) scope = 'floor';
   const body = h('div', { class: 'mat' }); let rows = [];
   const floors = () => scope === 'house' ? sortedFloors() : [F()], rooms = () => scope === 'room' ? [[F(), r]] : floors().flatMap(f => f.rooms.filter(q => q.points.length > 2).map(q => [f, q]));
   const name = () => scope === 'room' ? r.name : scope === 'floor' ? F().name : project.name, plain = () => [`Materialliste ${name()}`, ...rows.map(q => q[0] ? `\n${q[0]}` : `- ${q[1].n}: ${q[1].buy} (Bedarf ${q[1].needT})`)].join('\n');
   const draw = () => {
-    const M = matCalc(rooms(), { hkv: scope === 'room' ? null : floors(), scope, floors: floors() }); for (const e of M) { e.needT = e.needT.replace(/ (?=\S+$)/, '\u00a0'); e.buy = e.buy.replace(/à (\S+) /g, 'à\u00a0$1\u00a0'); } rows = []; const ORDER = ['Dachstuhl', 'Dachdeckung', 'Deckenbalken', 'Fußboden', 'Fußbodenheizung', 'Abgehängte Decke', 'Vorsatzwand', 'Versorgungsschacht', 'Wasser & Heizung', 'Abwasser', 'Strom & Netzwerk', 'Schalter & Steckdosen', 'Lüftung'], secs = [...new Set(M.map(e => e.sec))].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)), rv = h('input', { type: 'number', min: 0, max: 30, step: 1, value: project.settings.reserve || 0, style: 'width:64px' });
+    const M = matCalc(rooms(), { hkv: scope === 'room' ? null : floors(), scope, floors: floors() }); for (const e of M) { e.needT = e.needT.replace(/ (?=\S+$)/, '\u00a0'); e.buy = e.buy.replace(/à (\S+) /g, 'à\u00a0$1\u00a0'); } rows = []; const ORDER = ['Dachstuhl', 'Dachdeckung', 'Dachfenster und Gauben', 'Deckenbalken', 'Fußboden', 'Fußbodenheizung', 'Abgehängte Decke', 'Vorsatzwand', 'Versorgungsschacht', 'Wasser & Heizung', 'Abwasser', 'Strom & Netzwerk', 'Schalter & Steckdosen', 'Lüftung'], secs = [...new Set(M.map(e => e.sec))].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)), rv = h('input', { type: 'number', min: 0, max: 30, step: 1, value: project.settings.reserve || 0, style: 'width:64px' });
     rv.onchange = () => { project.settings.reserve = clamp(parseFloat(rv.value) || 0, 0, 30); commit(); draw(); };
     body.innerHTML = ''; body.append(h('div', { class: 'noprint matbar' }, segBtns([r ? ['room', r.name] : null, ['floor', F().name], project.floors.length > 1 ? ['house', 'Ganzes Haus'] : null].filter(Boolean), scope, v => { scope = v; draw(); }), h('label', {}, 'Reserve ', rv, ' %')));
     if (!M.length) { body.append(h('div', { class: 'hint' }, 'Hier ist noch nichts geplant. Werkzeug „Ausbau“ wählen, Raum antippen und Fußboden, Decke oder Vorsatzwand festlegen. Leitungen zeichnest du mit „Leitung“.' + (scope === 'room' && F().pipes.length ? ' Vorhandene Leitungen stehen in der Liste für das Stockwerk.' : ''))); return; }
@@ -8164,6 +8181,7 @@ async function matDlg(scope = 'floor', r0) {
       }
       body.append(t);
     }
+    if (BAU && scope === 'house') body.prepend(h('div', { class: 'hint noprint' }, 'Diese Liste steht auch im Reiter „Einkauf“, dort nach Gewerk und zum Abhaken.', h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => { bauPost({ type: 'grundriss-einkauf' }); [...document.querySelectorAll('.modal-bg .acts button')].pop()?.click(); } }, '🛒 Im Einkauf zeigen'))));
     if (scope === 'room' && F().pipes.length) body.append(h('p', { class: 'muted noprint', style: 'font-size:12px' }, 'Leitungen stehen in der Liste für das Stockwerk.'));
     body.append(h('p', { class: 'muted', style: 'font-size:12px' }, 'Richtwerte für die Planung, Reste werden zwischen den Räumen weiterverwendet. Vor dem Kauf mit dem Datenblatt des Produkts vergleichen. Statik, Brandschutz, Heizungsauslegung und Elektroanschluss macht der Fachbetrieb.'),
       h('div', { class: 'btns noprint' }, h('button', { onclick: () => copyText(plain()) }, '⧉ Kopieren'), h('button', { onclick: () => download(`Material_${safeName(name())}.csv`, new Blob(['\ufeff' + [['Bereich', 'Material', 'Bedarf', 'Kaufen', 'Hinweis'], ...M.map(e => [e.sec, e.n, e.needT, e.buy, e.info || ''])].map(q => q.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' })) }, 'Excel (.csv)'), h('button', { onclick: () => window.print() }, '🖨 Drucken')));
@@ -10183,7 +10201,7 @@ async function enterProject(p) {
   if (!viewOnly()) joinAll();
   document.title = project.name + ' – Grundrissplaner';
   requestAnimationFrame(() => { resize2D(); resize3D(); zoomFit(); });
-  bauSendRooms(true);
+  bauSendRooms(true); bauSendMat();
 }
 async function openLast() {   // zuletzt benutztes Projekt
   if (projectOpen) return true; const last = localStorage.getItem('grundrissplaner.last'), recs = await Store.all('projects');
@@ -10221,7 +10239,7 @@ async function renderHome() {
   if (typeof full3d !== 'undefined' && full3d) setFull3d(false);
   const recs = (await Store.all('projects')).sort((a, b) => b.updated - a.updated);
   $('#projCount').textContent = recs.length || '';
-  const g = $('#projGrid'); g.innerHTML = '';
+  const g = $('#projGrid'); g.innerHTML = ''; if (!projectOpen) bauSendMat();
   if (!recs.length) g.append(h('div', { class: 'empty' }, viewOnly() ? 'Noch kein Projekt auf diesem Gerät. Zeichne deinen Grundriss am Rechner, nach dem Abgleich steht er hier.' : 'Noch keine Projekte. Starte oben mit „Haus nach Maß“ – oder schau dir das Beispielhaus an.'));
   for (const r of recs) {
     const more = h('button', { class: 'icon-btn', title: 'Optionen', onclick: e => { e.stopPropagation(); projectMenu(r); } }); more.innerHTML = svg('more');
@@ -10759,6 +10777,9 @@ function renderView(p, f, kind, el) {
    → grundriss-rooms { rooms: ['Küche', …] }                     Raumnamen für die Raumauswahl im Aufgabenformular
    → grundriss-room  { name }                                    Raum antippen → Aufgaben im Bauablaufplan zeigen/anlegen
    → grundriss-nav   { hide }                                    Projekt offen → Reiterleiste unten ausblenden, Hauptmenü → zeigen
+   ← bau-material { on }                                         Reiter „Einkauf“ offen: Material fürs ganze Haus schicken, bei jeder Änderung neu
+   → grundriss-material { pid, name, reserve, secs } | { none }  siehe matHouse; none = noch kein Projekt da
+   → grundriss-einkauf                                           Knopf in der Materialliste → Reiter „Einkauf“ zeigen
    ← bau-open                                                    Reiter „Grundriss“ angetippt → zuletzt benutztes Projekt öffnen
    Nachrichten werden nur vom bzw. an das Elternfenster angenommen. */
 const BAU = new URLSearchParams(location.search).get('embed') === 'bau' && window.parent !== window;
@@ -10781,6 +10802,17 @@ function bauSendRooms(now) {
     bauPost({ type: 'grundriss-rooms', rooms: names });
   }, now ? 0 : 400);
 }
+let bauMat = false, bauMatTimer = null, bauMatLast = '';
+function bauSendMat(now) {
+  if (!BAU || !bauMat) return; clearTimeout(bauMatTimer);
+  bauMatTimer = setTimeout(async () => {
+    if (!projectOpen && !route.started) return;   // Start läuft noch, enterProject oder renderHome meldet sich
+    let p = projectOpen ? project : null, m = { none: true };
+    if (!p) { const last = localStorage.getItem('grundrissplaner.last'), L = await Store.all('projects'), r = L.find(x => x.id === last) || L.sort((a, b) => b.updated - a.updated)[0]; p = projectOpen ? project : r && r.data; }
+    if (p) try { m = matHouse(p); } catch (e) { console.error(e); m = { err: true }; }
+    const s = JSON.stringify(m); if (s === bauMatLast && !now) return; bauMatLast = s; bauPost({ type: 'grundriss-material', ...m });
+  }, now ? 60 : 700);
+}
 function bauRoomBox(el) {
   const b = bauFor(el) || { open: 0, done: 0, total: 0 };
   const go = () => bauPost({ type: 'grundriss-room', name: (el.name || '').trim() });
@@ -10796,6 +10828,7 @@ if (BAU) {
   window.addEventListener('message', e => {
     if (e.source !== window.parent || !e.data) return;
     if (e.data.type === 'bau-open') { openLast(); return; }
+    if (e.data.type === 'bau-material') { bauMat = !!e.data.on; bauSendMat(true); return; }
     if (e.data.type !== 'bau-progress') return;
     bauProgress = e.data.rooms || {};
     requestDraw(); if (selection && selection.kind === 'room') renderPanelSoon();
