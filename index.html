@@ -612,8 +612,11 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.47';
+const APP_VERSION = '1.2.48';
 const CHANGELOG = [
+  { v: '1.2.48', items: ['Fußboden, neue Schichten: Rauspund, Holzfaserdämmplatte, Holzfaser-Trittschallplatte, Lagerhölzer mit Dämmung dazwischen, Verlegespanplatten, Massivholzdielen, Korkdämmung, XPS, Rieselschutz, Abdichtungsbahn, Teppich / Linoleum',
+    'Vier neue Vorlagen, zum Beispiel für die Holzbalkendecke mit Rauspund und Trockenestrich. Schrauben, Verschnitt und Lagerhölzer rechnet die Materialliste mit',
+    'Hinweise, wenn unter dem Estrich die Folie fehlt oder der Rauspund zu dünn ist'] },
   { v: '1.2.47', items: ['Die Materialliste vom ganzen Haus steht jetzt im Bauablaufplan im Reiter „Einkauf“: komplett oder einzeln nach Trockenbau, Fußboden, Heizung & Wasser, Abwasser, Elektro, Lüftung, Dach & Balken',
     'Sie rechnet sich bei jeder Änderung am Plan neu. In der Materialliste hier führt der Knopf „Im Einkauf zeigen“ dorthin'] },
   { v: '1.2.46', items: ['Vorsatzwand: eine neue Wand vor eine vorhandene Mauer setzen. Werkzeug „Ausbau“, oben „Wand“, Aufbau wählen und im Plan an die Wand klicken. Oder Wand anklicken und „Wand davorsetzen“ öffnen',
@@ -7435,12 +7438,21 @@ async function roofDlg(on) {   // on = vorhandenes Stockwerk, sonst neues Dachge
    Mengen sind Planungswerte; Statik, Brandschutz, Heizlast und Elektroplanung macht der Fachbetrieb.
    ===================================================================== */
 const ausb = { tab: 'boden', show: 'auto', prof: true, plat: true };
-const FL = {
+const FL = {   // Reihenfolge = üblicher Platz von unten nach oben
+  abd: { n: 'Abdichtungsbahn (auf Bodenplatte)', c: '#4d535c', d: [4, 5], v: 4 },
+  lager: { n: 'Lagerhölzer mit Dämmung', c: '#d3aa6c', d: [40, 60, 80, 100, 120], v: 60 },
   osb: { n: 'OSB-Platten', c: '#d8b26a', d: [12, 15, 18, 22, 25], v: 22 },
+  span: { n: 'Verlegespanplatten (P5)', c: '#cbab74', d: [16, 19, 22, 25, 28, 38], v: 22 },
+  rau: { n: 'Rauspund (Nut und Feder)', c: '#e0bb80', d: [19, 21, 24, 28], v: 24 },
+  vlies: { n: 'Rieselschutz (Vlies oder Papier)', c: '#b9b19d', d: [0], v: 0 },
   schutt: { n: 'Ausgleichsschüttung', c: '#c9b79c', d: [10, 20, 30, 40, 50, 60, 80, 100], v: 30 },
   eps: { n: 'Dämmung EPS (Styropor)', c: '#dbe8f6', d: [20, 30, 40, 50, 60, 70, 80, 100, 120], v: 60 },
+  xps: { n: 'Dämmung XPS (Keller, hohe Last)', c: '#bfdcc6', d: [20, 30, 40, 50, 60, 80, 100, 120], v: 60 },
   pur: { n: 'Dämmung PUR/PIR', c: '#f3e6a8', d: [20, 30, 40, 50, 60, 80, 100, 120], v: 50 },
+  hfd: { n: 'Holzfaserdämmplatte (druckfest)', c: '#b98f5a', d: [40, 60, 80, 100, 120, 140, 160], v: 60 },
+  kork: { n: 'Korkdämmung', c: '#a0764c', d: [10, 20, 30, 40, 50, 60, 80, 100], v: 20 },
   tsd: { n: 'Trittschalldämmung', c: '#cfe3d4', d: [15, 20, 25, 30, 40], v: 20 },
+  hft: { n: 'Holzfaser-Trittschallplatte', c: '#caa26e', d: [8, 10, 12, 15, 19, 20, 30], v: 10 },
   tack: { n: 'Tackerplatte für Fußbodenheizung', c: '#b9d0ea', d: [20, 25, 30, 35, 40, 50], v: 30 },
   folie: { n: 'PE-Folie', c: '#7f9ab5', d: [0], v: 0 },
   fbh: { n: 'Fußbodenheizung (Rohr)', c: '#e2574c', d: [0], v: 0 },
@@ -7448,17 +7460,27 @@ const FL = {
   ca: { n: 'Fließestrich (Calciumsulfat)', c: '#cfcabd', d: [35, 40, 45, 50, 55, 60, 65, 70], v: 55 },
   trock: { n: 'Trockenestrich', c: '#c7bfb0', d: [20, 25, 30], v: 20 },
   masse: { n: 'Ausgleichsmasse', c: '#a9b0b8', d: [2, 3, 5, 10, 15], v: 3 },
+  diele: { n: 'Massivholzdielen', c: '#bb8751', d: [19, 21, 24, 27, 35], v: 21 },
   parkett: { n: 'Parkett', c: '#b07a45', d: [10, 11, 13, 14, 15, 20, 22], v: 14 },
   laminat: { n: 'Laminat / Vinyl', c: '#c4a078', d: [5, 7, 8, 10, 12], v: 8 },
+  teppich: { n: 'Teppich / Linoleum', c: '#8a93a6', d: [3, 5, 7, 10], v: 5 },
   fliese: { n: 'Fliesen mit Kleber', c: '#9fb3bd', d: [12, 15, 18, 20], v: 15 },
   fluessig: { n: 'Flüssigfußboden', c: '#6f8fa6', d: [2, 3, 4, 5], v: 3 },
   own: { n: 'Eigene Schicht', c: '#c8c8d0', d: [5, 10, 20, 30, 50], v: 10 },
 };
+const FL_G = [['Unterbau', ['abd', 'lager', 'vlies', 'schutt', 'folie']], ['Platten und Bretter', ['osb', 'span', 'rau']], ['Dämmung', ['eps', 'xps', 'pur', 'hfd', 'hft', 'kork', 'tsd']],
+  ['Heizung und Estrich', ['tack', 'fbh', 'ct', 'ca', 'trock', 'masse']], ['Belag', ['diele', 'parkett', 'laminat', 'teppich', 'fliese', 'fluessig']], ['Sonstiges', ['own']]];
+const RAU_B = [96, 116, 121, 146], LAG_A = [[0.4, 'Abstand 40 cm'], [0.5, 'Abstand 50 cm'], [0.625, 'Abstand 62,5 cm']];   // Rauspund: Brettbreite mm mit Feder, Deckmaß ca. 10 mm weniger
+const LAG_I = [['hf', 'Holzfasermatte dazwischen'], ['mw', 'Mineralwolle dazwischen'], ['no', 'ohne Dämmung']];
 const FL_TPL = [
   ['Fußbodenheizung, Zementestrich, Parkett', [['eps', 60], ['tack', 30], ['fbh'], ['ct', 65], ['parkett', 14]]],
   ['Fußbodenheizung, Fließestrich, Flüssigfußboden', [['eps', 60], ['tack', 30], ['fbh'], ['ca', 55], ['fluessig', 3]]],
   ['OSB, Dämmung, Fußbodenheizung, Estrich, Parkett', [['osb', 22], ['folie'], ['eps', 30], ['tack', 30], ['fbh'], ['ct', 65], ['parkett', 14]]],
   ['OSB, Trittschall, Trockenestrich, Parkett (leicht)', [['osb', 22], ['tsd', 20], ['trock', 20], ['parkett', 14]]],
+  ['Holzbalkendecke: Rauspund, Schüttung, Holzfaser, Trockenestrich, Parkett', [['rau', 24], ['vlies'], ['schutt', 30], ['hft', 10], ['trock', 20], ['parkett', 14]]],
+  ['Lagerhölzer mit Holzfaser, Rauspund, Laminat', [['lager', 60], ['rau', 24], ['laminat', 8]]],
+  ['Lagerhölzer mit Holzfaser, Massivholzdielen', [['lager', 80], ['diele', 24]]],
+  ['Holzfaserdämmung, Folie, Estrich, Fliesen', [['hfd', 60], ['folie'], ['ct', 50], ['fliese', 15]]],
   ['Ohne Heizung: Dämmung, Estrich, Fliesen', [['eps', 80], ['folie'], ['ct', 50], ['fliese', 15]]],
 ];
 // Vorsatzwand, von der Mauer zum Raum
@@ -7498,7 +7520,7 @@ const VOR_SP = [[0.625, '62,5 cm (üblich)'], [0.6, '60 cm (wedi)'], [0.5, '50 c
 const vorSame = (it, T) => JSON.stringify((it.lay || []).map(l => [l.k, l.d, l.ins || 0])) === JSON.stringify(vorLay(T[3]).map(l => [l.k, l.d, l.ins || 0])) && Math.abs((it.sp || 0.625) - T[4]) < 1e-6;
 const vorName = l => l.k === 'own' && l.n ? l.n : VL[l.k].n, vorFront = it => { const L = it.lay || []; return L[L.length - 1] || null; }, vorCol = it => { const l = vorFront(it); return l ? VL[l.k].c : '#f7f6f2'; };
 const vorShort = it => { const T = VOR_TPL.find(q => vorSame(it, q)); if (T && T[1]) return T[1].slice(T[1].indexOf(' ') + 1); const b = [...new Set((it.lay || []).filter(l => VL[l.k].t).map(l => VL[l.k].t))]; return b.length ? b.join(' + ') : 'ohne Platten'; };
-const SCREED = new Set(['ct', 'ca', 'trock']), COVER = new Set(['parkett', 'laminat', 'fliese', 'fluessig']);
+const SCREED = new Set(['ct', 'ca', 'trock']), COVER = new Set(['diele', 'parkett', 'laminat', 'teppich', 'fliese', 'fluessig']);
 const OSB_F = [['2050x625', 2.05, 0.625, '2,05 × 0,625 m (Nut + Feder)'], ['2500x625', 2.5, 0.625, '2,50 × 0,625 m (Nut + Feder)'], ['2500x675', 2.5, 0.675, '2,50 × 0,675 m (Nut + Feder)'], ['2500x1250', 2.5, 1.25, '2,50 × 1,25 m (stumpf)']];
 const FBH_PIPE = { '14x2': [14, 80], '16x2': [16, 100], '17x2': [17, 100], '20x2': [20, 120] };   // Außendurchmesser mm, Heizkreis höchstens m
 const FBH_VA = [[0.1, '10 cm (Bad, Fensterzone)'], [0.125, '12,5 cm'], [0.15, '15 cm (üblich)'], [0.2, '20 cm (Nebenräume)']];
@@ -7639,7 +7661,7 @@ const edgeLens = r => roomEdges(r.points).map(e => e.L);
    matCalc(list) sammelt den Bedarf über alle Räume; Plattenreste und Profilreste aus einem Raum werden im nächsten verwendet.
    Paketgrößen sind änderbar und stehen in project.settings.packs[key]. */
 const EPS_PACK = { 20: 12, 30: 8, 40: 6, 50: 5, 60: 4, 70: 3, 80: 3, 100: 2, 120: 2 };
-const PACK_PL = { Sack: 'Säcke', Paket: 'Pakete', Rolle: 'Rollen', Flasche: 'Flaschen', Leiste: 'Leisten', Ring: 'Ringe', Stange: 'Stangen' };
+const PACK_PL = { Platte: 'Platten', Sack: 'Säcke', Paket: 'Pakete', Rolle: 'Rollen', Flasche: 'Flaschen', Leiste: 'Leisten', Ring: 'Ringe', Stange: 'Stangen' };
 const packOf = (key, def) => { const p = (project.settings.packs || {})[key]; return p ? [p] : [].concat(def); };
 function buyPacks(need, sizes) {   // wenig übrig, dann wenige Gebinde
   const S = [...sizes].sort((a, b) => b - a); let best = null; if (need <= 1e-6) return { list: [], sum: 0 };
@@ -7699,6 +7721,25 @@ function matCalc(list, o = {}) {
     for (const l of r.fb ? r.fb.layers : []) {
       const d = l.d, B = 'Fußboden', H = 'Fußbodenheizung';
       if (l.k === 'osb') { const F0 = OSB_F.find(q => q[0] === l.f) || OSB_F[0], key = 'osb' + d + F0[0], w = bestLay(r.points, F0[1], F0[2], { stock: S(key), nf: F0[2] < 1 }); stock[key] = w.stock; brd(B, key, `OSB/3 ${d} mm, ${F0[3]}`, w.n, F0[1], F0[2], A); add(B, 'osbs' + d, `Holzschrauben für OSB, ca. ${Math.max(40, Math.ceil(d * 2.5 / 10) * 10)} mm lang`, A * 15, 'Stück', { pack: 200, pn: 'Paket', info: 'Richtwert 15 je m², wenn die Platten auf Balken verschraubt werden' }); }
+      else if (l.k === 'span') { const key = 'span' + d, w = bestLay(r.points, 2.05, 0.925, { stock: S(key), nf: true }); stock[key] = w.stock; brd(B, key, `Verlegespanplatte P5 ${d} mm, 2,05 × 0,925 m (Nut + Feder)`, w.n, 2.05, 0.925, A); add(B, 'osbs' + d, `Holzschrauben für Verlegeplatten, ca. ${Math.max(40, Math.ceil(d * 2.5 / 10) * 10)} mm lang`, A * 15, 'Stück', { pack: 200, pn: 'Paket', info: 'Richtwert 15 je m², wenn die Platten auf Balken verschraubt werden' }); add(B, 'leim', 'Holzleim D3 für Nut und Feder', A * 0.04, 'kg', { pack: 0.75, pn: 'Flasche', info: 'Richtwert 40 g je m²' }); }
+      else if (l.k === 'rau' || l.k === 'diele') {
+        const i = r.fb.layers.indexOf(l), pv = r.fb.layers[i - 1], b = l.b || 121, a = pv && pv.k === 'lager' ? pv.a || 0.5 : 0.625, dk = l.k === 'rau' ? b - 10 : 120, len = [50, 60, 70, 80, 90].find(v => v >= d + 35) || 90;
+        if (l.k === 'rau') add(B, 'rau' + d + 'x' + b, `Rauspund ${d} × ${b} mm, Nut + Feder`, A * 1.1, 'm²', { info: `10 % Verschnitt, Deckmaß ca. ${dk} mm: 1 m² sind rund ${fmt(1000 / dk, 1)} laufende Meter` });
+        else add(B, 'diele' + d, `Massivholzdielen ${d} mm`, A * 1.1, 'm²', { info: '10 % Verschnitt' });
+        if (!pv || pv.k === 'lager' || pv.k === 'vlies') add(B, 'rsch' + len, `Holzschrauben 4,5 × ${len} mm mit Teilgewinde (Rauspund, Dielen)`, A * 1.05 / (dk / 1000) / a * 2, 'Stück', { pack: 200, pn: 'Paket', info: `2 je Brett und Auflager, Auflager alle ${fmt(a * 100, a * 1000 % 10 ? 1 : 0)} cm` });
+      }
+      else if (l.k === 'lager') {
+        const a = l.a || 0.5, m = A / a + U / 4, ins = l.ins || 'hf';
+        add(B, 'lag' + d, `Lagerholz 60 × ${d} mm, trocken`, m * 1.1, 'm', { info: '10 % Verschnitt' }); add(B, 'lagst', 'Dämmstreifen unter die Lagerhölzer (Trittschall)', m, 'm');
+        if (ins !== 'no') add(B, 'lagi' + ins + d, `${ins === 'hf' ? 'Holzfaser-Dämmmatte, flexibel' : 'Mineralwolle'}, ${d} mm (zwischen die Lagerhölzer)`, A * (1 - 0.06 / a) * 1.05, 'm²', { info: '5 % Verschnitt' });
+      }
+      else if (l.k === 'abd') { add(B, 'abd' + d, `Bitumen-Schweißbahn ${d} mm`, A * 1.15, 'm²', { pack: 5, pn: 'Rolle', info: '15 % für Überlappung und Randhochzug' }); add(B, 'abdv', 'Bitumen-Voranstrich', A * 0.3, 'l', { pack: 10, pn: 'Eimer', info: '0,3 l je m²' }); }
+      else if (l.k === 'vlies') add(B, 'vlies', 'Rieselschutz (Vlies oder Papier)', A * 1.1, 'm²', { pack: 50, pn: 'Rolle', info: '10 % für Überlappung' });
+      else if (l.k === 'xps') add(B, 'xps' + d, `XPS-Dämmung, ${d} mm`, A * 1.05, 'm²', { pack: r3(Math.max(1, Math.floor(400 / d)) * 0.75), pn: 'Paket', info: '5 % Verschnitt' });
+      else if (l.k === 'hfd') add(B, 'hfd' + d, `Holzfaserdämmplatte druckfest, ${d} mm`, A * 1.05, 'm²', { pack: 0.81, pn: 'Platte', info: '5 % Verschnitt, Platte 1,35 × 0,60 m, für den Boden ab 50 kPa Druckfestigkeit' });
+      else if (l.k === 'hft') add(B, 'hft' + d, `Holzfaser-Trittschallplatte, ${d} mm`, A * 1.05, 'm²', { pack: d < 9 ? 1.2 : d < 20 ? 3 : 0.81, pn: 'Platte', info: '5 % Verschnitt, muss für den Estrich darüber zugelassen sein' });
+      else if (l.k === 'kork') add(B, 'kork' + d, `Korkdämmplatte, ${d} mm`, A * 1.05, 'm²', { pack: 0.5, pn: 'Platte', info: '5 % Verschnitt' });
+      else if (l.k === 'teppich') add(B, 'tepp', 'Teppich / Linoleum', A * 1.1, 'm²', { info: '10 % Verschnitt' });
       else if (l.k === 'schutt') add(B, 'schutt', 'Ausgleichsschüttung', A * d, 'l', { pack: 50, pn: 'Sack', info: 'Schütthöhe nach Aufbau, 10 l je m² und cm' });
       else if (l.k === 'eps' || l.k === 'tsd') add(B, l.k + d, (l.k === 'eps' ? 'EPS-Dämmung DEO 035, ' : 'Trittschalldämmung, ') + d + ' mm', A * 1.05, 'm²', { pack: EPS_PACK[d] || Math.max(1, Math.floor(480 / d) / 2), pn: 'Paket', info: '5 % Verschnitt' });
       else if (l.k === 'pur') add(B, 'pur' + d, `PUR/PIR-Dämmung, ${d} mm`, A * 1.05, 'm²', { pack: r3(Math.max(1, Math.floor(480 / d)) * 0.72), pn: 'Paket', info: '5 % Verschnitt' });
@@ -7714,7 +7755,7 @@ function matCalc(list, o = {}) {
       else if (l.k === 'fluessig') { add(B, 'flg', 'Grundierung für Flüssigfußboden', A * 0.3, 'kg', { pack: 5, pn: 'Gebinde', info: '0,3 kg je m²' }); add(B, 'flu', 'Flüssigfußboden (Epoxid/PU)', A * d * 1.4, 'kg', { pack: 10, pn: 'Gebinde', info: '1,4 kg je m² und mm' }); }
       else if (l.k === 'own') add(B, 'own' + (l.n || '') + d, `${flName(l)}, ${mmText(d)}`, A, 'm²');
       if (SCREED.has(l.k)) add(B, 'rand', 'Randdämmstreifen', U * 1.05, 'm', { pack: 25, pn: 'Rolle' });
-      if (l.k === 'parkett' || l.k === 'laminat') { const E = r.points.map((a, i) => [a, r.points[(i + 1) % r.points.length]]), doors = f.openings.filter(q => q.sill < 0.05).reduce((s, q) => { const c = openingFrame(f, q), t = c && c.w.thickness / 2 + 0.03; return s + (c && E.some(([a, b]) => projOnSeg(c.c, a, b).d < t) ? q.width : 0); }, 0); skirt.push(Math.max(0, U - doors)); }
+      if (/^(diele|parkett|laminat|teppich)$/.test(l.k)) { const E = r.points.map((a, i) => [a, r.points[(i + 1) % r.points.length]]), doors = f.openings.filter(q => q.sill < 0.05).reduce((s, q) => { const c = openingFrame(f, q), t = c && c.w.thickness / 2 + 0.03; return s + (c && E.some(([a, b]) => projOnSeg(c.c, a, b).d < t) ? q.width : 0); }, 0); skirt.push(Math.max(0, U - doors)); }
     }
     if (r.dk) {
       const dk = r.dk, c = ceilCalc(r, dk), K = 'Abgehängte Decke', key = 'gk' + dk.art + dk.board, art = GK_ART.find(q => q[0] === dk.art)[1].split(' ')[0], st = S(key), P = r.points;
@@ -7740,7 +7781,7 @@ function matCalc(list, o = {}) {
   if (o.floors) matVor(add, brd, S, o.floors, o.scope === 'room' ? list[0][1] : null);
   if (o.floors) matSwitch(add, o.floors, o.scope === 'room' ? list[0][1] : null);
   if (o.floors && o.scope !== 'room') { matPipes(add, S, o.floors); for (const f of o.floors) matRoof(add, f); }
-  const rank = e => [/^(gk|rohr|osb\d|lt|ht|v(gk|gf|osb|wedi)\S*\dx\d)/, /^(cd|vcw|vuw|vcd|vud|vho)/, /^ud$/, /^lv$/, /^(dir|nonius)/, /^kreuz/].findIndex(q => q.test(e.key)) + 1 || 9, out = [...M.values()].sort((a, b) => a.sec === b.sec ? rank(a) - rank(b) : 0);
+  const rank = e => [/^(gk|rohr|osb\d|span\d|rau\d|diele|lt|ht|v(gk|gf|osb|wedi)\S*\dx\d)/, /^(cd|vcw|vuw|vcd|vud|vho)/, /^ud$/, /^lv$/, /^(dir|nonius)/, /^kreuz/].findIndex(q => q.test(e.key)) + 1 || 9, out = [...M.values()].sort((a, b) => a.sec === b.sec ? rank(a) - rank(b) : 0);
   for (const e of out) {
     if (e.L) { const n = e.req = e.got = Math.ceil(e.need * res - 1e-6); e.buy = `${n} ${n === 1 ? 'Platte' : 'Platten'}`; e.info = `${fmt(n * e.L * e.W, 1)} m² für ${fmt(e.area, 1)} m², ${Math.max(0, Math.round(100 - 100 * e.area / (n * e.L * e.W)))} % Rest`; e.needT = fmt(e.area, 1) + ' m²'; continue; }
     if (e.unit) { const n = e.req = e.got = Math.ceil(e.need * res - 1e-6); e.buy = `${n} ${n === 1 ? 'Stange' : 'Stangen'}`; e.needT = e.info; e.info = ''; continue; }
@@ -7799,7 +7840,7 @@ function setDk(f, r, fn) {   // Deckenlampen und Rauchmelder rücken mit der Dec
   if (a !== b) for (const it of f.items) if ((LIBMAP[it.type] || {}).z === 'ceil' && Math.abs(it.z + it.h - a) < 0.011 && roomAt(f, it) === r) it.z = r3(Math.max(0, b - it.h));
   changed();
 }
-const FL_KG = { osb: 0.62, schutt: 0.45, eps: 0.02, pur: 0.03, tsd: 0.05, tack: 0.03, ct: 2, ca: 1.9, trock: 1.2, masse: 1.6, parkett: 0.7, laminat: 0.9, fliese: 2, fluessig: 1.4, own: 1 };   // kg je m² und mm, Richtwerte
+const FL_KG = { abd: 1.1, lager: 0.1, span: 0.68, rau: 0.45, xps: 0.035, hfd: 0.16, kork: 0.12, hft: 0.2, diele: 0.5, teppich: 0.6, osb: 0.62, schutt: 0.45, eps: 0.02, pur: 0.03, tsd: 0.05, tack: 0.03, ct: 2, ca: 1.9, trock: 1.2, masse: 1.6, parkett: 0.7, laminat: 0.9, fliese: 2, fluessig: 1.4, own: 1 };   // kg je m² und mm, Richtwerte
 const fbKg = r => r.fb.layers.reduce((s, l) => s + (FL_KG[l.k] || 0) * (l.d || 0), 0);
 function fbWarn(f, r) {
   const L = r.fb.layers, out = [], at = k => L.findIndex(l => l.k === k), fi = at('fbh'), over = L.slice(fi + 1), scr = over.find(l => SCREED.has(l.k)), c = fbhCalc(f, r);
@@ -7807,10 +7848,16 @@ function fbWarn(f, r) {
     if (!scr) out.push('Über dem Heizrohr fehlt der Estrich.');
     else if (scr.k === 'trock') out.push('Unter Trockenestrich brauchst du ein eigenes Trockenbau-System mit Verlegeplatten für das Rohr. Estrich als Schicht wählen oder das System beim Hersteller anfragen.');
     else if (scr.d - c.od < (scr.k === 'ct' ? 45 : 35)) out.push(`Über dem Heizrohr liegen nur ${mmText(scr.d - c.od)} Estrich. Üblich sind mindestens ${scr.k === 'ct' ? 45 : 35} mm, also ${mmText((scr.k === 'ct' ? 45 : 35) + c.od)} Estrich gesamt.`);
-    if (!L.slice(0, fi).some(l => /^(eps|pur|tack)$/.test(l.k))) out.push('Unter der Fußbodenheizung fehlt eine Dämmung.');
+    if (!L.slice(0, fi).some(l => /^(eps|xps|pur|hfd|tack)$/.test(l.k))) out.push('Unter der Fußbodenheizung fehlt eine Dämmung.');
     if (!c.hk) out.push('In diesem Stockwerk steht noch kein Heizkreisverteiler. Bis dahin rechne ich mit 5 m Weg je Raum.');
   }
   const osb = L.find(l => l.k === 'osb'); if (osb && osb.d < 18 && at('osb') === 0) out.push('OSB als tragender Boden auf Balken: üblich sind mindestens 18 mm, besser 22 mm. Das hängt vom Balkenabstand ab.');
+  const brd = L.find((l, i) => (l.k === 'rau' || l.k === 'span') && (!i || L[i - 1].k === 'lager'));   // liegt auf Balken oder Lagerhölzern
+  if (brd && brd.k === 'rau' && brd.d < 24) out.push('Rauspund auf Balken oder Lagerhölzern: Für einen begehbaren Boden sind 24 mm üblich.');
+  if (brd && brd.k === 'span' && brd.d < 22) out.push('Verlegespanplatten auf Balken: üblich sind 22 mm bei höchstens etwa 60 cm Balkenabstand.');
+  const wi = L.findIndex(l => l.k === 'ct' || l.k === 'ca'), hz = L.findIndex(l => /^(hfd|hft|kork|rau|span|lager)$/.test(l.k)), hl = L.slice(0, Math.max(0, wi)).reduce((a, l, i) => /^(hfd|hft|kork|rau|span|lager)$/.test(l.k) ? i : a, -1);
+  if (hl >= 0 && !L.slice(hl, wi).some(l => l.k === 'folie' || l.k === 'tack')) out.push(`Zwischen „${flName(L[hl])}“ und den nassen Estrich gehört eine PE-Folie, sonst zieht das Holz Wasser.`);
+  if (hz >= 0 && sortedFloors()[0] === f && !L.slice(0, hz).some(l => l.k === 'abd' || l.k === 'folie')) out.push('Liegt darunter das Erdreich, gehört unter Holz und Holzfaser zuerst eine Abdichtungsbahn.');
   const diff = f.rooms.filter(q => q !== r && q.fb && Math.abs(fbSum(q) - fbSum(r)) > 0.004); if (diff.length) out.push(`Anderer Aufbau in ${diff.slice(0, 3).map(q => `„${q.name}“ (${cm1(fbSum(q))})`).join(', ')}${diff.length > 3 ? ' …' : ''}: Das gibt einen Absatz an der Tür.`);
   if (fbSum(r) > f.slab && sortedFloors()[0] !== f) out.push(`Der Aufbau (${cm1(fbSum(r))}) ist dicker als die ganze Decke im Plan (${cm1(f.slab)}). Deckenstärke unter „Stockwerk“ prüfen, sie zählt mit Fußbodenaufbau.`);
   return out;
@@ -8103,13 +8150,15 @@ function buildFloor(p, f, r) {
   if (!r.fb) { p.append(h('div', { class: 'hint' }, 'Vorlage wählen, danach jede Schicht und Dicke anpassen.'), tpl(), h('div', { class: 'btns' }, h('button', { onclick: () => start([]) }, 'Selbst zusammenstellen'))); return; }
   const L = r.fb.layers, A = roomArea(f, r), c = fbhCalc(f, r), upd = fn => { fn(); changed(); }, ORD = Object.keys(FL);
   p.append(h('div', { class: 'stat' }, h('div', {}, h('b', {}, cm1(fbSum(r))), h('span', {}, 'Aufbauhöhe')), h('div', {}, h('b', {}, fmt(A, 1) + ' m²'), h('span', {}, 'Fläche')), h('div', {}, h('b', {}, 'ca. ' + fmt(fbKg(r), 0) + ' kg'), h('span', {}, 'je m²'))));
-  const add = h('select', { class: 'addlay' }, h('option', { value: '' }, '+ Schicht hinzufügen …'), ORD.map(k => h('option', { value: k }, FL[k].n)));
+  const add = h('select', { class: 'addlay' }, h('option', { value: '' }, '+ Schicht hinzufügen …'), FL_G.map(([g, K]) => h('optgroup', { label: g }, K.map(k => h('option', { value: k }, FL[k].n)))));
   add.onchange = () => { const k = add.value; if (!k) return; let i = L.length; while (i > 0 && ORD.indexOf(L[i - 1].k) > ORD.indexOf(k)) i--; upd(() => L.splice(i, 0, { k, d: FL[k].v, ...(k === 'fbh' ? { va: 0.15, pipe: '16x2' } : {}) })); };
   const rows = L.map((l, i) => {
     const D = FL[l.k], own = async () => { const v = parseLen(await promptDlg(flName(l), 'Dicke in mm', l.d ? fmt(l.d, l.d % 1 ? 1 : 0) : '') || ''); if (v >= 0) upd(() => l.d = v); else renderPanel(); };
     const ds = [...new Set([...D.d, l.d])].sort((a, b) => a - b).map(v => [v, mmText(v)]), ctl = [];
     if (D.v || l.d) ctl.push(smallSel([...ds, ['own', 'eigene Dicke …']], l.d, v => v === 'own' ? own() : upd(() => l.d = +v), 'Dicke'));
     if (l.k === 'osb') ctl.push(smallSel(OSB_F.map(q => [q[0], q[3]]), l.f || OSB_F[0][0], v => upd(() => l.f = v), 'Plattenformat'));
+    if (l.k === 'rau') ctl.push(smallSel(RAU_B.map(b => [b, `Brett ${b} mm breit`]), l.b || 121, v => upd(() => l.b = +v), 'Brettbreite mit Feder'));
+    if (l.k === 'lager') ctl.push(smallSel(LAG_A, l.a || 0.5, v => upd(() => l.a = +v), 'Abstand der Lagerhölzer'), smallSel(LAG_I, l.ins || 'hf', v => upd(() => l.ins = v), 'Dämmung dazwischen'));
     if (l.k === 'fbh') ctl.push(smallSel(FBH_VA, l.va || 0.15, v => upd(() => l.va = +v), 'Verlegeabstand'), smallSel(Object.keys(FBH_PIPE).map(k => [k, 'Rohr ' + k.replace('x', ' × ') + ' mm']), l.pipe || '16x2', v => upd(() => l.pipe = v), 'Rohr'));
     if (l.k === 'own') { const n = h('input', { value: l.n || '', placeholder: 'Bezeichnung' }); n.onchange = () => upd(() => l.n = n.value.trim()); ctl.push(n); }
     const mv = (d, t, tt) => h('button', { class: 'x', title: tt, disabled: i + d < 0 || i + d >= L.length, onclick: () => upd(() => { [L[i], L[i + d]] = [L[i + d], L[i]]; }) }, t);
@@ -8155,12 +8204,13 @@ async function copyDlg(f, r, key) {
 const MAT_TABS = [   // Reiter im Einkauf des Bauablaufplans → Bereiche aus matCalc
   ['Trockenbau', ['Abgehängte Decke', 'Vorsatzwand', 'Versorgungsschacht']], ['Fußboden', ['Fußboden']], ['Heizung & Wasser', ['Fußbodenheizung', 'Wasser & Heizung']], ['Abwasser', ['Abwasser']],
   ['Elektro', ['Strom & Netzwerk', 'Schalter & Steckdosen']], ['Lüftung', ['Lüftung']], ['Dach & Balken', ['Dachstuhl', 'Dachdeckung', 'Dachfenster und Gauben', 'Deckenbalken']]];
+const matMeas = e => { if (e.L) return { pm: r3(e.L * e.W), mu: 'm²' }; const v = e.unit && parseFloat((/([\d,]+) m$/.exec(e.n) || [, ''])[1].replace(',', '.')); return v > 0 ? { pm: v, mu: 'm' } : {}; };   // Fläche je Platte, Länge je Stange: für Preise je m² oder m
 function matHouse(p) {   // Material fürs ganze Haus nach Reitern, auch für ein Projekt, das gerade nicht geöffnet ist
   const P0 = project, C0 = currentFloorId;
   try {
     if (p !== project) { project = normalize(clone(p)); currentFloorId = sortedFloors()[0].id; }
     const L = sortedFloors(), M = matCalc(L.flatMap(f => f.rooms.filter(q => q.points.length > 2).map(q => [f, q])), { hkv: L, scope: 'house', floors: L }), T = new Map(MAT_TABS.flatMap(([t, S], i) => S.map((s, j) => [s, [t, i * 100 + j]]))), secs = [...new Set(M.map(e => e.sec))].sort((a, b) => (T.get(a) || [0, 1e4])[1] - (T.get(b) || [0, 1e4])[1]);
-    return { pid: project.id, name: project.name || '', reserve: project.settings.reserve || 0, secs: secs.map(s => ({ tab: (T.get(s) || ['Sonstiges'])[0], sec: s, rows: M.filter(e => e.sec === s).map(e => ({ k: e.key, n: e.n, info: e.info || '', need: e.needT, buy: e.buy, u: e.u, req: r3(e.req || 0), got: r3(e.got || 0), ...(e.packs ? { packs: e.packs, pn: e.pn } : {}) })) })) };
+    return { pid: project.id, name: project.name || '', reserve: project.settings.reserve || 0, secs: secs.map(s => ({ tab: (T.get(s) || ['Sonstiges'])[0], sec: s, rows: M.filter(e => e.sec === s).map(e => ({ k: e.key, n: e.n, info: e.info || '', need: e.needT, buy: e.buy, u: e.u, req: r3(e.req || 0), got: r3(e.got || 0), ...(e.packs ? { packs: e.packs, pn: e.pn } : {}), ...matMeas(e) })) })) };
   } finally { project = P0; currentFloorId = C0; }
 }
 async function matDlg(scope = 'floor', r0) {
