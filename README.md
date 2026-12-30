@@ -56,6 +56,7 @@ Beim Öffnen erscheint das Hauptmenü mit allen deinen Projekten als Vorschaubil
 - *Im Bauablaufplan* (1.2.47) steht die Liste vom ganzen Haus im Reiter *Einkauf*, nach Gewerk und zum Abhaken. Technik: `matHouse` rechnet, `bauSendMat` schickt sie als `grundriss-material`, solange der Einkauf offen ist (`bau-material`). Die Zuordnung Bereich → Reiter steht in `MAT_TABS`.
 - *Höhen:* 0 ist immer die Oberkante Fertigfußboden (OKFFB). Der Aufbau liegt darunter.
 - *Höhen ab Meterriss* (1.2.49): im Raum oder im Stockwerk 4 bis 8 Punkte vom Meterriss bis zum Rohboden eintragen, dann *Aufbau vorschlagen*. Technik im Abschnitt *Meterriss*.
+- *EPS-Granulat* (1.2.51) als Ausgleich: `epsf` Fertigmischung (ab 15 mm, 50-l-Sack), `epsm` zum Selbstmischen (ab 30 mm, 200-l-Sack und 1,5 Säcke Zement, `GRAN_Z`). Zementgebundene Arten stehen in `LEV_Z`, Mindest- und Höchstdicke in `LEV`, Liter und Sackgröße in `LEV_L`.
 - Die Mengen sind Richtwerte. Statik, Brandschutz, Heizungsauslegung und Elektroanschluss macht der Fachbetrieb.
 
 Weitere Tasten am PC:
@@ -345,6 +346,8 @@ Vorschaubilder der Objekte entstehen beim Aufklappen aus den 3D-Modellen (`thumb
 ## Meterriss (Technik)
 
 Der Meterriss liegt 1,00 m über dem fertigen Boden. `f.mr = { n, up, x, y }` = Fixpunkt (Name, Höhe des Meterrisses darüber, Lage im Plan), `r.mp = [{ v, x?, y? }]` = Messpunkte in mm vom Meterriss bis zum Rohboden, ohne `x`/`y` an der Standardstelle (`mpSpots`).
+
+Mit dem Reiter *Boden* im Bauablaufplan verbunden (1.2.51): `bau-level` schaltet ein, `grundriss-level` schickt `lvlData()` (Räume, Punkte, fertige Rechnung und Texte), `bau-level-set` bringt Eingaben zurück (`bauLvlSet`: `mp`, `fix`, `opt`, `cov`, `apply`, `take`). Gerechnet wird nur hier. `settings.mrPlan` = Wahl für den Vorschlag (Rohboden, Ausgleich, Dämmrolle, Estrich), `r.mpCov` = Belag, solange noch kein Aufbau im Raum steht.
 `mpCalc` liefert höchste, tiefste und mittlere Stelle (nach Abstand gewichtet). Die Schicht mit `auto: 1` (`lam`, `gsch`, `schutt`) gleicht aus: `mpLev` rechnet ihre Dicke, `syncLev` schreibt die mittlere Dicke nach `l.d`. `planFor`/`planDlg` = Vorschlag.
 Beim Duplizieren eines Stockwerks bleiben Messpunkte und Fixpunkt beim Original.
 

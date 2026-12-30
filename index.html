@@ -616,8 +616,10 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.50';
+const APP_VERSION = '1.2.51';
 const CHANGELOG = [
+  { v: '1.2.51', items: ['Ausgleich mit EPS-Granulat: als Fertigmischung (ab 15 mm) oder zum Selbstmischen mit Zement (ab 30 mm). Säcke und Zement stehen in der Materialliste',
+    'Höhen ab Meterriss sind mit dem Reiter „Boden“ im Bauablaufplan verbunden: einmal eintragen, an beiden Stellen da'] },
   { v: '1.2.50', items: ['Aufbau vorschlagen: Rohboden aus Betonbohlen oder Betondielen wählbar, mit Hinweis zu Fugen und Gewicht', 'Neuer Belag: Feinzement (Mikrozement)'] },
   { v: '1.2.49', items: ['Höhen ab Meterriss: je Raum 4 bis 8 Punkte messen und eintragen, am PC und am Handy. Die Punkte lassen sich im Plan verschieben',
     'Fixpunkt für den Meterriss: benennen, Höhe eintragen und am PC im Plan setzen, zum Beispiel auf der Schwelle der Wohnungstür',
@@ -1176,7 +1178,7 @@ currentFloorId = sortedFloors()[0].id;
 let undoStack = [], redoStack = [];
 let lastState = JSON.stringify(project);
 let saveTimer = null;
-function persist() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 500); bauSendMat(); }
+function persist() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 500); bauSendMat(); bauSendLvl(); }
 function projectStats(p) {
   let area = 0, rooms = 0;
   for (const f of p.floors) for (const r of f.rooms) { rooms++; area += roomArea(f, r); }
@@ -5956,7 +5958,7 @@ function applyRemote(p) {
   project = p; lastState = JSON.stringify(project); undoStack = []; redoStack = []; updateUndoBtns();
   currentFloorId = project.floors.some(f => f.id === fl) ? fl : sortedFloors()[0].id;
   selection = sel && findEl(sel.kind, sel.id) ? sel : null; draft = null;
-  dirty3d = true; refreshAll(); bauSendRooms(true); bauSendMat();
+  dirty3d = true; refreshAll(); bauSendRooms(true); bauSendMat(); bauSendLvl();
 }
 
 /* ---------- Planvorlage (Foto/PDF des echten Grundrisses zum Nachzeichnen) ----------
@@ -7503,6 +7505,8 @@ const FL = {   // Reihenfolge = üblicher Platz von unten nach oben
   schutt: { n: 'Ausgleichsschüttung', c: '#c9b79c', d: [10, 20, 30, 40, 50, 60, 80, 100], v: 30 },
   gsch: { n: 'Gebundene Schüttung', c: '#bfae86', d: [20, 30, 40, 50, 60, 80, 100, 150], v: 40 },
   lam: { n: 'Leichtausgleichmörtel (gebunden)', c: '#c3c6bd', d: [10, 20, 30, 40, 50, 60, 80, 100, 150], v: 30 },
+  epsf: { n: 'EPS-Granulat, Fertigmischung', c: '#d3d8df', d: [15, 20, 30, 40, 50, 60, 80, 100, 150], v: 30 },
+  epsm: { n: 'EPS-Granulat, selbst mit Zement gemischt', c: '#c6ccd5', d: [30, 40, 50, 60, 80, 100, 150, 200], v: 40 },
   abpl: { n: 'Abdeckplatte auf der Schüttung', c: '#a99d84', d: [8, 10], v: 8 },
   eps: { n: 'Dämmung EPS (Styropor)', c: '#dbe8f6', d: [20, 30, 40, 50, 60, 70, 80, 100, 120], v: 60 },
   xps: { n: 'Dämmung XPS (Keller, hohe Last)', c: '#bfdcc6', d: [20, 30, 40, 50, 60, 80, 100, 120], v: 60 },
@@ -7527,7 +7531,7 @@ const FL = {   // Reihenfolge = üblicher Platz von unten nach oben
   fein: { n: 'Feinzement (Mikrozement)', c: '#a7a39b', d: [2, 3, 4, 5], v: 3 },
   own: { n: 'Eigene Schicht', c: '#c8c8d0', d: [5, 10, 20, 30, 50], v: 10 },
 };
-const FL_G = [['Unterbau', ['abd', 'lager', 'vlies', 'lam', 'gsch', 'abpl', 'schutt', 'folie']], ['Platten und Bretter', ['osb', 'span', 'rau']], ['Dämmung', ['eps', 'xps', 'pur', 'hfd', 'hft', 'kork', 'tsd']],
+const FL_G = [['Unterbau', ['abd', 'lager', 'vlies', 'lam', 'epsf', 'epsm', 'gsch', 'abpl', 'schutt', 'folie']], ['Platten und Bretter', ['osb', 'span', 'rau']], ['Dämmung', ['eps', 'xps', 'pur', 'hfd', 'hft', 'kork', 'tsd']],
   ['Heizung und Estrich', ['tack', 'fbh', 'ct', 'ca', 'trock', 'masse']], ['Belag', ['diele', 'parkett', 'laminat', 'teppich', 'fliese', 'fluessig', 'fein']], ['Sonstiges', ['own']]];
 const RAU_B = [96, 116, 121, 146], LAG_A = [[0.4, 'Abstand 40 cm'], [0.5, 'Abstand 50 cm'], [0.625, 'Abstand 62,5 cm']];   // Rauspund: Brettbreite mm mit Feder, Deckmaß ca. 10 mm weniger
 const LAG_I = [['hf', 'Holzfasermatte dazwischen'], ['mw', 'Mineralwolle dazwischen'], ['no', 'ohne Dämmung']];
@@ -7802,6 +7806,8 @@ function matCalc(list, o = {}) {
       else if (l.k === 'teppich') add(B, 'tepp', 'Teppich / Linoleum', A * 1.1, 'm²', { info: '10 % Verschnitt' });
       else if (l.k === 'schutt') add(B, 'schutt', 'Ausgleichsschüttung', A * d, 'l', { pack: 50, pn: 'Sack', info: `${l.auto ? 'Mittlere Dicke aus deinen Messpunkten' : 'Schütthöhe nach Aufbau'}, 10 l je m² und cm` });
       else if (l.k === 'lam') add(B, 'leicht', 'Leichtausgleichmörtel (zementgebunden)', A * d, 'l', { pack: 60, pn: 'Sack', info: `${l.auto ? 'Mittlere Dicke aus deinen Messpunkten' : 'Dicke nach Aufbau'}, 10 l je m² und cm` });
+      else if (l.k === 'epsf') add(B, 'gran50', 'EPS-Granulat-Fertigmischung, zementgebunden (ab 15 mm)', A * d, 'l', { pack: 50, pn: 'Sack', info: `${l.auto ? 'Mittlere Dicke aus deinen Messpunkten' : 'Dicke nach Aufbau'}, 10 l je m² und cm, nur Wasser dazu` });
+      else if (l.k === 'epsm') { add(B, 'gran200', 'EPS-Granulat für Leichtbeton, 200-l-Sack', A * d, 'l', { pack: 200, pn: 'Sack', info: `${l.auto ? 'Mittlere Dicke aus deinen Messpunkten' : 'Dicke nach Aufbau'}, 1 Sack ergibt rund 200 l` }); add(B, 'zem425', 'Zement CEM 42,5 zum EPS-Granulat', A * d * GRAN_Z, 'kg', { pack: 25, pn: 'Sack', info: '1,5 Säcke je Sack Granulat, dazu 12 bis 15 l Wasser. Das Datenblatt geht vor' }); }
       else if (l.k === 'gsch') add(B, 'gsch', 'Gebundene Ausgleichsschüttung', A * d * 1.2, 'l', { pack: 100, pn: 'Sack', info: `${l.auto ? 'Mittlere Dicke aus deinen Messpunkten' : 'Dicke nach Aufbau'}, 12 l je m² und cm, weil sie verdichtet wird` });
       else if (l.k === 'abpl') add(B, 'abpl' + d, `Abdeckplatte für die Schüttung, ${d} mm`, A * 1.05, 'm²', { info: '5 % Verschnitt' });
       else if (l.k === 'eps' || l.k === 'tsd') add(B, l.k + d, (l.k === 'eps' ? 'EPS-Dämmung DEO 035, ' : 'Trittschalldämmung, ') + d + ' mm', A * 1.05, 'm²', { pack: EPS_PACK[d] || Math.max(1, Math.floor(480 / d) / 2), pn: 'Paket', info: '5 % Verschnitt' });
@@ -7865,7 +7871,7 @@ function matCalc(list, o = {}) {
    r.mp = [{ v: mm ab Meterriss nach unten (fehlt = noch nicht gemessen), x, y: nur wenn verschoben }], 4 bis 8 Punkte, sonst liegen sie nach mpSpots.
    Schicht mit auto: 1 gleicht den Rohboden aus. l.d ist dann die mittlere Dicke in mm, syncLev rechnet sie bei jeder Änderung nach.
    Estrich bleibt überall gleich dick und darf deshalb nie ausgleichen. LEV: übliche dünnste und dickste Lage in mm, das Datenblatt geht vor. */
-const MP_MIN = 4, MP_MAX = 8, MP_STD = 5, LEV = { lam: [10, 150], gsch: [15, 150], schutt: [10, 100], masse: [2, 20] };
+const MP_MIN = 4, MP_MAX = 8, MP_STD = 5, GRAN_Z = 0.1875, LEV_Z = new Set(['lam', 'epsf', 'epsm']), LEV = { lam: [10, 150], epsf: [15, 150], epsm: [30, 300], gsch: [15, 150], schutt: [10, 100], masse: [2, 20] };
 const levOf = r => r && r.fb && r.fb.layers.find(l => l.auto), mpN = r => r.mp ? r.mp.length : MP_STD, mm0 = v => fmt(v, 0) + ' mm';
 function mpSpots(r) {   // acht gut verteilte Stellen: erst vier Ecken im Uhrzeigersinn, dann die Lücken dazwischen. Mehr Punkte ändern die ersten nicht
   return memo('mps' + roomKey(r), () => {
@@ -7894,9 +7900,11 @@ function syncLev(r) { const l = levOf(r); if (!l) return; const q = mpLev(r); if
 const span2 = (a, b, u = ' mm') => Math.round(a) === Math.round(b) ? fmt(a, 0) + u : `${fmt(a, 0)} bis ${fmt(b, 0)}${u}`;
 const layMm = (r, l) => { const q = l.auto && mpLev(r); return q ? span2(Math.max(0, q.lo), Math.max(0, q.hi)) : l.d ? mmText(l.d) : ''; };
 const upCm = (r, v = fbSum(r)) => { const q = mpLev(r); return q ? span2((q.M.lo - 1000) / 10, (q.M.hi - 1000) / 10, ' cm') : cm1(v); };   // Aufbauhöhe als Text
-const LEV_L = { lam: [1, 60], gsch: [1.2, 100], schutt: [1, 50] };   // Liter je m² und mm, Sackinhalt
+const LEV_L = { lam: [1, 60], epsf: [1, 50], epsm: [1, 200], gsch: [1.2, 100], schutt: [1, 50] };   // Liter je m² und mm, Sackinhalt. GRAN_Z = kg Zement je Liter EPS-Granulat zum Selbstmischen
+const levLit = (f, r, q) => roomArea(f, r) * q.mid * (LEV_L[q.l.k] ? LEV_L[q.l.k][0] : 1.6) * (1 + (project.settings.reserve || 0) / 100), sacks = (n, p) => { const c = Math.ceil(n / p - 1e-6); return `${fmt(c, 0)} ${c === 1 ? 'Sack' : 'Säcke'}`; };   // mit der Reserve aus der Materialliste
+const levNeed = (k, n) => LEV_L[k] ? `${fmt(n, 0)} Liter, ${sacks(n, LEV_L[k][1])} zu ${LEV_L[k][1]} l${k === 'epsm' ? ` und ${sacks(n * GRAN_Z, 25)} Zement zu 25 kg` : ''}` : `${fmt(n, 0)} kg`;
 const levThk = q => { const a = Math.max(0, q.lo), b = Math.max(0, q.hi); return span2(a, b) + (Math.round(a) === Math.round(b) ? '' : `, im Mittel ${mm0(q.mid)}`); };
-const levText = (f, r, q) => { const k = LEV_L[q.l.k], n = roomArea(f, r) * q.mid * (k ? k[0] : 1.6); return k ? `${fmt(n, 0)} Liter, ${Math.ceil(n / k[1] - 1e-6)} Säcke zu ${k[1]} l` : `${fmt(n, 0)} kg`; };
+const levText = (f, r, q) => levNeed(q.l.k, levLit(f, r, q));
 function parseMp(t) {   // 1170, 1.170, 117, 117,5 oder 1,17 → mm. null = leer, NaN = keine brauchbare Zahl
   let s = String(t || '').trim(); if (!s) return null; s = s.replace(/[^\d.,]/g, ''); s = /^\d{1,2}\.\d{3}$/.test(s) ? s.replace('.', '') : s.replace(',', '.'); const x = parseFloat(s), v = Math.round(x < 10 ? x * 1000 : x < 400 ? x * 10 : x); return v >= 300 && v <= 5000 ? v : NaN;
 }
@@ -7947,7 +7955,7 @@ function setDk(f, r, fn) {   // Deckenlampen und Rauchmelder rücken mit der Dec
   if (a !== b) for (const it of f.items) if ((LIBMAP[it.type] || {}).z === 'ceil' && Math.abs(it.z + it.h - a) < 0.011 && roomAt(f, it) === r) it.z = r3(Math.max(0, b - it.h));
   changed();
 }
-const FL_KG = { abd: 1.1, lager: 0.1, span: 0.68, rau: 0.45, xps: 0.035, hfd: 0.16, kork: 0.12, hft: 0.2, diele: 0.5, teppich: 0.6, osb: 0.62, schutt: 0.45, gsch: 0.18, lam: 0.4, abpl: 0.2, eps: 0.02, pur: 0.03, tsd: 0.05, tack: 0.03, ct: 2, ca: 1.9, trock: 1.2, masse: 1.6, parkett: 0.7, laminat: 0.9, fliese: 2, fluessig: 1.4, fein: 1.8, own: 1 };   // kg je m² und mm, Richtwerte
+const FL_KG = { epsf: 0.27, epsm: 0.27, abd: 1.1, lager: 0.1, span: 0.68, rau: 0.45, xps: 0.035, hfd: 0.16, kork: 0.12, hft: 0.2, diele: 0.5, teppich: 0.6, osb: 0.62, schutt: 0.45, gsch: 0.18, lam: 0.4, abpl: 0.2, eps: 0.02, pur: 0.03, tsd: 0.05, tack: 0.03, ct: 2, ca: 1.9, trock: 1.2, masse: 1.6, parkett: 0.7, laminat: 0.9, fliese: 2, fluessig: 1.4, fein: 1.8, own: 1 };   // kg je m² und mm, Richtwerte
 const fbKg = r => r.fb.layers.reduce((s, l) => s + (FL_KG[l.k] || 0) * (l.d || 0), 0);
 function fbWarn(f, r) {
   const L = r.fb.layers, out = [], at = k => L.findIndex(l => l.k === k), fi = at('fbh'), over = L.slice(fi + 1), scr = over.find(l => SCREED.has(l.k)), c = fbhCalc(f, r);
@@ -7966,10 +7974,10 @@ function fbWarn(f, r) {
   if (hl >= 0 && !L.slice(hl, wi).some(l => l.k === 'folie' || l.k === 'tack')) out.push(`Zwischen „${flName(L[hl])}“ und den nassen Estrich gehört eine PE-Folie, sonst zieht das Holz Wasser.`);
   if (hz >= 0 && sortedFloors()[0] === f && !L.slice(0, hz).some(l => l.k === 'abd' || l.k === 'folie')) out.push('Liegt darunter das Erdreich, gehört unter Holz und Holzfaser zuerst eine Abdichtungsbahn.');
   const lv = mpLev(r), wet = wi >= 0, li = L.findIndex(l => l.k === 'schutt'); if (lv) {
-    const un = L[L.indexOf(lv.l) - 1], sep = lv.l.k === 'lam' && un && /^(folie|vlies|osb|rau|span|lager|diele)$/.test(un.k), [a0, b] = LEV[lv.l.k] || [0, 1e4], a = sep ? 30 : a0, n = flName(lv.l); if (lv.lo < 0) out.push(`An Messpunkt ${lv.M.at} passt der Aufbau nicht: Es fehlen ${mm0(-lv.lo)}. Dünnere Dämmung wählen oder den Meterriss höher legen.`);
+    const un = L[L.indexOf(lv.l) - 1], sep = LEV_Z.has(lv.l.k) && un && /^(folie|vlies|osb|rau|span|lager|diele)$/.test(un.k), [a0, b] = LEV[lv.l.k] || [0, 1e4], a = sep ? 30 : a0, n = flName(lv.l); if (lv.lo < 0) out.push(`An Messpunkt ${lv.M.at} passt der Aufbau nicht: Es fehlen ${mm0(-lv.lo)}. Dünnere Dämmung wählen oder den Meterriss höher legen.`);
     else if (lv.lo < a) out.push(`An Messpunkt ${lv.M.at} bleiben nur ${mm0(lv.lo)} für „${n}“. Üblich sind mindestens ${a} mm${sep ? ' auf Holz oder Folie' : ''}.`);
     if (lv.hi > b) out.push(`„${n}“ wird bis ${mm0(lv.hi)} dick. Üblich sind höchstens ${b} mm je Lage: mehr Dämmung nehmen oder in zwei Lagen einbauen.`);
-    if (lv.l.k === 'lam' && !sep && lv.lo >= a && lv.lo < 30) out.push('Unter 30 mm muss der Leichtausgleichmörtel fest am Rohboden haften: sauber und vorbehandelt nach Datenblatt. Auf Holz oder Folie sind mindestens 30 mm nötig.');
+    if (LEV_Z.has(lv.l.k) && !sep && lv.lo >= a && lv.lo < 30) out.push(`Unter 30 mm muss „${n}“ fest am Rohboden haften: sauber und vorbehandelt nach Datenblatt. Auf Holz oder Folie sind mindestens 30 mm nötig.`);
   }
   if (wet && li >= 0 && li < wi) out.push('Unter nassem Estrich gehört eine gebundene Schüttung oder Leichtausgleichmörtel. Lose Schüttung nur, wenn der Hersteller sie dafür freigibt.');
   const gi = L.findIndex(l => l.k === 'gsch'); if (gi >= 0 && !(L[gi + 1] && L[gi + 1].k === 'abpl')) out.push('Auf die gebundene Schüttung gehört meist eine Abdeckplatte (8 mm), sonst drückt sich die Dämmung ein. Ob es ohne geht, steht im Datenblatt.');
@@ -8082,8 +8090,8 @@ async function mpDlg(f, r, foc) {
   if (L.some(q => q.v)) r.mp = L; else delete r.mp; changed(); const M = mpCalc(r); if (M) toast(`${r.name || 'Raum'}: Platz für ${span2(M.lo - 1000, M.hi - 1000)} Aufbau.`, 3500);
 }
 function mpAuto(f, r) {   // vorhandene Ausgleichsschicht rechnen lassen, sonst eine einfügen
-  const L = r.fb.layers, l = L.find(q => q.k === 'lam' || q.k === 'gsch') || L.find(q => q.k === 'schutt'), ORD = Object.keys(FL); L.forEach(q => delete q.auto);
-  if (l) l.auto = 1; else { let i = L.length; while (i > 0 && ORD.indexOf(L[i - 1].k) > ORD.indexOf('lam')) i--; L.splice(i, 0, { k: 'lam', d: 0, auto: 1 }); } changed();
+  const L = r.fb.layers, l = L.find(q => LEV_Z.has(q.k) || q.k === 'gsch') || L.find(q => q.k === 'schutt'), ORD = Object.keys(FL); L.forEach(q => delete q.auto);
+  if (l) l.auto = 1; else { let i = L.length; while (i > 0 && ORD.indexOf(L[i - 1].k) > ORD.indexOf('lam')) i--; L.splice(i, 0, { k: planOpt().lev, d: 0, auto: 1 }); } changed();
 }
 function mpHint(f, r, M = mpCalc(r), q = mpLev(r)) {   // Kurzfassung mit Knöpfen, im Raum und beim Fußbodenaufbau
   const B = (t, fn, c) => h('button', { class: c || '', onclick: fn }, t), ed = B(M ? '✏️ Werte' : '📏 Höhen messen', () => mpDlg(f, r), M ? '' : 'primary'), pl = c => B('💡 Aufbau vorschlagen', () => planDlg(f, r), c);
@@ -8103,30 +8111,38 @@ function rissBox(p, f) {   // im Stockwerk: Fixpunkt und alle Räume auf einen B
   const R = f.rooms.filter(r => r.points.length > 2); if (!R.length) return; const C = R.map(r => [r, mpCalc(r), mpLev(r)]), n = C.filter(q => q[1]).length;
   p.append(h('h3', { 'data-sub': n ? `${n} von ${R.length} Räumen` : 'messen' }, 'Höhen ab Meterriss'), mrRow(f), h('div', { class: 'muted', style: 'font-size:12px;margin:6px 0 4px' }, 'Vom Meterriss nach unten bis zum Rohboden, höchste und tiefste Stelle:'),
     h('div', { class: 'list' }, C.map(([r, M]) => h('div', { class: 'it', onclick: () => mpDlg(f, r) }, h('span', { class: 'swatch', style: `background:${r.color}` }), h('span', { class: 'grow' }, r.name || 'Raum'), h('span', { class: 'sub' }, M ? span2(M.lo, M.hi) + (M.n < MP_MIN ? ` (${M.n} ${M.n > 1 ? 'Punkte' : 'Punkt'})` : '') : 'messen')))));
-  const K = {}; for (const [r, , q] of C) if (q && LEV_L[q.l.k]) K[q.l.k] = (K[q.l.k] || 0) + roomArea(f, r) * q.mid * LEV_L[q.l.k][0]; const S = Object.entries(K).map(([k, v]) => `${FL[k].n}: ${fmt(v, 0)} Liter, ${Math.ceil(v / LEV_L[k][1] - 1e-6)} Säcke zu ${LEV_L[k][1]} l`);
+  const K = {}; for (const [r, , q] of C) if (q && LEV_L[q.l.k]) K[q.l.k] = (K[q.l.k] || 0) + levLit(f, r, q); const S = Object.entries(K).map(([k, v]) => `${FL[k].n}: ${levNeed(k, v)}`);
   if (S.length) p.append(h('div', { class: 'hint' }, 'Bedarf für alle Räume. ' + S.join('. ') + '.')); if (n) p.append(h('div', { class: 'btns' }, h('button', { class: S.length ? '' : 'primary', onclick: () => planDlg(f) }, '💡 Aufbau vorschlagen'))); p.append(foldEnd());
 }
 /* Vorschlag: In allen Räumen liegt oben dasselbe Paket (Dämmrolle, Heizrohr, Estrich, Belag). Darunter kommt so viel Styropor, wie an der höchsten Stelle passt,
    der Rest ist Ausgleich. So bleibt der Estrich überall gleich dick und der teure Ausgleich dünn. */
-const PLAN = { base: 'bohle', scr: 'ca', tack: 30, lev: 'lam' }, PLAN_S = { ca: 55, ct: 65 };
-const planCov = r => { const c = r.fb && r.fb.layers.find(l => COVER.has(l.k)); return c ? c.k : /wohn|schlaf|kind/i.test(r.name || '') ? 'parkett' : 'fein'; };
+const PLAN = { base: 'bohle', scr: 'ca', tack: 30, lev: 'epsf' }, PLAN_S = { ca: 55, ct: 65 };   // settings.mrPlan = Wahl des Nutzers, r.mpCov = Belag für den Vorschlag
+const PLAN_O = { base: [['bohle', 'Betonbohlen, Betondielen'], ['fest', 'Beton oder alter Estrich'], ['holz', 'Holzbalkendecke']],
+  lev: [['epsf', 'EPS-Granulat, Fertigmischung (ab 15 mm)'], ['epsm', 'EPS-Granulat, selbst gemischt (ab 30 mm)'], ['lam', 'Leichtausgleichmörtel (ab 10 mm)'], ['gsch', 'Gebundene Schüttung + Platte (ab 15 mm)']], scr: [['ca', 'Fließestrich 55 mm'], ['ct', 'Zementestrich 65 mm']] };
+const planOpts = () => ({ ...PLAN_O, tack: FL.tack.d.map(d => [d, d + ' mm']) }), planOpt = () => { const s = project.settings.mrPlan || {}, L = planOpts(), o = {}; for (const k in PLAN) o[k] = L[k].some(q => q[0] === s[k]) ? s[k] : PLAN[k]; return o; };
+function planApply(f, L, o) {   // L = [[Raum, Belag]] → Anzahl eingetragener Räume
+  let n = 0; for (const [r, cov] of L) { if (!mpCalc(r)) continue; const P = planFor(r, o, cov); if (P.miss > 0) continue; r.fb = { layers: P.layers }; delete r.mpCov; n++; } project.settings.mrPlan = { ...o }; return n;
+}
+const planLoad = (R, o, cov) => Math.max(0, ...R.map(r => { const q = planFor(r, o, cov(r)); return fbKg({ fb: { layers: q.layers.map(l => l.auto ? { ...l, d: q.q.mid } : l) } }); }));
+const planNote = (R, o, cov) => o.base === 'fest' ? '' : `${o.base === 'holz' ? 'Holzbalkendecke' : 'Betonbohlen: Fugen vorher dicht machen, sonst läuft der Ausgleich durch'}. Dieser Aufbau wiegt bis zu ${fmt(planLoad(R, o, cov), 0)} kg je m², ohne Möbel und Personen. Vor dem Einbau von einem Statiker prüfen lassen.`;
+const planCov = r => { if (COVER.has(r.mpCov)) return r.mpCov; const c = r.fb && r.fb.layers.find(l => COVER.has(l.k)); return c ? c.k : /wohn|schlaf|kind/i.test(r.name || '') ? 'parkett' : 'fein'; };
 function planFor(r, o, cov) {
   const M = mpCalc(r), c = r.fb && r.fb.layers.find(l => l.k === cov), fb = r.fb && r.fb.layers.find(l => l.k === 'fbh'), top = [{ k: 'tack', d: o.tack }, { k: 'fbh', d: 0, va: (fb && fb.va) || (/bad|dusch/i.test(r.name || '') ? 0.1 : 0.15), pipe: (fb && fb.pipe) || '16x2' }, { k: o.scr, d: PLAN_S[o.scr] }, { k: cov, d: c ? c.d : FL[cov].v }];
-  const cap = o.lev === 'gsch' ? [{ k: 'abpl', d: 8 }] : [], fix = [...cap, ...top].reduce((s, l) => s + l.d, 0), holz = o.base === 'holz', min = holz && o.lev === 'lam' ? 30 : LEV[o.lev][0], rest = M.lo - 1000 - fix - min, eps = Math.max(0, ...FL.eps.d.filter(d => d <= rest));
-  const layers = [...(holz ? [{ k: o.lev === 'lam' ? 'folie' : 'vlies', d: 0 }] : []), { k: o.lev, d: 0, auto: 1 }, ...cap, ...(eps ? [{ k: 'eps', d: eps }] : []), ...top]; return { layers, eps, miss: Math.max(0, -rest), at: M.at, n: M.n, q: mpLev({ ...r, fb: { layers } }) };
+  const cap = o.lev === 'gsch' ? [{ k: 'abpl', d: 8 }] : [], fix = [...cap, ...top].reduce((s, l) => s + l.d, 0), holz = o.base === 'holz', min = holz && LEV_Z.has(o.lev) ? 30 : LEV[o.lev][0], rest = M.lo - 1000 - fix - min, eps = Math.max(0, ...FL.eps.d.filter(d => d <= rest));
+  const layers = [...(holz ? [{ k: LEV_Z.has(o.lev) ? 'folie' : 'vlies', d: 0 }] : []), { k: o.lev, d: 0, auto: 1 }, ...cap, ...(eps ? [{ k: 'eps', d: eps }] : []), ...top]; return { layers, eps, miss: Math.max(0, -rest), at: M.at, n: M.n, q: mpLev({ ...r, fb: { layers } }) };
 }
 async function planDlg(f, r0) {
-  const R = f.rooms.filter(r => mpCalc(r)), C = new Map(R.map(r => [r, { on: !r0 || r === r0, cov: planCov(r) }])), box = h('div', {}), o = PLAN, open = f.rooms.filter(r => r.points.length > 2 && !mpCalc(r)); if (!R.length) return;
+  const R = f.rooms.filter(r => mpCalc(r)), C = new Map(R.map(r => [r, { on: !r0 || r === r0, cov: planCov(r) }])), box = h('div', {}), o = planOpt(), open = f.rooms.filter(r => r.points.length > 2 && !mpCalc(r)); if (!R.length) return;
   const sel = (l, opts, k) => { const e = smallSel(opts, o[k], v => { o[k] = k === 'tack' ? +v : v; show(); }, l); e.style.width = '100%'; return field(l, e); };
-  const load = h('div', { class: 'hint warn' }), show = () => { load.hidden = o.base === 'fest'; load.textContent = `⚠️ ${o.base === 'holz' ? 'Holzbalkendecke' : 'Betonbohlen: Fugen vorher dicht machen, sonst läuft der Ausgleich durch'}. Dieser Aufbau wiegt bis zu ${fmt(Math.max(...R.map(r => { const q = planFor(r, o, C.get(r).cov); return fbKg({ fb: { layers: q.layers.map(l => l.auto ? { ...l, d: q.q.mid } : l) } }); })), 0)} kg je m², ohne Möbel und Personen. Vor dem Einbau von einem Statiker prüfen lassen.`; box.replaceChildren(...R.map(r => {
+  const load = h('div', { class: 'hint warn' }), show = () => { load.hidden = o.base === 'fest'; load.textContent = '⚠️ ' + planNote(R, o, r => C.get(r).cov); box.replaceChildren(...R.map(r => {
     const c = C.get(r), P = planFor(r, o, c.cov), bad = P.miss > 0, ck = h('input', { type: 'checkbox', checked: c.on && !bad, disabled: bad, onchange: e => { c.on = e.target.checked; } });
     return h('div', { class: 'plr' }, h('div', { class: 't' }, h('label', { style: 'display:contents' }, ck, h('b', {}, r.name || 'Raum')), smallSel([...COVER].map(k => [k, FL[k].n]), c.cov, v => { c.cov = v; show(); }, 'Bodenbelag')),
       h('div', { class: 'd' + (bad ? ' bad' : '') }, bad ? `Passt nicht: An Messpunkt ${P.at} fehlen ${mm0(P.miss)}. Dünnere Dämmrolle nehmen oder den Meterriss höher legen.` : `${P.eps ? `Styropor ${P.eps} mm` : 'Kein zusätzliches Styropor'}, Ausgleich ${levThk(P.q)}: ${levText(f, r, P.q)}.${P.n < MP_MIN ? ` Erst ${P.n} ${P.n > 1 ? 'Punkte' : 'Punkt'} gemessen, vor dem Kauf weitermessen.` : ''}${r.fb ? ' Ersetzt den jetzigen Aufbau.' : ''}`));
   })); };
   show(); const ok = await modal({ title: 'Fußbodenaufbau vorschlagen', focus: false, body: h('div', {}, h('p', { class: 'muted', style: 'margin:0 0 12px;font-size:13px;line-height:1.5' }, 'Von unten: Ausgleich, Styropor, Dämmrolle zum Tackern, Heizrohr, Estrich, Belag. Der Estrich ist überall gleich dick, Unterschiede fängt nur der Ausgleich auf.'),
-    h('div', { class: 'grid2' }, sel('Rohboden', [['bohle', 'Betonbohlen, Betondielen'], ['fest', 'Beton oder alter Estrich'], ['holz', 'Holzbalkendecke']], 'base'), sel('Ausgleich', [['lam', 'Leichtausgleichmörtel'], ['gsch', 'Gebundene Schüttung + Platte']], 'lev'), sel('Dämmrolle', FL.tack.d.map(d => [d, d + ' mm']), 'tack'), sel('Estrich', [['ca', 'Fließestrich 55 mm'], ['ct', 'Zementestrich 65 mm']], 'scr')), load, box,
+    h('div', { class: 'grid2' }, sel('Rohboden', PLAN_O.base, 'base'), sel('Ausgleich', PLAN_O.lev, 'lev'), sel('Dämmrolle', planOpts().tack, 'tack'), sel('Estrich', PLAN_O.scr, 'scr')), load, box,
     open.length ? h('div', { class: 'muted', style: 'font-size:12.5px' }, `Noch nicht gemessen: ${open.map(r => r.name || 'Raum').join(', ')}.`) : null), actions: [{ label: 'Abbrechen', value: null }, { label: 'Übernehmen', value: true, primary: true }] }); if (!ok) return;
-  let n = 0; for (const r of R) { const c = C.get(r); if (!c.on) continue; const P = planFor(r, o, c.cov); if (P.miss > 0) continue; r.fb = { layers: P.layers }; n++; } if (!n) { toast('Kein Raum ausgewählt.'); return; }
+  const n = planApply(f, R.filter(r => C.get(r).on).map(r => [r, C.get(r).cov]), o); if (!n) { toast('Kein Raum ausgewählt.'); return; }
   changed(); toast(`Fußbodenaufbau für ${n} ${n > 1 ? 'Räume' : 'Raum'} eingetragen. Rückgängig mit ↶.`, 4500);
 }
 // Messpunkte und Fixpunkt im Plan: antippen = Wert eingeben, am Rechner auch ziehen
@@ -10486,7 +10502,7 @@ async function enterProject(p) {
   if (!viewOnly()) joinAll();
   document.title = project.name + ' – Grundrissplaner';
   requestAnimationFrame(() => { resize2D(); resize3D(); zoomFit(); });
-  bauSendRooms(true); bauSendMat();
+  bauSendRooms(true); bauSendMat(); bauSendLvl();
 }
 async function openLast() {   // zuletzt benutztes Projekt
   if (projectOpen) return true; const last = localStorage.getItem('grundrissplaner.last'), recs = await Store.all('projects');
@@ -10524,7 +10540,7 @@ async function renderHome() {
   if (typeof full3d !== 'undefined' && full3d) setFull3d(false);
   const recs = (await Store.all('projects')).sort((a, b) => b.updated - a.updated);
   $('#projCount').textContent = recs.length || '';
-  const g = $('#projGrid'); g.innerHTML = ''; if (!projectOpen) bauSendMat();
+  const g = $('#projGrid'); g.innerHTML = ''; if (!projectOpen) { bauSendMat(); bauSendLvl(); }
   if (!recs.length) g.append(h('div', { class: 'empty' }, viewOnly() ? 'Noch kein Projekt auf diesem Gerät. Zeichne deinen Grundriss am Rechner, nach dem Abgleich steht er hier.' : 'Noch keine Projekte. Starte oben mit „Haus nach Maß“ – oder schau dir das Beispielhaus an.'));
   for (const r of recs) {
     const more = h('button', { class: 'icon-btn', title: 'Optionen', onclick: e => { e.stopPropagation(); projectMenu(r); } }); more.innerHTML = svg('more');
@@ -11065,6 +11081,9 @@ function renderView(p, f, kind, el) {
    ← bau-material { on }                                         Reiter „Einkauf“ offen: Material fürs ganze Haus schicken, bei jeder Änderung neu
    → grundriss-material { pid, name, reserve, secs } | { none }  siehe matHouse; none = noch kein Projekt da
    → grundriss-einkauf                                           Knopf in der Materialliste → Reiter „Einkauf“ zeigen
+   ← bau-level { on }                                            Reiter „Boden“ offen: Höhen ab Meterriss schicken, bei jeder Änderung neu
+   → grundriss-level { pid, name, opt, opts, covs, floors } | { none }  siehe lvlData
+   ← bau-level-set { op, fid, rid, … }                           Eingabe im Reiter „Boden“, siehe bauLvlSet
    ← bau-open                                                    Reiter „Grundriss“ angetippt → zuletzt benutztes Projekt öffnen
    Nachrichten werden nur vom bzw. an das Elternfenster angenommen. */
 const BAU = new URLSearchParams(location.search).get('embed') === 'bau' && window.parent !== window;
@@ -11098,6 +11117,44 @@ function bauSendMat(now) {
     const s = JSON.stringify(m); if (s === bauMatLast && !now) return; bauMatLast = s; bauPost({ type: 'grundriss-material', ...m });
   }, now ? 60 : 700);
 }
+/* Reiter „Boden“ im Bauablaufplan: zeigt und ändert dieselben Messpunkte (r.mp), denselben Fixpunkt (f.mr) und Vorschlag (settings.mrPlan).
+   Gerechnet wird nur hier, der Reiter zeigt fertige Texte und Zahlen. */
+let bauLvl = false, bauLvlTimer = null, bauLvlLast = '';
+const layKey = L => JSON.stringify((L || []).map(l => [l.k, l.auto ? '*' : l.d || 0]));
+function lvlRoom(f, r, o) {
+  const P = r.points, x0 = Math.min(...P.map(p => p.x)), y0 = Math.min(...P.map(p => p.y)), at = q => [r3(q.x - x0), r3(q.y - y0)], n = mpN(r), M = mpCalc(r), cov = planCov(r);
+  const e = { id: r.id, name: r.name || '', a: r3(roomArea(f, r)), pts: P.map(at), at: Array.from({ length: MP_MAX }, (_, i) => at(i < n ? mpAt(r, i) : mpSpots(r)[i])), v: r.mp ? r.mp.map(q => q.v || null) : [], cov, st: r.fb && r.fb.layers.length ? 'other' : 'none' }; if (!M) return e;
+  const B = planFor(r, o, cov), q = B.q; Object.assign(e, { lo: M.lo, hi: M.hi, mid: Math.round(M.mid), cnt: M.n, pt: M.at });
+  if (B.miss > 0) { e.miss = Math.ceil(B.miss); return e; } if (e.st === 'other' && layKey(r.fb.layers) === layKey(B.layers)) e.st = 'same';
+  return Object.assign(e, { eps: B.eps, top: Math.round(q.top), thk: levThk(q), need: levText(f, r, q), lit: r3(levLit(f, r, q)), lay: [...B.layers].reverse().map(l => [flName(l), l.auto ? span2(Math.max(0, q.lo), Math.max(0, q.hi)) : l.d ? mm0(l.d) : '']), warn: LEV_Z.has(o.lev) && o.base !== 'holz' && q.lo < 30 ? 1 : 0 });
+}
+function lvlData() {
+  const o = planOpt(), floors = sortedFloors().map(f => { const R = f.rooms.filter(r => r.points.length > 2), D = R.map(r => lvlRoom(f, r, o)), G = R.filter((r, i) => D[i].lay), lit = D.reduce((s, e) => s + (e.lit || 0), 0);
+    return { id: f.id, name: f.name, fix: f.mr ? { n: f.mr.n || '', up: f.mr.up ?? 1 } : null, rooms: D, need: lit ? levNeed(o.lev, lit) : '', note: G.length ? planNote(G, o, planCov) : '' }; }).filter(f => f.rooms.length);
+  return { pid: project.id, name: project.name || '', opt: o, opts: planOpts(), covs: [...COVER].map(k => [k, FL[k].n]), reserve: project.settings.reserve || 0, scr: PLAN_S[o.scr], ask: !!document.querySelector('.modal-bg'), floors };
+}
+function bauSendLvl(now) {
+  if (!BAU || !bauLvl) return; clearTimeout(bauLvlTimer);
+  const run = async () => {
+    if (!projectOpen) { if (!route.started) return; if (!await openLast()) bauPost({ type: 'grundriss-level', none: true }); return; }   // enterProject meldet sich
+    let m; try { m = lvlData(); } catch (e) { console.error(e); m = { err: true }; }
+    const s = JSON.stringify(m); if (s === bauLvlLast && !now) return; bauLvlLast = s; bauPost({ type: 'grundriss-level', ...m });
+  }; if (now) run(); else bauLvlTimer = setTimeout(run, 200);   // sofort, weil Browser Zeitgeber im versteckten Rahmen bremsen
+}
+function bauLvlSet(d) {
+  if (!projectOpen || !d) return; const f = floorById(d.fid), r = f && f.rooms.find(q => q.id === d.rid), mm = v => { v = Math.round(+v); return v >= 300 && v <= 5000 ? v : null; };
+  if (d.op === 'mp' && r && d.i >= 0 && d.i < MP_MAX) { const v = d.v == null ? null : mm(d.v); if (d.v != null && !v) return; const L = Array.from({ length: Math.max(mpN(r), d.i + 1) }, (_, j) => ({ ...(r.mp && r.mp[j]) })); if (v) L[d.i].v = v; else delete L[d.i].v; if (L.some(q => q.v)) r.mp = L; else delete r.mp; }
+  else if (d.op === 'fix' && f) { const up = +d.up > 0 && +d.up <= 3 ? r3(+d.up) : (f.mr && f.mr.up) ?? 1, n = String(d.n || '').trim().slice(0, 80); if (!n && !f.mr && up === 1) return; f.mr = { ...f.mr, n, up }; }
+  else if (d.op === 'opt' && PLAN[d.k] !== undefined) { const e = planOpts()[d.k].find(q => String(q[0]) === String(d.v)); if (!e) return; project.settings.mrPlan = { ...planOpt(), [d.k]: e[0] }; }
+  else if (d.op === 'cov' && r && COVER.has(d.k)) r.mpCov = d.k;
+  else if (d.op === 'apply' && f) planApply(f, f.rooms.filter(q => q.points.length > 2 && mpCalc(q) && (!Array.isArray(d.rids) || d.rids.includes(q.id))).map(q => [q, planCov(q)]), planOpt());
+  else if (d.op === 'take' && f) {   // bisherige Werte aus dem Reiter „Boden“, nur in Räume ohne eigene Messpunkte
+    for (const e of Array.isArray(d.items) ? d.items : []) { const q = f.rooms.find(x => x.id === e.rid); if (!q || mpCalc(q)) continue; const V = (Array.isArray(e.v) ? e.v : []).slice(0, MP_MAX).map(mm); if (!V.some(Boolean)) continue;
+      q.mp = Array.from({ length: Math.max(MP_STD, V.length) }, (_, i) => V[i] ? { v: V[i] } : {}); if (e.name && /^(Raum( \d+)?)?$/.test((q.name || '').trim())) q.name = String(e.name).trim().slice(0, 60); }
+    if (d.fix && !f.mr) { const up = +d.fix.up > 0 && +d.fix.up <= 3 ? r3(+d.fix.up) : 1; f.mr = { n: String(d.fix.n || '').trim().slice(0, 80), up }; }
+  } else return;
+  changed();
+}
 function bauRoomBox(el) {
   const b = bauFor(el) || { open: 0, done: 0, total: 0 };
   const go = () => bauPost({ type: 'grundriss-room', name: (el.name || '').trim() });
@@ -11114,6 +11171,8 @@ if (BAU) {
     if (e.source !== window.parent || !e.data) return;
     if (e.data.type === 'bau-open') { openLast(); return; }
     if (e.data.type === 'bau-material') { bauMat = !!e.data.on; bauSendMat(true); return; }
+    if (e.data.type === 'bau-level') { bauLvl = !!e.data.on; bauSendLvl(true); return; }
+    if (e.data.type === 'bau-level-set') { bauLvlSet(e.data); bauSendLvl(true); return; }
     if (e.data.type !== 'bau-progress') return;
     bauProgress = e.data.rooms || {};
     requestDraw(); if (selection && selection.kind === 'room') renderPanelSoon();
