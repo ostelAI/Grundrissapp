@@ -55,6 +55,7 @@ Beim Öffnen erscheint das Hauptmenü mit allen deinen Projekten als Vorschaubil
 - *Schichten* (1.2.48): auch Rauspund (`rau`, Brettbreite `b`), Lagerhölzer (`lager`, Abstand `a`, Dämmung `ins`), Holzfaser (`hfd`, `hft`), Verlegespan (`span`), Dielen, Kork, XPS, Rieselschutz, Abdichtung. Reihenfolge und Dicken in `FL`, Gruppen in `FL_G`, Vorlagen in `FL_TPL`.
 - *Im Bauablaufplan* (1.2.47) steht die Liste vom ganzen Haus im Reiter *Einkauf*, nach Gewerk und zum Abhaken. Technik: `matHouse` rechnet, `bauSendMat` schickt sie als `grundriss-material`, solange der Einkauf offen ist (`bau-material`). Die Zuordnung Bereich → Reiter steht in `MAT_TABS`.
 - *Höhen:* 0 ist immer die Oberkante Fertigfußboden (OKFFB). Der Aufbau liegt darunter.
+- *Höhen ab Meterriss* (1.2.49): im Raum oder im Stockwerk 4 bis 8 Punkte vom Meterriss bis zum Rohboden eintragen, dann *Aufbau vorschlagen*. Technik im Abschnitt *Meterriss*.
 - Die Mengen sind Richtwerte. Statik, Brandschutz, Heizungsauslegung und Elektroanschluss macht der Fachbetrieb.
 
 Weitere Tasten am PC:
@@ -278,6 +279,7 @@ andere Öffnung `{ o, k }` oder freies Wandende `{ n }`. Eingeben = fest, `free`
 - `syncOpenings()` stellt feste Abstände nach jeder Änderung wieder her (Bezugsöffnungen zuerst) und warnt, wenn einer nicht mehr passt (rot im Plan).
 - `openRefs` = alle Bezüge auf der Wandflucht, `refAt` = Bezug unter dem Zeiger (Werkzeug `opref`), `openGapDlg` = Dialog für Plan, Maßkette, eigene Maße und Wandansicht.
 - Eigene Maße an einer Fensterkante merken ihre Bezüge in `d.op` und gehen mit.
+- Querwände: `clearEnds` hält neue und verschobene Öffnungen daneben. `openCan` nennt die möglichen Abstände, `openStuck` und `openTwin` finden Öffnungen in der Querwand oder doppelt an einer Stelle.
 
 ## Objekte und 3D
 
@@ -339,6 +341,12 @@ Vorschaubilder der Objekte entstehen beim Aufklappen aus den 3D-Modellen (`thumb
 `f.height` = Rohdecke über dem fertigen Boden, `okffb(f)` = Fußbodenaufbau, `rawH(f)` = beides zusammen = Rohbauhöhe. `f.abh` = Decke abgehängt um; am Raum `r.roh`, `r.fbh`, `r.abh`.
 `roomH(f, r)` ist die fertige Raumhöhe, `ceilZ` die Unterkante der Decke. `syncHeights` hält die Rohbauhöhe fest, wenn sich der Aufbau ändert (`f.fbA` = zuletzt eingerechneter Aufbau), `setRaw` ändert sie.
 `settings.zRef` = `roh`/`ffb`: worauf sich Brüstungen beziehen. `slabLike` und `stairFix` halten beim Duplizieren und Löschen von Stockwerken Decken und Treppen passend.
+
+## Meterriss (Technik)
+
+Der Meterriss liegt 1,00 m über dem fertigen Boden. `f.mr = { n, up, x, y }` = Fixpunkt (Name, Höhe des Meterrisses darüber, Lage im Plan), `r.mp = [{ v, x?, y? }]` = Messpunkte in mm vom Meterriss bis zum Rohboden, ohne `x`/`y` an der Standardstelle (`mpSpots`).
+`mpCalc` liefert höchste, tiefste und mittlere Stelle (nach Abstand gewichtet). Die Schicht mit `auto: 1` (`lam`, `gsch`, `schutt`) gleicht aus: `mpLev` rechnet ihre Dicke, `syncLev` schreibt die mittlere Dicke nach `l.d`. `planFor`/`planDlg` = Vorschlag.
+Beim Duplizieren eines Stockwerks bleiben Messpunkte und Fixpunkt beim Original.
 
 ## Schalterprogramm (Technik)
 
