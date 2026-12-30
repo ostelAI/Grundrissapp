@@ -343,6 +343,14 @@ Vorschaubilder der Objekte entstehen beim Aufklappen aus den 3D-Modellen (`thumb
 `roomH(f, r)` ist die fertige Raumhöhe, `ceilZ` die Unterkante der Decke. `syncHeights` hält die Rohbauhöhe fest, wenn sich der Aufbau ändert (`f.fbA` = zuletzt eingerechneter Aufbau), `setRaw` ändert sie.
 `settings.zRef` = `roh`/`ffb`: worauf sich Brüstungen beziehen. `slabLike` und `stairFix` halten beim Duplizieren und Löschen von Stockwerken Decken und Treppen passend.
 
+## Checkliste „Was fehlt noch?“ (Technik)
+
+- `chkItems(f)` rechnet die Punkte eines Stockwerks bei jeder Anzeige neu aus den Daten, `chkStat()` den Stand je Stockwerk (gemerkt je `lastState`), `chkDlg()` zeigt die Liste, `chkCard()` die Karte oben in der Leiste.
+- Gespeichert wird nur, was sich nicht ablesen lässt: `f.chk` / `r.chk` = `{ Punkt: 1 }` (Wert bestätigt oder „nicht nötig“) und `o.chk` bei Fenstern und Türen. `chkSet` setzt und löscht. `dupFloor` nimmt `f.chk` nicht mit.
+- Eine Zahl gilt als offen, solange sie noch der Vorgabe entspricht (Rohbauhöhe 2,40/2,50/2,60 m, Decke 25 cm, Fenster und Türen in `CHK_STD`). `setRoh` und das Feld „Deckenstärke“ setzen den Haken auch dann, wenn genau die Vorgabe eingetragen wird.
+- Neuer Punkt je Raum: Eintrag in `CHK_ROOM` und `room('…')` in `chkItems`.
+- Im Bauablaufplan: `bauSendChk` schickt `grundriss-check`, `bau-check` öffnet die Liste.
+
 ## Meterriss (Technik)
 
 Der Meterriss liegt 1,00 m über dem fertigen Boden. `f.mr = { n, up, x, y }` = Fixpunkt (Name, Höhe des Meterrisses darüber, Lage im Plan), `r.mp = [{ v, x?, y? }]` = Messpunkte in mm vom Meterriss bis zum Rohboden, ohne `x`/`y` an der Standardstelle (`mpSpots`).
