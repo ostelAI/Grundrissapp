@@ -22,7 +22,7 @@ Danach http://localhost:8765 öffnen.
 
 Beim Öffnen erscheint das Hauptmenü mit allen deinen Projekten als Vorschaubild. Neue Projekte legst du so an:
 
-- **Haus nach Maß**: Breite, Tiefe, Stockwerke, Außenwand, Keller und Dach angeben, dann stehen die Außenwände sofort.
+- **Haus nach Maß**: Breite, Tiefe, Stockwerke, Außenwand, Keller und Dach angeben, dann stehen die Außenwände sofort. Breite und Tiefe sind Außenkanten, die Wände gehen nach innen.
 - **Leeres Projekt**: Du zeichnest alles selbst.
 - **Beispielhaus**: Ein fertiges Haus zum Ausprobieren.
 - **Datei öffnen**: Ein gesichertes Projekt (`.json`) laden.

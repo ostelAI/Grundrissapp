@@ -630,8 +630,10 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.53';
+const APP_VERSION = '1.2.54';
 const CHANGELOG = [
+  { v: '1.2.54', items: ['„Haus nach Maß“: Die eingegebenen Außenmaße sind jetzt wirklich die Außenkanten, die Wände gehen nach innen. Bisher stand auf jeder Seite die halbe Wandstärke über',
+    'Beim Anlegen steht gleich dabei, wie viel innen übrig bleibt, und die Außenwand kann auch eine eigene Stärke haben'] },
   { v: '1.2.53', items: ['Neu links in der Leiste: „Boden“ mit Fixpunkt, Höhen ab Meterriss, Ausgleich und Bedarf je Stockwerk. Am Handy steht „Boden“ oben in der Karte unter dem Plan und im Menü ⋮',
     '„Was fehlt noch?“ öffnet sich vom Bauablaufplan aus jetzt zuverlässig und springt gleich zum angetippten Punkt', 'Durchgänge, Türen und Fenster springen nicht mehr an Stellen, an denen ein unsichtbarer Rest einer gelöschten Wand im Mauerwerk steckt. Solche Reste verschwinden beim Öffnen von selbst', 'Die Leiste links passt sich niedrigen Bildschirmen an, damit alle Werkzeuge zu sehen sind', 'Der Plan lädt schneller'] },
   { v: '1.2.52', items: ['Neu: „Was fehlt noch?“ zeigt je Stockwerk als Checkliste, welche Maße und Angaben noch offen sind, und hakt sich selbst ab. Zu finden oben in der Leiste und im Menü ⋮'] },
@@ -7471,9 +7473,9 @@ function wallPick(src, note) {   // Auswahl: welche Wände mitkommen
   const ring = houseRing(src), L = [ring ? ['outer', `Außenwände von „${src.name}“`, 'sitzen genau an derselben Stelle'] : null, src.walls.length ? ['all', 'Alle Wände', 'auch die Innenwände, ohne Türen und Fenster'] : null, ['none', 'Leer anfangen', note]].filter(Boolean), nm = 'wp' + uid();
   const box = h('div', { class: 'radios' }, L.map(([v, t, s], i) => h('label', {}, h('input', { type: 'radio', name: nm, value: v, checked: !i }), h('div', {}, h('b', {}, t), h('span', {}, s))))); return { box, get v() { return box.querySelector('input:checked').value; } };
 }
-function thickPick() {   // Wandstärke der Außenwände: wie darüber, gängig oder eigenes Maß
-  const sel = h('select', {}, [['', 'wie übernommen'], ['0.24', '24 cm'], ['0.3', '30 cm'], ['0.365', '36,5 cm'], ['0.425', '42,5 cm'], ['0.49', '49 cm'], ['own', 'eigenes Maß …']].map(([v, l]) => h('option', { value: v }, l)));
-  sel.onchange = async () => { if (sel.value !== 'own') return; const v = parseLen(await promptDlg('Eigene Wandstärke', 'Stärke (cm)', '36,5') || ''); if (v > 0) { const k = String(clamp(v / 100, 0.05, 1.5)); sel.prepend(h('option', { value: k }, cmText(+k))); sel.value = k; } else sel.value = ''; }; return sel;
+function thickPick(v0 = '', done) {   // Wandstärke der Außenwände: wie darüber (v0 = ''), gängig oder eigenes Maß; done = nach jeder Änderung
+  const sel = h('select', {}, [...(v0 ? [] : [['', 'wie übernommen']]), ['0.24', '24 cm'], ['0.3', '30 cm'], ['0.365', '36,5 cm'], ['0.425', '42,5 cm'], ['0.49', '49 cm'], ['own', 'eigenes Maß …']].map(([v, l]) => h('option', { value: v }, l))); let old = sel.value = v0;
+  sel.onchange = async () => { if (sel.value !== 'own') { old = sel.value; if (done) done(); return; } const v = parseLen(await promptDlg('Eigene Wandstärke', 'Stärke (cm)', '36,5') || ''); if (v > 0) { const k = String(clamp(v / 100, 0.05, 1.5)); if (![...sel.options].some(e => e.value === k)) sel.prepend(h('option', { value: k }, cmText(+k))); old = k; } sel.value = old; if (done) done(); }; return sel;
 }
 async function newFloorDlg(kind) {   // Keller oder Stockwerk oben
   const S = sortedFloors(), down = kind === 'down', U = upSpot(), src = down ? S[0] : U.src, og = S.filter(f => f.elevation > 0.1 && f !== U.under).length, dd = !down && floorsBelow(src).pop();
@@ -10784,7 +10786,7 @@ function buildRectHouse(o) {
   const names = ['Erdgeschoss', 'Obergeschoss', o.roof ? '2. Obergeschoss' : 'Dachgeschoss', '3. Obergeschoss'];
   const mk = (name, elev, height) => {
     const f = newFloor(name, elev, height); p.floors.push(f);
-    const c = [[0, 0], [o.w, 0], [o.w, o.d], [0, o.d]];
+    const k = o.t / 2, c = [[k, k], [o.w - k, k], [o.w - k, o.d - k], [k, o.d - k]].map(q => q.map(r5));   // o.w/o.d = Außenkante; die Wandachse liegt eine halbe Wandstärke weiter innen
     for (let i = 0; i < 4; i++) addWallPts(f, { x: c[i][0], y: c[i][1] }, { x: c[(i + 1) % 4][0], y: c[(i + 1) % 4][1] }, o.t);
     f.def = { h: true, v: true };   // Maße wurden eingegeben
     return f;
@@ -10800,17 +10802,18 @@ function buildRectHouse(o) {
 async function newRectDialog() {
   const name = h('input', { value: 'Mein Haus' }), w = h('input', { type: 'number', value: 10, step: 0.01, min: 2, inputmode: 'decimal' }), d = h('input', { type: 'number', value: 8, step: 0.01, min: 2, inputmode: 'decimal' });
   const fl = h('select', {}, [1, 2, 3, 4].map(n => h('option', { value: n }, n === 1 ? '1 (nur EG)' : String(n)))); fl.value = 2;
-  const t = h('select', {}, [[0.24, '24 cm'], [0.30, '30 cm'], [0.365, '36,5 cm'], [0.425, '42,5 cm'], [0.49, '49 cm']].map(([v, l]) => h('option', { value: v }, l))); t.value = 0.365;
+  const num = (i, def) => { const v = parseFloat(String(i.value).replace(',', '.')); return v > 0 ? v : def; }, small = () => Math.min(num(w, 10), num(d, 8)) < 2 * t.value + 0.6;
+  const info = h('p', { class: 'muted', style: 'margin:-4px 0 12px;font-size:12.5px' }), show = () => { info.textContent = small() ? 'Das Haus ist zu klein für diese Wandstärke.' : `Die Außenmaße sind fest, die Wände gehen nach innen. Innen bleiben ${fmt(num(w, 10) - 2 * t.value)} × ${fmt(num(d, 8) - 2 * t.value)} m.`; };
+  const t = thickPick('0.365', show); for (const i of [w, d]) i.addEventListener('input', show); show();
   const hh = h('input', { type: 'number', value: 2.6, step: 0.05, min: 2, inputmode: 'decimal' }), cellar = h('input', { type: 'checkbox' }), rf = h('select', {}, h('option', { value: '' }, 'kein Dach'), Object.entries(ROOFS).map(([k, q]) => h('option', { value: k }, q.n)));
   const field = (l, i) => h('div', { class: 'field' }, h('label', {}, l), i);
   const ok = await modal({ title: '🏠 Haus nach Maß', body: h('div', {},
     field('Projektname', name),
     h('div', { class: 'grid2' }, field('Breite außen (m)', w), field('Tiefe außen (m)', d)),
-    h('div', { class: 'grid2' }, field('Stockwerke', fl), field('Außenwand', t)),
+    h('div', { class: 'grid2' }, field('Stockwerke', fl), field('Außenwand', t)), info,
     h('div', { class: 'grid2' }, field('Raumhöhe (m)', hh), h('div', { class: 'field' }, h('label', {}, 'Keller'), h('label', { style: 'display:flex;gap:8px;align-items:center;color:var(--ink)' }, cellar, 'mit Keller'))), field('Dach (kommt als eigenes Dachgeschoss dazu)', rf)),
     actions: [{ label: 'Abbrechen', value: false }, { label: 'Erstellen', value: true, primary: true }] });
-  if (!ok) return;
-  const num = (i, def) => { const v = parseFloat(String(i.value).replace(',', '.')); return v > 0 ? v : def; };
+  if (!ok) return; if (small()) { toast('Das Haus ist zu klein für diese Wandstärke. Bitte Außenmaße prüfen.', 4500); return; }
   await createProject(buildRectHouse({ name: name.value.trim() || 'Mein Haus', w: num(w, 10), d: num(d, 8), floors: +fl.value, t: +t.value, height: num(hh, 2.6), cellar: cellar.checked, roof: rf.value }));
   toast('Außenwände stehen. Jetzt Innenwände mit „Wand“ zeichnen, danach Räume antippen.', 5000);
 }
