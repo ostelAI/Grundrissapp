@@ -31,6 +31,8 @@ Beim Öffnen erscheint das Hauptmenü mit allen deinen Projekten als Vorschaubil
 
 ## Bedienung
 
+Verwandte Werkzeuge liegen in der Leiste hinter einem Knopf, der erst fragt, was man will: *Wand* (ziehen, trennen), *Öffnung* (Tür, Fenster, Durchgang, Dachfenster), *Objekt* (Objekt, Treppe, Schornstein), *Leitung* (Leitung, Rohr ↕, Schacht) und *Boden* (ausgleichen, Meterriss). Die Tasten schalten direkt.
+
 | Werkzeug | Taste | Funktion |
 |---|---|---|
 | Auswahl | `V` | Anklicken/antippen & ziehen; leere Fläche ziehen = verschieben; Mausrad bzw. zwei Finger = Zoom |
@@ -39,6 +41,7 @@ Beim Öffnen erscheint das Hauptmenü mit allen deinen Projekten als Vorschaubil
 | Tür / Fenster / Durchgang | `T` / `F` / `G` | Auf eine Wand klicken |
 | Objekt | `O` | Möbel, Küche, Bad, Elektro (Steckdose, Schalter, Lampe, Zählerschrank, Unterverteiler …), Treppe |
 | Ausbau | `B` | Fußbodenaufbau und abgehängte Decke je Raum planen, mit Materialliste |
+| Höhen | `I` | Geschosshöhen im ganzen Haus ansehen und eintragen, Höhe zwischen zwei Stellen ablesen |
 | Meterriss | `H` | Höhenmarke 1,00 m über dem Fertigfußboden an die Wand setzen |
 | Leitung | `P` | Wasser, Heizung, Abwasser, Strom, Netzwerk oder Lüftung zeichnen |
 | Schacht | `C` | Versorgungsschacht durch alle Stockwerke setzen und belegen |
@@ -355,6 +358,10 @@ Vorschaubilder der Objekte entstehen beim Aufklappen aus den 3D-Modellen (`thumb
 ## Meterriss (Technik)
 
 Der Meterriss liegt 1,00 m über dem fertigen Boden. `f.mr = { n, up, x, y }` = Fixpunkt (Name, Höhe des Meterrisses darüber, Lage im Plan), `r.mp = [{ v, x?, y? }]` = Messpunkte in mm vom Meterriss bis zum Rohboden, ohne `x`/`y` an der Standardstelle (`mpSpots`).
+
+Leiste links (seit 1.2.56): `BAR` legt Reihenfolge und Gruppen fest, `renderTools` zeichnet sie, `toggleToolMenu` öffnet die Abfrage. `TOOLS` bleibt die Liste aller Werkzeuge mit Taste und Hinweis.
+
+Seite „Höhen“ (seit 1.2.56): Werkzeug `height`, am Handy über die Karte (`heightCard`) oder das Menü ⋮. `houseSvg` zeichnet den Schnitt, `heightAsk`/`hzSet` nehmen Eingaben an, `storeyDlg` ändert die Geschosshöhe (Rohbauhöhe oder Decke rechnet mit), `spanBox` misst zwischen zwei Stellen. Gerechnet wird mit den vorhandenen Werten (`setRoh`, `setSlab`, `setFfb`, `setAbh`), neu gespeichert wird nichts.
 
 Seite „Boden“ (seit 1.2.53): Werkzeug `level` in der Leiste links, am Handy über die Karte (`levelCard`) oder das Menü ⋮. `renderLevel` zeichnet Fixpunkt, Aufbau und je Raum Punkte, Schichten und Bedarf, `lvlRoom` rechnet, `levelTap` = Antippen im Plan, `levelApply` übernimmt den Aufbau. `oldGot`/`oldBox`: Werte aus dem früheren Reiter „Boden“ im Bauablaufplan (`bau-altwerte`, Antwort `grundriss-altwerte`). `settings.mrPlan` = Wahl für den Vorschlag (Rohboden, Ausgleich, Dämmrolle, Estrich), `r.mpCov` = Belag, solange noch kein Aufbau im Raum steht.
 `mpCalc` liefert höchste, tiefste und mittlere Stelle (nach Abstand gewichtet). Die Schicht mit `auto: 1` (`lam`, `gsch`, `schutt`) gleicht aus: `mpLev` rechnet ihre Dicke, `syncLev` schreibt die mittlere Dicke nach `l.d`. `planFor`/`planDlg` = Vorschlag.

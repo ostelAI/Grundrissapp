@@ -91,8 +91,13 @@ main{display:grid;grid-template-columns:76px 1fr 340px;min-height:0}
 #tools button.active{background:var(--accent-weak);color:var(--accent-ink)}
 #tools button svg{width:22px;height:22px}
 #tools hr{border:none;border-top:1px solid var(--line);width:70%;margin:3px auto}
-@media (min-width:761px) and (max-height:1010px){#tools{gap:1px;padding-top:5px} #tools button{padding:4px 2px;gap:1px;font-size:10px;flex:none} #tools button svg{width:19px;height:19px} #tools hr{margin:2px auto;flex:none}}
-@media (min-width:761px) and (max-height:760px){#tools button{padding:2px;line-height:1.15} #tools button svg{width:17px;height:17px} #tools hr{margin:1px auto}}
+#tools button.grp{position:relative} #tools button.grp::after{content:"";position:absolute;right:6px;top:22px;border:4px solid transparent;border-right-color:currentColor;border-bottom-color:currentColor;border-radius:1px;opacity:.65} #tools button.open{background:var(--chip);color:var(--ink)}
+@media (min-width:761px) and (max-height:780px){#tools{gap:1px;padding-top:5px} #tools button{padding:4px 2px;gap:1px;font-size:10px;flex:none} #tools button svg{width:19px;height:19px} #tools hr{margin:2px auto;flex:none} #tools button.grp::after{top:15px}}
+@media (min-width:761px) and (max-height:600px){#tools button{padding:2px;line-height:1.15} #tools button svg{width:17px;height:17px} #tools hr{margin:1px auto} #tools button.grp::after{top:11px}}
+#toolMenu{position:fixed;right:auto;top:auto;min-width:280px;max-width:min(340px,calc(100vw - 16px));z-index:65;padding:8px} #toolMenu .mh{padding:4px 10px 8px;font-size:13.5px;font-weight:600}
+#toolMenu button{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:0 12px;padding:10px;border-radius:11px;white-space:normal;color:var(--ink)} #toolMenu button svg{width:24px;height:24px;color:var(--accent-ink)} #toolMenu button.on{background:var(--accent-weak)}
+#toolMenu b{display:block;font-size:14px;font-weight:600} #toolMenu small{display:block;font-size:12px;color:var(--muted);line-height:1.35} #toolMenu kbd{font:600 11px Inter,system-ui;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+@media (pointer:coarse){#toolMenu kbd{display:none}}
 #tools.mehr{-webkit-mask-image:linear-gradient(#000 calc(100% - 46px),transparent);mask-image:linear-gradient(#000 calc(100% - 46px),transparent)}
 
 #stage{position:relative;display:flex;min-width:0;min-height:0}
@@ -190,6 +195,10 @@ body.view.elev.full3d #elev{right:var(--safe-r)}
 .hsvg text.b2{font-weight:600;fill:var(--ink)} .hsvg.vor svg{max-width:400px} .hsvg.vor text{font-size:9.5px} .hsvg.vor text.b{font-size:13px}
 .mpg{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:10px 0} .mpg label{display:flex;align-items:center;gap:8px;margin:0} .mpg input{flex:1;min-width:0;width:100%}
 .mpg i,.mpn{flex:none;width:24px;height:24px;border-radius:50%;background:#e11d48;color:#fff;font:700 12px/24px Inter,system-ui;text-align:center} .mpg i.leer{background:transparent;color:#e11d48;box-shadow:inset 0 0 0 1.5px #e11d48}
+.hsvg.haus{padding:8px 4px} .hsvg.haus svg{max-width:360px} .hsvg.haus .ro{fill:#6b7280} .hsvg.haus .wl{fill:#8b8f98} .hsvg.haus .rm{fill:var(--surface);cursor:pointer} .hsvg.haus .rm.on{fill:var(--accent-weak)} .hsvg.haus .rf{fill:none;stroke:#b4593a;stroke-width:4;stroke-linejoin:round;pointer-events:none} .hsvg.haus .zg{stroke:var(--ink);stroke-width:1;stroke-dasharray:4 3}
+.hsvg .leg{font-size:12px;line-height:1.55;color:var(--muted);padding:8px 8px 2px} .hsvg .leg b{color:var(--ink);font-weight:600} .hsvg.haus text{pointer-events:none} .hsvg.haus text.nm{font-size:12.5px;font-weight:600;fill:var(--ink)} .hsvg.haus text.sl{font-size:11px;font-weight:600;fill:#fff} .hsvg.haus text.ed{text-decoration:underline dashed 1px;text-underline-offset:3px} .hsvg.haus text.b.ed{fill:var(--accent-ink)} .hsvg.haus [data-h]{cursor:pointer;outline-offset:1px}
+.hspan{border:1px solid var(--line);border-radius:12px;background:var(--surface-2);padding:10px;margin:0 0 12px;display:grid;gap:7px} .hspan label{display:grid;grid-template-columns:34px 1fr;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)} .hspan select{width:100%;min-width:0} .hspan .r{display:flex;align-items:baseline;justify-content:space-between;font-size:12.5px;color:var(--muted)} .hspan .r b{font-size:18px;color:var(--ink)}
+.hzr .row{grid-template-columns:minmax(0,1fr) 92px 20px} .hzr .row.ro{grid-template-columns:minmax(0,1fr) auto} .hzr label small{display:block;font-size:11px;line-height:1.3;opacity:.85} .hzr .hv{text-align:left;color:var(--accent-ink);font-weight:600;padding:7px 10px} .hzr .row input{width:100%}
 .hsvg.mp{padding:6px} .hsvg.mp svg{max-width:320px;max-height:210px} .hsvg.mp text{font-size:11px;font-weight:700;fill:#fff} .hsvg.mp text.leer{fill:#e11d48} .hsvg.mp g[data-i]{cursor:pointer}
 .chkcard{display:block;width:100%;text-align:left;white-space:normal;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0 10px} .chkcard .t,.chki>button{display:flex;align-items:center;gap:10px} .chkcard .t b{flex:1} .chkcard .t span{color:var(--muted);font-size:12.5px}
 .chkbar{height:7px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:8px} .chkbar i{display:block;height:100%;border-radius:9px;background:#12935a}
@@ -505,6 +514,7 @@ body.view.nopanel main{grid-template-columns:1fr}
         <hr>
         <button data-act="phone" class="phone-only"><span data-icon="edit"></span><span id="phoneLbl">Am Handy bearbeiten</span></button>
         <button data-act="chk"><span data-icon="info"></span>Was fehlt noch?</button>
+        <button data-act="height"><span data-icon="height"></span>Geschosshöhen</button>
         <button data-act="level"><span data-icon="level"></span>Boden: Höhen und Ausgleich</button>
         <button data-act="mat"><span data-icon="build"></span>Materialliste</button>
         <button data-act="png"><span data-icon="image"></span>Grundriss als Bild (.png)</button>
@@ -630,8 +640,11 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.55';
+const APP_VERSION = '1.2.56';
 const CHANGELOG = [
+  { v: '1.2.56', items: ['Neu links in der Leiste: „Höhen“. Ein Schnitt zeigt alle Stockwerke mit Geschosshöhe, Rohbauhöhe, lichter Höhe und Decken. Zahl antippen und eintragen, der Rest rechnet mit. Am Handy über die Karte oder das Menü ⋮',
+    'Höhe zwischen zwei Stellen ablesen, auch über mehrere Stockwerke, zum Beispiel vom Boden im Erdgeschoss bis zum Boden im 2. Obergeschoss',
+    'Die Leiste links ist kürzer: „Wand“, „Öffnung“, „Objekt“, „Leitung“ und „Boden“ fragen nach, was du willst. Tür, Fenster und Durchgang liegen zusammen unter „Öffnung“. Die Tasten gehen wie bisher direkt'] },
   { v: '1.2.55', items: ['Maßzahlen stehen jetzt wie nach DIN: immer über der Maßlinie, waagerechte Maße von unten lesbar, senkrechte immer von rechts. Das gilt für Maßketten, Raummaße, eigene Maße und Wandstärken'] },
   { v: '1.2.54', items: ['„Haus nach Maß“: Die eingegebenen Außenmaße sind jetzt wirklich die Außenkanten, die Wände gehen nach innen. Bisher stand auf jeder Seite die halbe Wandstärke über',
     'Beim Anlegen steht gleich dabei, wie viel innen übrig bleibt, und die Außenwand kann auch eine eigene Stärke haben'] },
@@ -824,6 +837,7 @@ const ICONS = {
   copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
   edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   cut: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.6 7.6 20 17M8.6 16.4 20 7"/>',
+  height: '<path d="M10 3h11M10 12h11M10 21h11"/><path d="M4.5 4v16M2.2 6.3 4.5 4l2.3 2.3M2.2 17.7 4.5 20l2.3-2.3"/>',
   level: '<path d="M3 5h18" stroke-dasharray="3.2 2.4"/><path d="M12 7.5v7M9.3 12l2.7 2.8 2.7-2.8"/><path d="M3 18.2h18M3 21.3h18"/>',
   build: '<path d="M3 6.5h18M3 11h18M3 15.5h18M3 20h18"/><path d="M7 6.5 9 11M15 6.5l2 4.5M6 15.5l1.5 4.5M14 15.5l1.5 4.5"/><path d="M3 3h18"/>',
   pipe: '<path d="M3 7h9a4 4 0 0 1 4 4v10M3 12h7a1.5 1.5 0 0 1 1.5 1.5V21"/><path d="M3 5v9M9.5 21h8.5"/>',
@@ -3190,7 +3204,7 @@ async function lvlDlg(f, r, G) {   // G = ganzes Zwischengeschoss
   const val = () => off ? 0 : r3(sg * (parseLen(tot.value) || 0)), draw = () => {
     seg.replaceChildren(...[['down', '⬇ Tiefer'], ['up', '⬆ Höher'], ['same', '＝ Gleiche Höhe']].map(([k, l]) => h('button', { type: 'button', class: (k === 'same' ? off : !off && sg === (k === 'up' ? 1 : -1)) ? 'primary' : '', onclick: () => { off = k === 'same'; if (!off) sg = k === 'up' ? 1 : -1; draw(); } }, l)));
     box.style.display = off ? 'none' : ''; const O = off ? [] : stepOps(f, r, val()).filter(([o]) => !stepsAt(f, o)); ckL.style.display = O.length ? '' : 'none'; ckL.replaceChildren(ck, `Stufen gleich vor ${O.length === 1 ? `die Tür zu „${(O[0][1][0] === r ? O[0][1][1] : O[0][1][0]).name}“` : 'die Türen'} setzen`);
-    hint.textContent = off ? `„${r.name}“ liegt auf Höhe von „${f.name}“.` : `Der Boden von „${r.name}“ liegt ${fmt(Math.abs(val()))} m ${sg < 0 ? 'unter' : 'über'} dem Boden von „${f.name}“. Wände, Türen und Objekte in diesem Raum gehen mit.${stepOps(f, r, val()).length || f.items.some(it => isDown(it) && Math.abs(it.ab - lvR(r)) < 0.03) ? '' : ' Zwischen zwei Räumen fehlt noch eine Tür oder ein Durchgang: Die Stufen setzt du dann mit dem Werkzeug „Treppe“, die Höhe stimmt von selbst.'}`;
+    hint.textContent = off ? `„${r.name}“ liegt auf Höhe von „${f.name}“.` : `Der Boden von „${r.name}“ liegt ${fmt(Math.abs(val()))} m ${sg < 0 ? 'unter' : 'über'} dem Boden von „${f.name}“. Wände, Türen und Objekte in diesem Raum gehen mit.${stepOps(f, r, val()).length || f.items.some(it => isDown(it) && Math.abs(it.ab - lvR(r)) < 0.03) ? '' : ' Zwischen zwei Räumen fehlt noch eine Tür oder ein Durchgang: Die Stufen setzt du dann mit „Objekt“ → „Treppe“, die Höhe stimmt von selbst.'}`;
   };
   n.addEventListener('input', () => { tot.value = fmt(num(n) * num(s) / 100); draw(); }); s.addEventListener('input', () => { tot.value = fmt(num(n) * num(s) / 100); draw(); }); tot.addEventListener('input', () => { const t = parseLen(tot.value); if (t > 0) { n.value = Math.max(1, Math.round(t / 0.18)); s.value = r3(t / n.value * 100); } draw(); }); draw();
   box.append(h('div', { class: 'grid2' }, field('Stufen', n), field('Stufenhöhe (cm)', s)), field('Höhenunterschied (m)', tot));
@@ -5014,7 +5028,7 @@ cv.addEventListener('pointerdown', e => {
     { const q = !viewOnly() && !veiled(p) && mpHit(F(), p); if (q) { ptr.mode = 'mpdrag'; ptr.mp = q; return; } }
     if (OPEN_TOOLS.includes(tool)) { const n = dimHitAt(e.offsetX, e.offsetY); if (n && (n.act.type === 'opgap' || n.act.type === 'opw')) { ptr.mode = 'dimtap'; ptr.dim = n; ptr.onNum = true; return; } }
     if (tool === 'select' && !viewOnly() && !veiled(p)) { const n = dimHitAt(e.offsetX, e.offsetY), dh = n || dimLineHitAt(e.offsetX, e.offsetY); if (dh) { ptr.mode = 'dimtap'; ptr.dim = dh; ptr.onNum = !!n; return; } }
-    if (e.pointerType === 'touch' && tool !== 'select' && tool !== 'bgmove') { ptr.mode = 'tap'; return; }  // Ausführung beim Loslassen
+    if (e.pointerType === 'touch' && tool !== 'select' && tool !== 'bgmove' && tool !== 'height') { ptr.mode = 'tap'; return; }  // Ausführung beim Loslassen
     toolDown(p, e);
   }
 });
@@ -5070,6 +5084,7 @@ function pointerEnd(e) {
   else if (m.mode === 'dimtap' && !m.moved) { if (m.onNum) tapDim(m.dim); else { const hh = hitTest(F(), m.start); selection = hh ? { kind: hh.kind, id: hh.id } : null; renderPanel(); dirty3d = true; } }
   else if (m.mode === 'clickpan' && !m.moved && m.out) leaveZg();
   else if (m.mode === 'clickpan' && !m.moved && viewOnly()) { const d = tool === 'select' && !walk.active && dimHitAt(m.sx, m.sy); const mq = !walk.active && mpHit(F(), m.start); if (mq) mpOpen(F(), mq); else if (d) viewDimTap(d.act, m.start); else viewTap(m.hit, m.start); }
+  else if (m.mode === 'clickpan' && !m.moved && tool === 'height') { if (m.hit) { const k = m.hit.kind === 'dimEnd' ? 'dim' : m.hit.kind; setTool('select'); selection = { kind: k, id: m.hit.id }; renderPanel(); dirty3d = true; } }
   else if (m.mode === 'clickpan' && !m.moved) { selection = m.hit ? { kind: m.hit.kind, id: m.hit.id } : null; renderPanel(); dirty3d = true; }
   // Doppeltippen erkennen (Touch)
   if (m.type === 'touch' && !m.moved) {
@@ -5102,6 +5117,7 @@ function toolDown(p, e) {
   const f = F();
   if (veiled(p)) { ptr.mode = 'clickpan'; ptr.hit = null; ptr.out = true; return; }   // blasser Bereich: Antippen führt zurück zum ganzen Stockwerk
   if (viewOnly()) { if (tool === 'measure') viewMeasure(f, p); else { ptr.mode = 'clickpan'; ptr.hit = hitTest(f, p, { noNodes: true }); } return; }
+  if (tool === 'height') { ptr.mode = 'clickpan'; ptr.hit = hitTest(f, p, { noNodes: true, noVertex: true }); return; }   // Plan bleibt verschiebbar, ein Klick auf ein Element zeigt es
   if (tool === 'bgscale' || tool === 'bgmove') { underlayDown(f, p); return; }
   if (tool === 'opref') { pickRefDown(f, p); return; }
   if (tool === 'fixpt') { const s = snapMeasure(f, p); f.mr = { up: 1, n: '', ...f.mr, x: r3(s.x), y: r3(s.y) }; setTool('select'); changed(); toast(`Fixpunkt gesetzt. ${mrText(f)}.`, 4000); return; }
@@ -5460,6 +5476,7 @@ const TOOLS = [
   { id: 'stair', label: 'Treppe', key: 's', hint: 'Form und Bauart oben wählen, dann in den Raum klicken: sie sitzt fest in der nächsten Ecke (oder Wand/frei wählen) · Q/E = drehen', mhint: 'In den Raum tippen' },
   { id: 'chimney', label: 'Schornstein', key: 'k', hint: 'Bauart oben wählen, Ecke, Wand oder frei, dann in den Plan klicken · Q/E = drehen · steht in allen Stockwerken', mhint: 'In den Plan tippen' },
   { id: 'item', label: 'Objekt', key: 'o', hint: 'Objekt wählen, dazu Ecke, Wand oder frei, dann in den Raum klicken · Q/E = drehen', mhint: 'Objekt unten wählen, dann in den Plan tippen' },
+  { id: 'height', label: 'Höhen', key: 'i', hint: 'Geschosshöhen im ganzen Haus: rechts eine Zahl anklicken und eintragen', mhint: 'Zahl antippen und eintragen' },
   { id: 'level', label: 'Boden', key: 'n', hint: 'Raum anklicken und die Höhen ab Meterriss eintragen · rechts stehen Fixpunkt, Ausgleich und Bedarf', mhint: 'Raum antippen und messen' },
   { id: 'build', label: 'Ausbau', key: 'b', hint: 'Boden oder Decke wählen, dann einen Raum anklicken: Schichten, Heizrohre, Profile und Platten planen', mhint: 'Raum antippen' },
   { id: 'riss', label: 'Meterriss', key: 'h', hint: 'An die Wand klicken: Höhenmarke 1,00 m über dem Fertigfußboden (OKFFB)', mhint: 'In den Raum nahe einer Wand tippen' },
@@ -5472,31 +5489,51 @@ const TOOLS = [
 ];
 const hasRoof = () => project.floors.some(f => f.roof);
 let toolsRoof = null;   // Dachfenster gibt es nur, wenn ein Dach da ist
+/* Leiste links: Verwandtes liegt hinter einem Knopf, der erst fragt, was man will. Ist ein Werkzeug daraus an, zeigt der Knopf dieses.
+   Eintrag = Werkzeug, '-' = Strich oder Gruppe { g, label, ic, ask, L: [[Werkzeug, Name, Erklärung]] }. Die Tasten gehen weiterhin direkt. */
+const BAR = ['select', { g: 'wand', label: 'Wand', ic: 'wall', ask: 'Was willst du machen?', L: [['wall', 'Wand ziehen', 'Gerade, Rechteck oder L-Form'], ['cut', 'Wand trennen', 'Stück herausschneiden oder teilen']] }, 'room', '-',
+  { g: 'oeff', label: 'Öffnung', ic: 'passage', ask: 'Was willst du einsetzen?', L: [['door', 'Tür', ''], ['window', 'Fenster', ''], ['passage', 'Durchgang', 'Offen, ohne Tür'], ['dorm', 'Dachfenster oder Gaube', 'Auf der Dachfläche']] },
+  { g: 'obj', label: 'Objekt', ic: 'item', ask: 'Was willst du hinstellen?', L: [['item', 'Objekt', 'Möbel, Küche, Bad, Heizung, Steckdosen und Schalter'], ['stair', 'Treppe', 'Hinauf, hinunter oder mit Podest'], ['chimney', 'Schornstein', 'Geht durch alle Stockwerke']] },
+  { g: 'leit', label: 'Leitung', ic: 'pipe', ask: 'Was willst du verlegen?', L: [['pipe', 'Leitung', 'Wasser, Heizung, Abwasser, Strom, Lüftung'], ['riser', 'Rohr senkrecht', 'Fallrohr oder Steigleitung durch die Stockwerke'], ['shaft', 'Schacht', 'Versorgungsschacht für mehrere Leitungen']] }, '-',
+  'height', { g: 'bod', label: 'Boden', ic: 'level', ask: 'Was willst du am Boden machen?', L: [['level', 'Boden ausgleichen', 'Höhen ab Meterriss messen, Bedarf ausrechnen'], ['riss', 'Meterriss einzeichnen', 'Höhenmarke an die Wand setzen']] }, 'build', '-', 'measure', 'link'];
+const toolBy = id => TOOLS.find(t => t.id === id), grpTools = G => G.L.filter(([id]) => id !== 'dorm' || hasRoof());
 function renderTools() {
-  const el = $('#tools'), top = el.scrollTop, left = el.scrollLeft; el.innerHTML = ''; toolsRoof = hasRoof();
-  TOOLS.forEach((t, i) => {
-    if (t.id === 'dorm' && !toolsRoof) return;
-    if (['door', 'item', 'level', 'pipe', 'link'].includes(t.id)) el.append(h('hr'));
-    const b = h('button', { class: tool === t.id ? 'active' : '', title: `${t.label} (${t.key.toUpperCase()})`, onclick: () => setTool(t.id) });
-    b.innerHTML = svg(t.id) + `<span>${t.label}</span>`;
-    el.append(b);
-  });
+  const el = $('#tools'), top = el.scrollTop, left = el.scrollLeft; closeToolMenu(); el.innerHTML = ''; toolsRoof = hasRoof();
+  for (const e of BAR) {
+    if (e === '-') { el.append(h('hr')); continue; }
+    const G = e.g && e, on = G ? G.L.some(([id]) => id === tool) : e === tool, t = G ? on && toolBy(tool) : toolBy(e);
+    const b = h('button', { class: (on ? 'active' : '') + (G ? ' grp' : ''), title: G ? `${G.label}: ${grpTools(G).map(([id]) => `${toolBy(id).label} (${toolBy(id).key.toUpperCase()})`).join(', ')}` : `${t.label} (${t.key.toUpperCase()})`, ...(G ? { 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'data-g': G.g } : {}), onclick: () => G ? toggleToolMenu(G, b) : setTool(e) });
+    b.innerHTML = svg(t ? t.id : G.ic) + `<span>${t ? t.label : G.label}</span>`; el.append(b);
+  }
   el.scrollTop = top; el.scrollLeft = left; toolsMore();
 }
+let toolPop = null;   // offene Abfrage neben der Leiste: { el, b, g }
+function closeToolMenu() { if (!toolPop) return; toolPop.el.remove(); toolPop.b.classList.remove('open'); toolPop.b.setAttribute('aria-expanded', 'false'); toolPop = null; }
+function toggleToolMenu(G, b) {
+  const was = toolPop && toolPop.g; closeToolMenu(); if (was === G.g) return;
+  const el = h('div', { id: 'toolMenu', class: 'dropdown open', role: 'menu' }, h('div', { class: 'mh' }, G.ask), grpTools(G).map(([id, n, d]) => {
+    const q = h('button', { role: 'menuitem', class: tool === id ? 'on' : '', onclick: () => { closeToolMenu(); setTool(id); } }); q.innerHTML = svg(id); q.append(h('span', {}, h('b', {}, n), d ? h('small', {}, d) : null), h('kbd', { title: 'Taste' }, toolBy(id).key.toUpperCase())); return q; }));
+  document.body.append(el); toolPop = { el, b, g: G.g }; b.classList.add('open'); b.setAttribute('aria-expanded', 'true');
+  const r = b.getBoundingClientRect(), w = el.offsetWidth, hh = el.offsetHeight, low = isMobile();   // am Handy liegt die Leiste unten
+  el.style.left = clamp(low ? r.left + r.width / 2 - w / 2 : r.right + 8, 8, Math.max(8, innerWidth - w - 8)) + 'px'; el.style.top = clamp(low ? r.top - hh - 10 : r.top - 6, 8, Math.max(8, innerHeight - hh - 8)) + 'px';
+}
+document.addEventListener('pointerdown', e => { if (toolPop && !toolPop.el.contains(e.target) && !toolPop.b.contains(e.target)) closeToolMenu(); }, true);
+document.addEventListener('keydown', e => { if (toolPop && e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); const b = toolPop.b; closeToolMenu(); b.focus(); } }, true);
+window.addEventListener('resize', closeToolMenu); $('#tools').addEventListener('scroll', closeToolMenu, { passive: true });
 function toolsMore() { const el = $('#tools'); el.classList.toggle('mehr', !isMobile() && el.scrollHeight - el.scrollTop - el.clientHeight > 6); }   // unten ausblenden = die Leiste geht noch weiter
 $('#tools').addEventListener('scroll', toolsMore, { passive: true }); new ResizeObserver(() => toolsMore()).observe($('#tools'));
 function setTool(id) {
-  if (viewOnly() && !/^(select|measure|level)$/.test(id)) { toast('Am Handy wird nur angesehen. Einschalten: Menü ⋮ → „Am Handy bearbeiten“.', 4000); return; }
+  if (viewOnly() && !/^(select|measure|level|height)$/.test(id)) { toast('Am Handy wird nur angesehen. Einschalten: Menü ⋮ → „Am Handy bearbeiten“.', 4000); return; }
   if (id === 'dorm' && !roofGeo(F())) {
     const r = project.floors.find(q => roofGeo(q)); if (!r) { toast('Dafür braucht das Haus erst ein Dach: oben auf + und „Dachgeschoss mit Dach“.', 4500); return; }
     currentFloorId = r.id; selection = null; renderTabs(); dirty3d = true;
   }
-  viewDim = null; if (/^(item|build|level)$/.test(id)) showPanel(true);
+  viewDim = null; if (/^(item|build|level|height)$/.test(id)) showPanel(true);
   if (!(tool === 'link' && id === 'link')) draft = null;
   if (elev.on && id !== 'select') closeElev();
   if (tool !== id) toolRot = 0; if ([tool, id].some(t => /^(build|pipe|shaft|riser)$/.test(t))) dirty3d = true;
   zgPart = false; tool = id; hover = null; document.body.classList.toggle('build', id === 'build'); renderTools(); renderToolOpts(); renderPanel(); status(); requestDraw();
-  if (id === 'item' || id === 'level') openSheet(); if (/^(pipe|shaft|riser|riss)$/.test(id)) closeSheetOnMobile();
+  if (/^(item|level|height)$/.test(id)) openSheet(); if (/^(pipe|shaft|riser|riss)$/.test(id)) closeSheetOnMobile();
 }
 function renderToolOpts() {
   const el = $('#toolopts'); el.innerHTML = '';
@@ -5504,6 +5541,7 @@ function renderToolOpts() {
   const hint = txt => el.append(h('span', { class: 'muted', style: 'font-size:12.5px' }, txt));
   const btn = (label, fn, cls = 'chip') => { const b = h('button', { class: cls, onclick: fn }); b.innerHTML = label; return b; };
   if (viewOnly()) {
+    if (tool === 'height') { hint('📐 Höhen'); el.append(btn('Fertig', () => { setTool('select'); closeSheetOnMobile(); }, 'chip active')); return; }
     if (tool === 'level') { hint(viewMode === '3d' ? '📏 Boden' : '📏 Raum oder Messpunkt antippen'); el.append(btn('Fertig', () => { setTool('select'); closeSheetOnMobile(); }, 'chip active')); return; }
     if (tool !== 'measure') return; const L = viewDim && dist(viewDim.a, viewDim.b), dx = viewDim && Math.abs(viewDim.b.x - viewDim.a.x), dy = viewDim && Math.abs(viewDim.b.y - viewDim.a.y);
     if (viewDim) el.append(h('b', { style: 'font-size:16px' }, fmt(L) + ' m')); hint(viewDim ? (Math.min(dx, dy) > 0.01 ? `${fmt(dx)} waagerecht · ${fmt(dy)} senkrecht` : 'Neu messen: nächsten Punkt antippen') : draft && draft.a ? '2. Punkt antippen' : '1. Punkt antippen'); el.append(btn('Fertig', () => setTool('select'), 'chip active')); return;
@@ -6131,7 +6169,7 @@ function setSheetTitle(txt) { $('#sheetTitle').textContent = txt; }
 let panelKey = '';
 function renderPanel() {
   const p = $('#panelBody'), top = p.scrollTop; p.innerHTML = ''; fillPanel(p);
-  const ctx = tool === 'item' ? 'lib' : tool === 'build' ? 'bau' : tool === 'level' ? 'boden' : selection ? selection.kind : tool === 'pipe' ? 'rohr' : 'ov', key = ctx + (tool === 'level' ? F().id : selection ? selection.id : '');
+  const ctx = tool === 'item' ? 'lib' : tool === 'build' ? 'bau' : tool === 'level' ? 'boden' : tool === 'height' ? 'hoehe' : selection ? selection.kind : tool === 'pipe' ? 'rohr' : 'ov', key = ctx + (tool === 'height' ? '' : tool === 'level' ? F().id : selection ? selection.id : '');
   foldSections(p, ctx); p.scrollTop = key === panelKey ? top : 0; panelKey = key; applyView(); if (elev.on && viewOnly()) elevHint();
 }
 function fillPanel(p) {
@@ -6139,6 +6177,7 @@ function fillPanel(p) {
   if (tool === 'item') { renderLibrary(p); return; }
   if (tool === 'build') { renderBuild(p, f); return; }
   if (tool === 'level') { renderLevel(p, f); return; }
+  if (tool === 'height') { renderHeights(p); return; }
   if (tool === 'pipe' && !(selection && selection.kind === 'pipe' && findEl('pipe', selection.id, f))) { renderPipes(p, f); return; }
   if (selection && !findEl(selection.kind, selection.id, f)) selection = null;
   if (!selection) { renderOverview(p, f); return; }
@@ -6407,7 +6446,7 @@ function renderOverview(p, f) {
     h('div', {}, h('b', {}, fmt(floorArea, 1) + ' m²'), h('span', {}, (Z || f).name)),
     h('div', {}, h('b', {}, fmt(totalArea, 1) + ' m²'), h('span', {}, 'ganzes Haus')),
     h('div', {}, h('b', {}, String(project.floors.reduce((s, fl) => s + fl.rooms.length, 0))), h('span', {}, 'Räume'))));
-  if (project.floors.some(q => q.walls.length || q.rooms.length)) p.append(chkCard(f)); if (f.rooms.some(r => r.points.length > 2)) p.append(levelCard(f));
+  if (project.floors.some(q => q.walls.length || q.rooms.length)) p.append(chkCard(f)); if (f.rooms.some(r => r.points.length > 2)) p.append(levelCard(f)); if (viewOnly() && f.walls.length) p.append(heightCard());
   if (Z) p.append(h('div', { class: 'hint' }, `„${Z.name}“ liegt ${lvText(Z.lv)} als „${f.name}“.`, viewOnly() ? '' : h('div', { class: 'btns' }, h('button', { onclick: () => lvlDlg(f, RL[0] || Z.rooms[0], Z) }, '↕ Höhe ändern'), h('button', { onclick: () => pickFloor(f) }, `Ganzes „${f.name}“ zeigen`))));
   if (!f.walls.length && !f.rooms.length) p.append(h('div', { class: 'hint' }, h('b', {}, 'So geht’s: '),
     '1. Wände zeichnen. 2. Mit „Raum“ in einen geschlossenen Bereich tippen/klicken. 3. Türen, Fenster und Objekte setzen. 4. Mit „Verknüpfen“ z. B. Schalter und Lampe verbinden.'));
@@ -6574,7 +6613,7 @@ function toggleFloorMenu(f, open = !floorPop) {
   if (!open) { closeFloorMenu(); return; }
   floorMenu(f.name, it => [
     it('edit', 'Umbenennen', async () => { const v = await promptDlg('Stockwerk umbenennen', 'Name', f.name); if (v && v !== f.name) { f.name = v; renderTabs(); changed(); } }),
-    it('copy', 'Duplizieren', () => dupFloorDlg(f)), it('measure', 'Höhen: Rohbau, Boden, Decke', () => showFloorPanel()),
+    it('copy', 'Duplizieren', () => dupFloorDlg(f)), it('height', 'Geschosshöhen', () => openHeights(f)),
     f.roof ? it('home', 'Dach und Balkenlage', () => showRoofPanel(f)) : !floorsAbove(f).length && roofBase(f) ? it('home', 'Dach aufsetzen', () => roofDlg(f)) : '', h('hr'),
     it('trash', 'Löschen', () => delFloorDlg(f), project.floors.length > 1 ? { class: 'danger' } : { class: 'danger', disabled: '', title: 'Das letzte Stockwerk muss bleiben' })]);
 }
@@ -6588,10 +6627,6 @@ function floorMenu(name, fill) {
 document.addEventListener('pointerdown', e => { if (floorPop && !floorPop.contains(e.target) && !(e.target.closest && e.target.closest('#floorTabs .active'))) closeFloorMenu(); }, true);
 document.addEventListener('keydown', e => { if (floorPop && e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); closeFloorMenu(); } }, true);
 window.addEventListener('resize', closeFloorMenu);
-function showFloorPanel() {   // Abschnitt „Stockwerk“ in der Leiste aufklappen und zeigen
-  if (elev.on) closeElev(); if (tool !== 'select') setTool('select'); selection = null; openFold('ov:Höhen'); showPanel(true); renderPanel(); openSheet(); requestDraw();
-  const t = $('#panelBody h3[data-key="ov:Höhen"]') || $('#panelBody h3[data-key="ov:Stockwerk"]'); if (t) t.scrollIntoView({ block: 'start' });
-}
 // Stockwerke, die ganz über f liegen. Halb versetzte (Garage, Anbau) zählen nicht, die bleiben beim Kopieren und Löschen stehen.
 const floorsAbove = f => sortedFloors().filter(o => o !== f && o.elevation > f.elevation + f.height - 0.01);
 const floorsBelow = f => sortedFloors().filter(o => o !== f && o.elevation + o.height < f.elevation + 0.01);
@@ -7366,7 +7401,7 @@ function startDorm(t) { dormSel.t = t; if (viewMode === '3d') setViewMode(isMobi
 function dormList(p, f) {   // Abschnitt im Dach
   const L = roofAdds(f), g = roofGeo(f); if (!g || (viewOnly() && !L.length)) return; const steep = g.parts.some(r => r.pl.some(q => q.m > 0.3)); p.append(h('h3', { 'data-sub': L.length ? String(L.length) : 'noch keine' }, 'Dachfenster und Gauben'));
   if (L.length) p.append(h('div', { class: 'list' }, L.map(D => { const A = addOf(f, D.id); return h('div', { class: 'it', onclick: () => { selectRef(refOf('dorm', D.id, f.id)); openSheet(); } }, h('span', {}, D.t === 'win' ? '🪟' : '🏠'), h('span', { class: 'grow' }, dormName(D)), h('span', { class: 'sub' }, A && A.bad ? '⚠️ passt nicht' : dormSize(D))); })));
-  if (!viewOnly()) p.append(h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => startDorm('win') }, '+ Dachfenster'), steep ? h('button', { class: 'primary', onclick: () => startDorm('gaube') }, '+ Gaube') : null), h('div', { class: 'muted', style: 'font-size:12px;margin:4px 0 0' }, 'Dann im Plan auf die Dachfläche klicken. Mit „Dachfenster“ links in der Werkzeugleiste geht es auch.'));
+  if (!viewOnly()) p.append(h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => startDorm('win') }, '+ Dachfenster'), steep ? h('button', { class: 'primary', onclick: () => startDorm('gaube') }, '+ Gaube') : null), h('div', { class: 'muted', style: 'font-size:12px;margin:4px 0 0' }, 'Dann im Plan auf die Dachfläche klicken. Links unter „Öffnung“ geht es auch.'));
 }
 // Schnittzeichnung: Gaube oder Dachfenster einzeichnen
 function svgAdd(f, g, A, out, path, tx, X, Y) {
@@ -8074,6 +8109,11 @@ function overCeil(f, r) {   // Fenster und Türen, die über die fertige Decke r
 }
 const overHint = (f, rs) => { const L = [...new Map(rs.flatMap(r => overCeil(f, r)).map(q => [q[0].id, q])).values()].sort((a, b) => b[1] - a[1]); return L.length ? h('div', { class: 'hint warn' }, `⚠️ ${L.slice(0, 3).map(([o, v]) => `${elName(f, 'opening', o)}: ${cm1(v)}`).join(', ')}${L.length > 3 ? ` und ${L.length - 3} weitere` : ''} höher als die fertige Decke.`) : ''; };
 const ownH = r => r.roh != null || r.fbh != null || r.abh != null || r.fb || r.dk;
+const nextUp = f => { const n = upFloor(f); return n && n.elevation > f.elevation + f.height * 0.75 ? n : null; };   // Stockwerk, das wirklich darüber liegt (nicht halb versetzt)
+function gapHint(f) {   // Stockwerk darüber sitzt nicht auf der Rohdecke
+  const nx = nextUp(f), low = f.elevation < -0.01, gap = nx && hasCeil(f) ? r3(nx.elevation - nx.slab - f.elevation - f.height) : 0; if (Math.abs(gap) <= 0.02) return null;
+  return h('div', { class: 'hint warn' }, `⚠️ „${nx.name}“ passt nicht zur Rohdecke: ${cm1(Math.abs(gap))} ${gap > 0 ? 'Luft dazwischen' : 'überschneiden sich'}.`, h('div', { class: 'btns' }, h('button', { onclick: () => { const L = low ? [f, ...floorsBelow(f)] : sortedFloors().filter(o => o.elevation > nx.elevation - 0.01); moveFloors(() => { for (const o of L) o.elevation = r3(o.elevation + (low ? gap : -gap)); }); renderTabs(); changed(); } }, `„${(low ? f : nx).name}“ anpassen`)));
+}
 function heightBox(p, f) {
   const a = okffb(f), d = dropOf(f), ceil = hasCeil(f), fin = r3(rawH(f) - a - d), auto = f.okffb == null && a > 0, note = t => h('div', { class: 'muted', style: 'font-size:12px;margin:2px 0 8px' }, t);
   p.append(h('h3', { 'data-sub': ceil ? `fertig ${fmt(fin)} m` : '' }, 'Höhen')); if (ceil) p.append(heightSvg(rawH(f), a, d), hRow('Rohbauhöhe', fmt(rawH(f)), 'm', '', v => { if (v) setRoh(f, v); }, 'Vom Rohboden bis zur Rohdecke'));
@@ -8081,8 +8121,7 @@ function heightBox(p, f) {
   if (ceil) p.append(hRow('Decke abgehängt um', cmStr(d), 'cm', '0', v => setAbh(f, v), 'Von der Rohdecke bis zur fertigen Decke'), h('div', { class: 'row ro' }, h('label', {}, 'Fertige Raumhöhe'), h('div', {}, h('b', {}, fmt(fin) + ' m'))));
   p.append(note((ceil ? 'Die Rohbauhöhe bleibt fest, Boden und Decke machen den Raum niedriger. ' : 'Unter der Schräge zählt die Höhe ab dem fertigen Boden. ') + (auto ? `Die ${cm1(a)} Boden kommen aus dem geplanten Ausbau${f.rooms.some(levOf) ? ', bei gemessenen Räumen aus dem Mittel. Fertig ist der Boden überall gleich hoch' : ''}.` : 'Gilt für alle Räume ohne eigene Werte.')));
   if (d && d < ceilMin({ grid: 'sgl', lay: 1 })) p.append(h('div', { class: 'hint warn' }, `⚠️ Profile und Platten brauchen mindestens ${cm1(ceilMin({ grid: 'sgl', lay: 1 }))}.`));
-  const up = f.elevation < -0.01 ? null : upFloor(f), low = f.elevation < -0.01 ? sortedFloors().find(x => x.elevation > f.elevation + 0.01) : null, nx = up || low, gap = nx && ceil && nx.elevation > f.elevation + f.height * 0.75 ? r3(nx.elevation - nx.slab - f.elevation - f.height) : 0;
-  if (Math.abs(gap) > 0.02) p.append(h('div', { class: 'hint warn' }, `⚠️ „${nx.name}“ passt nicht zur Rohdecke: ${cm1(Math.abs(gap))} ${gap > 0 ? 'Luft dazwischen' : 'überschneiden sich'}.`, h('div', { class: 'btns' }, h('button', { onclick: () => { const L = low ? [f, ...floorsBelow(f)] : sortedFloors().filter(o => o.elevation > nx.elevation - 0.01); moveFloors(() => { for (const o of L) o.elevation = r3(o.elevation + (low ? gap : -gap)); }); renderTabs(); changed(); } }, `„${(low ? f : nx).name}“ anpassen`))));
+  p.append(gapHint(f) || '', h('div', { class: 'btns' }, h('button', { onclick: () => openHeights(f) }, '📐 Höhen im ganzen Haus')));
   p.append(ceil ? overHint(f, f.rooms) : '');
   const own = f.rooms.filter(r => ownH(r) && Math.abs(roomH(f, r) + lvR(r) - fin) > 0.004); if (own.length) p.append(note('Andere Höhe in diesen Räumen:'), h('div', { class: 'list' }, own.map(r => h('div', { class: 'it', onclick: () => { selection = { kind: 'room', id: r.id }; renderPanel(); requestDraw(); dirty3d = true; } }, h('span', { class: 'swatch', style: `background:${r.color}` }), h('span', { class: 'grow' }, r.name), h('span', { class: 'sub' }, fmt(roomH(f, r)) + ' m')))));
   if (!viewOnly() && a > 0 && sillParts(f).length) { const e = selectRow('Brüstung messen', [['roh', 'ab Rohboden'], ['ffb', 'ab fertigem Boden']], () => project.settings.zRef || 'ffb', v => { project.settings.zRef = v; }); p.append(e, note(project.settings.zRef === 'roh' ? 'Ändert sich der Fußbodenaufbau, bleiben Fenster in der Mauer und die Brüstung rechnet mit.' : 'Ändert sich der Fußbodenaufbau, bleibt die Zahl der Brüstung stehen.')); }
@@ -8094,6 +8133,90 @@ function roomHeights(p, f, r) {
     r.fb ? h('div', { class: 'row ro' }, h('label', {}, 'Fußbodenaufbau'), h('div', {}, plan('boden') || fbT)) : hRow('Fußbodenaufbau', r.fbh != null ? cmStr(r.fbh) || '0' : '', 'cm', cmStr(okffb(f)) || '0', v => setRoomH(f, r, 'fbh', v), 'Leer = wie im Stockwerk'),
     r.dk ? hRow('Decke abgehängt um', cmStr(r.dk.drop), 'cm', '', v => { if (v == null) { renderPanel(); return; } if (!lowH(r3(roomH(f, r) + r.dk.drop - v))) setDk(f, r, () => { r.dk.drop = Math.max(0.03, v); }); }, 'Von der Rohdecke bis zur fertigen Decke') : hRow('Decke abgehängt um', r.abh != null ? cmStr(r.abh) || '0' : '', 'cm', cmStr(hasCeil(f) && f.abh) || '0', v => setRoomH(f, r, 'abh', v), 'Leer = wie im Stockwerk'),
     h('div', { class: 'row ro' }, h('label', {}, 'Fertige Raumhöhe'), h('div', {}, h('b', {}, fmt(roomH(f, r)) + ' m'))), h('div', { class: 'muted', style: 'font-size:12px;margin:2px 0 8px' }, 'Blasse Werte kommen vom Stockwerk. Nur eintragen, was in diesem Raum anders ist.'), overHint(f, [r]));
+}
+/* ---------- Seite „Höhen“ (Werkzeug height): Geschosshöhen im ganzen Haus ----------
+   Geschosshöhe = fertiger Boden bis fertiger Boden darüber = Rohbauhöhe + rohe Decke + Unterschied der Fußbodenaufbauten.
+   Lichte Höhe fertig = Rohbauhöhe − Fußbodenaufbau − abgehängte Decke. Eingegeben wird jedes Maß, die übrigen rechnen mit. */
+const koteT = v => Math.abs(v) < 5e-3 ? '±0,00' : (v > 0 ? '+' : '−') + fmt(Math.abs(v)), finH = f => r3(rawH(f) - okffb(f) - dropOf(f)), storeyH = f => { const n = nextUp(f); return n ? r3(n.elevation - f.elevation) : null; };
+const baseFloor = () => sortedFloors().find(f => Math.abs(f.elevation) < 0.011) || sortedFloors()[0];
+function setFin(f, v) { setRoh(f, r3(v + okffb(f) + dropOf(f))); }
+async function storeyDlg(f) {   // Geschosshöhe eintragen: Rohbauhöhe oder Decke rechnet mit
+  const up = nextUp(f), now = storeyH(f); if (!up) return; let k = hasCeil(f) && !chkOn(f, 'roh') ? 'roh' : 'slab';
+  const inp = h('input', { value: fmt(now), inputmode: 'decimal', style: 'width:100%;font-size:18px' }), out = h('p', { class: 'muted', style: 'margin:8px 0 0' }), val = () => parseM(inp.value.trim());
+  const res = v => k === 'roh' ? r3(rawH(f) + v - now) : r3(slabRaw(up) + v - now), show = () => { const v = val(); out.textContent = v == null ? 'Bitte eine Zahl eingeben.' : k === 'roh' ? `Rohbauhöhe wird ${fmt(res(v))} m, die Decke bleibt ${cm1(slabRaw(up))}.` : `Decke wird ${cm1(res(v))}, die Rohbauhöhe bleibt ${fmt(rawH(f))} m.`; };
+  const opt = (v, t, d) => { const rb = h('input', { type: 'radio', name: 'ghk', checked: k === v }); rb.onchange = () => { k = v; show(); }; return h('label', {}, rb, h('span', {}, h('b', {}, t), h('span', { class: 'muted', style: 'display:block' }, d))); }; inp.addEventListener('input', show); show();
+  const ok = await modal({ title: `Geschosshöhe „${f.name}“`, body: h('div', {}, h('div', { class: 'field' }, h('label', {}, `Vom fertigen Boden bis zum fertigen Boden in „${up.name}“ (m)`), inp), h('div', { class: 'field' }, h('label', {}, 'Was soll mitrechnen?'), h('div', { class: 'radios', style: 'display:grid;gap:7px' }, opt('roh', 'Rohbauhöhe', 'Die Deckenstärke ist bekannt'), opt('slab', 'Decke', 'Die Raumhöhe ist gemessen'))), out),
+    actions: [{ label: 'Abbrechen', value: false }, { label: 'Übernehmen', value: true, primary: true }] });
+  if (!ok) return; const v = val(); if (v == null) { toast('Bitte eine Zahl eingeben.'); return; } if (Math.abs(v - now) < 5e-4) return;
+  if (k === 'roh') { setRoh(f, res(v)); return; } const d = res(v); if (d < 0.03 || d > 1.5) { toast(`Das geht nicht: Die Decke wäre ${cm1(d)} dick.`, 4500); return; } setSlab(up, d);
+}
+async function heightAsk(f, k) {   // Zahl in der Zeichnung angetippt
+  if (k === 'gh') { await storeyDlg(f); return; }
+  const Q = { roh: ['Rohbauhöhe', 'Vom Rohfußboden bis zur Rohdecke (m)', fmt(rawH(f))], fin: ['Lichte Höhe fertig', 'Vom fertigen Boden bis zur fertigen Decke (m)', fmt(finH(f))], slab: [floorsBelow(f).length ? 'Decke' : 'Bodenplatte', (floorsBelow(f).length ? `Rohe Decke unter „${f.name}“` : 'Stärke der Bodenplatte') + ', ohne Fußbodenaufbau (cm)', cmStr(slabRaw(f))] }[k];
+  const t = await promptDlg(`${Q[0]} „${f.name}“`, Q[1], Q[2]); if (t == null || t === Q[2]) return; hzSet(f, k, k === 'slab' ? parseCm(t) : parseM(t));
+}
+function hzSet(f, k, v) {
+  if (v == null) { toast('Bitte eine Zahl eingeben.'); renderPanel(); return; }
+  if (k === 'slab') { if (v < 0.03 || v > 1.5) { toast('Bitte eine Stärke in cm eingeben, z. B. 18.'); renderPanel(); return; } setSlab(f, v); } else if (k === 'fin') setFin(f, v); else setRoh(f, v);
+}
+function floorStack() { const S = []; for (const f of sortedFloors()) { const l = S[S.length - 1]; if (!l || f.elevation > l.elevation + l.height * 0.75) S.push(f); } return S; }   // übereinander, ohne halb versetzte Anbauten
+function houseSvg(S, act) {   // Schnitt durch alle Stockwerke, nicht maßstäblich; gibt es ein Maß, lässt es sich antippen
+  const W = 312, X = 88, Y = 234, HR = 88, HS = 20, dach = S[S.length - 1], hut = pitched(dach) && hasCeil(dach) ? 36 : 0, L = [...S].reverse(), A = [], g = [], K = []; let y = pitched(dach) ? 34 + hut : 24;
+  const t = (x, yy, s, c = '', an = 'middle') => `<text x="${x}" y="${yy}" text-anchor="${an}" class="${c}">${xesc(s)}</text>`, tap = (k, f, cx, cy, w, hh, inner, name) => `<g data-h="${k}:${f.id}" role="button" tabindex="0" aria-label="${xesc(name)}"><rect x="${cx - w / 2}" y="${cy - hh / 2}" width="${w}" height="${hh}" fill="transparent"/>${inner}</g>`;
+  const dim = (x, a, b, k, f, v, name) => `<path class="dl" d="M${x} ${a}V${b}M${x - 4} ${a}h8M${x - 4} ${b}h8"/>` + tap(k, f, x - 6, (a + b) / 2, 24, 44, `<text transform="translate(${x - 5} ${(a + b) / 2}) rotate(-90)" text-anchor="middle" class="b ed">${fmt(v)}</text>`, `${name} ${f.name} ${fmt(v)} m`);
+  const P = new Map(); g.push(t(26, 12, 'Geschoss'), t(75, 12, 'Rohbau'), hut ? '' : t(Y - 28, 12, 'fertig'), t(274, 12, `ab ${baseFloor().name.length > 6 ? 'EG' : baseFloor().name}`));
+  L.forEach((f, i) => {
+    const ceil = hasCeil(f), a = okffb(f), d = dropOf(f), top = y, bot = y + HR, ap = a ? clamp(a * 70, 5, 16) : 0, dp = ceil && d ? clamp(d * 70, 5, 16) : 0, ok = bot - ap, last = i === L.length - 1; P.set(f.id, ok);
+    if (!i && ceil) g.push(`<rect class="ro" x="${X}" y="${top - 7}" width="${Y - X}" height="7"/>`);
+    if (!i && hut) { const z = roofTop(f); g.push(`<path class="rf" d="M${X - 8} ${top - 5}L${(X + Y) / 2} ${top - hut}L${Y + 8} ${top - 5}"/>`); if (z != null) { A.push([f.elevation + z, top - hut]); K.push([f.elevation + z, 'First']); } }
+    g.push(`<rect class="rm${act === f.id ? ' on' : ''}" data-f="${f.id}" x="${X}" y="${top}" width="${Y - X}" height="${HR}"/>`);
+    if (ceil) g.push(`<rect class="wl" x="${X}" y="${top}" width="7" height="${HR}"/><rect class="wl" x="${Y - 7}" y="${top}" width="7" height="${HR}"/>`); else { const m = (X + Y) / 2; g.push(`<path class="rf" d="M${X - 8} ${top + 62}L${m} ${top + 2}L${Y + 8} ${top + 62}"/><rect class="wl" x="${X}" y="${top + 57}" width="7" height="${HR - 57}"/><rect class="wl" x="${Y - 7}" y="${top + 57}" width="7" height="${HR - 57}"/>`); }
+    if (dp) g.push(`<rect class="gap" x="${X + 7}" y="${top}" width="${Y - X - 14}" height="${dp}"/><path class="gk" d="M${X + 7} ${top + dp}h${Y - X - 14}"/>`); if (ap) g.push(`<rect class="fb" x="${X + 7}" y="${ok}" width="${Y - X - 14}" height="${ap}"/>`);
+    g.push(`<rect class="ro" x="${X}" y="${bot}" width="${Y - X}" height="${HS}"/>`, tap('slab', f, (X + Y) / 2, bot + HS / 2, Y - X, HS + 4, t((X + Y) / 2, bot + HS / 2 + 4, `${last ? 'Bodenplatte' : 'Decke'} ${cm1(slabRaw(f))}`, 'sl ed'), `${last ? 'Bodenplatte' : 'Decke unter'} ${f.name} ${cm1(slabRaw(f))}`));
+    const nm = f.name.length > 15 ? f.name.slice(0, 14) + '…' : f.name; g.push(t(ceil ? X + 15 : (X + Y) / 2, ceil ? top + dp + 19 : top + 52, nm, 'nm', ceil ? 'start' : 'middle'));
+    if (ceil) { const x = Y - 24; g.push(`<path class="dl hi" d="M${x} ${top + dp}V${ok}M${x - 4} ${top + dp}h8M${x - 4} ${ok}h8"/>`, tap('fin', f, x - 6, (top + dp + ok) / 2, 26, 46, `<text transform="translate(${x - 5} ${(top + dp + ok) / 2}) rotate(-90)" text-anchor="middle" class="b hi ed">${fmt(finH(f))}</text>`, `Lichte Höhe fertig ${f.name} ${fmt(finH(f))} m`), dim(72, top, bot, 'roh', f, rawH(f), 'Rohbauhöhe')); A.push([f.elevation + f.height, top]); }
+    else { const z = roofTop(f); if (z != null) { A.push([f.elevation + z, top + 2]); K.push([f.elevation + z, 'First']); } }
+    A.push([f.elevation, ok], [f.elevation - f.slab, bot + HS]); K.push([f.elevation, '', 1]); y = bot + HS;
+  });
+  for (const f of S) { const n = nextUp(f); if (n && P.has(n.id)) g.push(dim(30, P.get(n.id), P.get(f.id), 'gh', f, storeyH(f), 'Geschosshöhe')); }
+  A.sort((p, q) => p[0] - q[0]); const yOf = z => { let i = A.findIndex(q => q[0] >= z); if (i < 0) return A[A.length - 1][1]; if (!i) return A[0][1]; const [z0, y0] = A[i - 1], [z1, y1] = A[i]; return z1 - z0 < 1e-6 ? y1 : y0 + (y1 - y0) * (z - z0) / (z1 - z0); };
+  for (const Z of allLevels()) if (P.has(Z.f.id)) { const q = yOf(Z.z); g.push(`<path class="zg" d="M${X + 9} ${q}H${Y}"/>`); K.push([Z.z, 'Zw.', 0]); }
+  let py = 1e9; for (const [z, n, b] of K.sort((p, q) => p[0] - q[0])) { const q = yOf(z), ty = Math.min(q, py - 13); py = ty; g.push(`<path class="dl" d="M${Y + 3} ${q}h6L${Y + 13} ${ty}h64"/>`, t(Y + 15, ty - 3, `${n ? n + ' ' : ''}${koteT(z)}`, b ? 'b2' : '', 'start')); }
+  return `<svg viewBox="0 0 ${W} ${y + 6}" role="group" aria-label="Schnitt durch das Haus mit allen Höhen">${g.join('')}</svg>`;
+}
+/* Höhe zwischen zwei beliebigen Stellen, auch über mehrere Stockwerke */
+let hSpan = null;   // { a, b } = 'Stockwerk:Stelle', nur für diese Sitzung
+function heightPts() {   // je Stockwerk, von oben nach unten
+  const S = sortedFloors(), Z = allLevels(); return S.map((f, i) => { const c = hasCeil(f), T = !c && roofTop(f);
+    return { f, L: [T ? ['fi', 'First', f.elevation + T] : null, c ? ['rd', 'Rohdecke', f.elevation + f.height] : null, c ? ['fd', 'fertige Decke', f.elevation + f.height - dropOf(f)] : null, ['ob', 'fertiger Boden', f.elevation], ['rb', 'Rohfußboden', f.elevation - okffb(f)], ...Z.filter(q => q.f === f).map((q, n) => ['z' + n, `${q.name}, Boden`, q.z]), !i ? ['uk', 'Unterkante Bodenplatte', f.elevation - f.slab] : null].filter(Boolean) }; }).reverse();
+}
+function spanBox() {
+  const G = heightPts(), all = new Map(G.flatMap(({ f, L }) => L.map(([k, n, z]) => [`${f.id}:${k}`, z]))), S = sortedFloors(), b0 = baseFloor(), top = S[S.length - 1], def = { a: `${b0.id}:ob`, b: top === b0 ? `${b0.id}:${all.has(b0.id + ':fd') ? 'fd' : 'fi'}` : `${top.id}:ob` };
+  hSpan = { a: hSpan && all.has(hSpan.a) ? hSpan.a : def.a, b: hSpan && all.has(hSpan.b) ? hSpan.b : def.b };
+  const out = h('b', {}), show = () => { out.textContent = fmt(Math.abs((all.get(hSpan.b) ?? 0) - (all.get(hSpan.a) ?? 0))) + ' m'; }, sel = (k, l) => { const e = h('select', {}, G.map(({ f, L }) => h('optgroup', { label: f.name }, L.map(([q, n]) => h('option', { value: `${f.id}:${q}` }, `${f.name}: ${n}`))))); e.value = hSpan[k]; e.onchange = () => { hSpan[k] = e.value; show(); }; return h('label', {}, h('span', {}, l), e); }; show();
+  return h('div', { class: 'hspan' }, sel('a', 'Von'), sel('b', 'Bis'), h('div', { class: 'r' }, h('span', {}, 'Höhe dazwischen'), out));
+}
+const heightCard = () => h('button', { class: 'chkcard', onclick: () => openHeights() }, h('div', { class: 't' }, h('b', {}, '📐 Geschosshöhen'), h('span', {}, 'ganzes Haus ›')));
+function openHeights(f) { leaveFloorViews(); selection = null; if (f) openFold('hoehe:' + f.id); setTool('height'); $('#panelBody').scrollTop = 0; }
+function renderHeights(p) {
+  const S = sortedFloors(), st = floorStack(), P = t => h('p', { class: 'lvp' }, t), open = S.find(f => folds['hoehe:' + f.id]), sm = (r, t) => { r.querySelector('label').append(h('small', {}, t)); return r; };
+  const xb = h('button', { class: 'icon-btn', title: 'Höhen schließen', onclick: () => setTool('select') }); xb.innerHTML = svg('x'); setSheetTitle('📐 Geschosshöhen');
+  p.append(h('h2', {}, h('span', { style: 'flex:1' }, '📐 Geschosshöhen'), xb), P(`${isTouch() ? 'Zahl antippen' : 'Zahl anklicken'} und eintragen, der Rest rechnet mit.`));
+  const pic = h('div', { class: 'hsvg haus' }); pic.innerHTML = houseSvg(st, open && open.id);
+  pic.append(h('div', { class: 'leg' }, h('b', {}, 'Geschoss'), ' fertiger Boden bis fertiger Boden', h('br'), h('b', {}, 'Rohbau'), ' Rohfußboden bis Rohdecke', h('br'), h('b', {}, 'Im Raum'), ' lichte Höhe, fertiger Boden bis fertige Decke')); p.append(pic, spanBox());
+  const hit = e => { const g = e.target.closest('[data-h]'), r = e.target.closest('[data-f]'); if (g) { const [k, id] = g.dataset.h.split(':'), f = floorById(id); if (f) heightAsk(f, k); } else if (r) { openFold('hoehe:' + r.dataset.f); renderPanel(); const q = document.querySelector(`#panelBody h3[data-key="hoehe:${r.dataset.f}"]`); if (q) q.scrollIntoView({ block: 'nearest' }); } };
+  pic.addEventListener('click', hit); pic.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); hit(e); } });
+  for (const f of [...S].reverse()) {
+    const up = nextUp(f), c = hasCeil(f), a = okffb(f), d = dropOf(f), auto = f.okffb == null && a > 0, gh = storeyH(f), low = !floorsBelow(f).length, T = !c && roofTop(f), box = h('div', { class: 'hzr' });
+    p.append(h('h3', { 'data-name': f.id, 'data-sub': gh != null ? `${fmt(gh)} m` : c ? `fertig ${fmt(finH(f))} m` : T ? `First ${fmt(T)} m` : '' }, f.name), box);
+    if (gh != null) box.append(sm(h('div', { class: 'row' }, h('label', {}, 'Geschosshöhe'), h('button', { class: 'hv', onclick: () => storeyDlg(f) }, fmt(gh)), h('span', { class: 'unit' }, 'm')), `fertiger Boden bis fertiger Boden „${up.name}“`));
+    if (c) box.append(sm(hRow('Rohbauhöhe', fmt(rawH(f)), 'm', '', v => hzSet(f, 'roh', v), 'Vom Rohfußboden bis zur Rohdecke'), 'Rohfußboden bis Rohdecke'), sm(hRow('Lichte Höhe fertig', fmt(finH(f)), 'm', '', v => hzSet(f, 'fin', v), 'Vom fertigen Boden bis zur fertigen Decke'), 'fertiger Boden bis fertige Decke'));
+    if (up) box.append(sm(hRow('Decke darüber', cmStr(slabRaw(up)), 'cm', '', v => hzSet(up, 'slab', v), 'Rohe Decke ohne Fußbodenaufbau'), 'roh, ohne Fußbodenaufbau'));
+    box.append(sm(hRow('Fußbodenaufbau', auto ? '' : cmStr(a), 'cm', auto ? cmStr(a) : '0', v => setFfb(f, v), 'Vom Rohfußboden bis zum fertigen Boden'), auto ? 'aus dem geplanten Ausbau' : 'Rohfußboden bis fertiger Boden')); if (c) box.append(sm(hRow('Decke abgehängt um', cmStr(d), 'cm', '0', v => setAbh(f, v), 'Von der Rohdecke bis zur fertigen Decke'), 'Rohdecke bis fertige Decke'));
+    if (low) box.append(hRow('Bodenplatte', cmStr(slabRaw(f)), 'cm', '', v => hzSet(f, 'slab', v), 'Stärke der Bodenplatte'));
+    if (!c && T) box.append(h('div', { class: 'row ro' }, h('label', {}, 'Kniestock'), h('div', {}, fmt(f.roof.knee) + ' m')), h('div', { class: 'row ro' }, h('label', {}, 'First'), h('div', {}, fmt(T) + ' m über dem Boden')), viewOnly() ? '' : h('div', { class: 'btns' }, h('button', { onclick: () => { setTool('select'); showRoofPanel(f); } }, 'Zum Dach')));
+    const gap = gapHint(f), own = f.rooms.filter(r => c && ownH(r) && Math.abs(roomH(f, r) + lvR(r) - finH(f)) > 0.004); if (gap) box.append(gap); if (own.length) box.append(h('div', { class: 'muted', style: 'font-size:12px;margin:4px 0 8px' }, `Andere Höhe: ${own.map(r => `${roomNm(r)} ${fmt(roomH(f, r))} m`).join(', ')}. Ändern im Raum selbst.`));
+  }
 }
 /* ---------- Checkliste „Was fehlt noch?“ ----------
    Hakt sich aus den Daten selbst ab, gespeichert wird nur, was sich nicht ablesen lässt: f.chk / r.chk = { Punkt: 1 } = Wert bestätigt oder nicht nötig,
@@ -10864,6 +10987,7 @@ $('#fileMenu').addEventListener('click', e => {
   if (a === 'mat') matDlg('floor');
   if (a === 'chk') chkDlg();
   if (a === 'level') openLevel(F());
+  if (a === 'height') openHeights();
   if (a === 'png') { draw(); cv.toBlob(bl => download(safeName() + '_' + F().name.replace(/\s+/g, '_') + '.png', bl)); }
   if (a === 'glb') {
     build3D();
@@ -11135,7 +11259,7 @@ function viewDimTap(act, p) {   // Maßzahl angetippt; im kleinen Raum verdeckt 
   if (r && !(selection && (selection.kind === 'wall' || selection.id === r.id)) && Math.min(side('x'), side('y')) < 70) viewTap({ kind: 'room', id: r.id }, p); else editDim(act);
 }
 function viewTap(hh, p) {   // Antippen im Plan: auswählen, Karte zeigen, Stelle sichtbar halten
-  if (tool === 'level') { levelTap(F(), p); return; }
+  if (tool === 'level') { levelTap(F(), p); return; } if (tool === 'height') { if (!hh) { closeSheetOnMobile(); return; } setTool('select'); }
   const k = hh && ({ roomVertex: 'room', dimEnd: 'dim', itemCorner: 'item', pipePt: 'pipe', node: null }[hh.kind] ?? hh.kind);
   selection = k ? { kind: k, id: hh.id } : null; if (k === 'wall') secAt = { id: hh.id, p: { x: p.x, y: p.y } }; renderPanel(); dirty3d = true; if (!selection) { closeSheetOnMobile(); return; }
   showPanel(true); openSheet(); viewLift(p.y * view.s + view.oy);
