@@ -44,7 +44,7 @@ Beim Öffnen erscheint das Hauptmenü mit allen deinen Projekten als Vorschaubil
 | Schacht | `C` | Versorgungsschacht durch alle Stockwerke setzen und belegen |
 | Rohr ↕ | `U` | Fallrohr oder Steigleitung durch die Stockwerke setzen |
 | Verknüpfen | `L` | Zwei Elemente anklicken, z. B. Schalter → Lampe; geht auch über Stockwerke hinweg |
-| Messen | `M` | Zwei Punkte setzen. Die Bemaßung bleibt mit Maßzahl im Plan stehen |
+| Messen | `M` | Zwei Punkte setzen. Die Bemaßung bleibt mit Maßzahl im Plan stehen. Alle Maßzahlen stehen nach DIN über der Maßlinie, lesbar von unten oder von rechts |
 
 **Ausbau und Material:** Werkzeug „Ausbau“ wählen, Raum antippen.
 - *Fußboden:* Vorlage wählen und Schichten anpassen (OSB, Schüttung, Dämmung, Tackerplatte, Heizrohr, Estrich, Parkett, Flüssigfußboden …). Die App rechnet Aufbauhöhe, Heizkreise und Rohrlängen und warnt, z. B. bei zu wenig Estrich über dem Rohr.

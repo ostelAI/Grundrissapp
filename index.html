@@ -630,8 +630,9 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.54';
+const APP_VERSION = '1.2.55';
 const CHANGELOG = [
+  { v: '1.2.55', items: ['Maßzahlen stehen jetzt wie nach DIN: immer über der Maßlinie, waagerechte Maße von unten lesbar, senkrechte immer von rechts. Das gilt für Maßketten, Raummaße, eigene Maße und Wandstärken'] },
   { v: '1.2.54', items: ['„Haus nach Maß“: Die eingegebenen Außenmaße sind jetzt wirklich die Außenkanten, die Wände gehen nach innen. Bisher stand auf jeder Seite die halbe Wandstärke über',
     'Beim Anlegen steht gleich dabei, wie viel innen übrig bleibt, und die Außenwand kann auch eine eigene Stärke haben'] },
   { v: '1.2.53', items: ['Neu links in der Leiste: „Boden“ mit Fixpunkt, Höhen ab Meterriss, Ausgleich und Bedarf je Stockwerk. Am Handy steht „Boden“ oben in der Karte unter dem Plan und im Menü ⋮',
@@ -3403,10 +3404,13 @@ const cv = $('#cv'), ctx = cv.getContext('2d');
 let CW = 0, CH = 0, dpr = 1, drawQueued = false;
 const C = { paper: '#fbfbf8', grid: '#eceee9', grid2: '#dcdfd8', wall: '#3a404c', wallEdge: '#1f232b', wallFill: '#f3f1ec', wallHatch: '#7b8190', ghost: 'rgba(90,110,140,.25)',
   sel: '#5b5bf0', hov: 'rgba(91,91,240,.45)', link: '#d6487e', dim: '#6b7280', text: '#1d2330', measure: '#5f6675' };
+// Leserichtung nach DIN 406/1356: von unten oder von rechts, senkrechte Maße also immer von rechts.
+// Bis 15° neben der Senkrechten zählt noch als senkrecht, damit schiefe Wände nicht anders herum beschriftet sind.
+const READ_TOL = Math.PI / 12, readAng = a => { a = Math.atan2(Math.sin(a), Math.cos(a)); return a > Math.PI / 2 - READ_TOL ? a - Math.PI : a <= -Math.PI / 2 - READ_TOL ? a + Math.PI : a; };
 // Beschriftung mit Hintergrund (Pille), optional entlang einer Richtung gedreht
 function canvasLabel(x, y, text, o = {}) {
   ctx.save(); ctx.translate(x, y);
-  if (o.angle) { let a = o.angle; if (a > Math.PI / 2 || a < -Math.PI / 2) a += Math.PI; ctx.rotate(a); }
+  if (o.angle) ctx.rotate(readAng(o.angle));
   ctx.font = o.font || '600 12px Inter, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const tw = ctx.measureText(text).width, hh = o.h || 20, pw = tw + 14;
   ctx.fillStyle = o.bg || 'rgba(15,23,42,.88)'; ctx.beginPath(); ctx.roundRect(-pw / 2, -hh / 2, pw, hh, hh / 2); ctx.fill();
@@ -3439,12 +3443,11 @@ function drawDim(d, color = C.measure, live = false) {
     ctx.moveTo(s0.x, s0.y); ctx.lineTo(e0.x + dx / l * 5, e0.y + dy / l * 5);
   }
   ctx.stroke();
-  let ang = Math.atan2(Q.y - P.y, Q.x - P.x);
+  const ang = readAng(Math.atan2(Q.y - P.y, Q.x - P.x));
   ctx.setLineDash(live ? [6, 4] : []);
   ctx.beginPath(); ctx.moveTo(P.x, P.y); ctx.lineTo(Q.x, Q.y); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
   dimDots([a, b, P, Q], color, sel ? 3.2 : 2.8);
   // Zahl über der Maßlinie (lesbar gedreht)
-  if (ang > Math.PI / 2 + 1e-3 || ang < -Math.PI / 2 - 1e-3) ang += Math.PI;
   const txt = fmt(g.L) + (d.label ? '  ' + d.label : '');
   ctx.save(); ctx.translate((P.x + Q.x) / 2, (P.y + Q.y) / 2); ctx.rotate(ang);
   ctx.font = `${sel ? 700 : 500} 13px Inter, system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
@@ -3611,7 +3614,8 @@ function dimDots(pts, col, r = 2.6) {
 const dimTap = act => !!act && (!viewOnly() || (act.type === 'room' && !!roomDimState(F(), F().rooms.find(r => r.id === act.roomId), act.i)));   // am Handy nur die lichten Raummaße
 function dimLine(a, b, off, text, o = {}) {   // a, b in Welt-Koordinaten; off = Abstand in Bildschirm-Pixeln (Vorzeichen = Seite)
   const A = w2s(a), B = w2s(b), dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy); if (L < 4) return;
-  const ux = dx / L, uy = dy / L, nx = -uy, ny = ux, mv = o.mv, def = off;
+  const ux = dx / L, uy = dy / L, nx = -uy, ny = ux, mv = o.mv, ang = readAng(Math.atan2(uy, ux)), ts = nx * Math.sin(ang) - ny * Math.cos(ang) > 0 ? 1 : -1;   // ts: Zahl steht über der Maßlinie
+  if (off * ts < 0 && Math.abs(off) < 16) off = -16 * ts; const def = off;   // steht sie zwischen Kante und Maßlinie, braucht sie Platz
   if (mv && mv.store.dimHide && (mv.store.dimHide[mv.key] || mv.store.dimHide[mv.hide])) return;   // vom Benutzer gelöscht
   // verschobene Maßlinie: Abstand in Metern am Raum/Stockwerk gemerkt (dimOff), sonst Standardabstand
   const moved = mv && mv.store.dimOff && mv.store.dimOff[mv.key];
@@ -3628,13 +3632,11 @@ function dimLine(a, b, off, text, o = {}) {   // a, b in Welt-Koordinaten; off =
   ctx.moveTo(P.x, P.y); ctx.lineTo(Q.x, Q.y);
   ctx.stroke();
   dimDots(o.ext !== false ? [A, B, P, Q] : [P, Q], col);   // kleine offene Kreise wie in der SolidWorks-Zeichnung
-  let ang = Math.atan2(uy, ux); if (ang > Math.PI / 2 + 1e-3 || ang < -Math.PI / 2 - 1e-3) ang += Math.PI;
   ctx.font = o.font || '500 11.5px Inter, system-ui'; const tw = ctx.measureText(text).width;
   if (tw + 6 > L && !o.force) {   // Zahl passt nicht: die kurze Linie selbst bleibt antippbar
     if (dimTap(o.act)) dimHits.push({ cx: (P.x + Q.x) / 2, cy: (P.y + Q.y) / 2, ang, w: L, h: 8, act: o.act, mv: mv && { ...mv, a, b, def: def / view.s * mv.sg, P, Q } });
     ctx.restore(); return;
   }
-  const ts = Math.sign(off) || 1;   // Zahl auf der von der Kante abgewandten Seite der Maßlinie
   ctx.translate((P.x + Q.x) / 2 + nx * ts * 7.5, (P.y + Q.y) / 2 + ny * ts * 7.5); ctx.rotate(ang);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = 'rgba(251,251,248,.75)'; ctx.fillRect(-tw / 2 - 1, -5, tw + 2, 10);   // nur leicht freistellen
@@ -3736,7 +3738,7 @@ function drawWallThickness(f, w) {
   if (ops.length && L - cur > best[1] - best[0]) best = [cur, L];
   if ((best[1] - best[0]) * view.s < 24) return;
   const t = (best[0] + best[1]) / 2, q = w2s({ x: A.x + u.x * t, y: A.y + u.y * t });
-  let ang = Math.atan2(u.y, u.x); if (ang > Math.PI / 2 || ang < -Math.PI / 2) ang += Math.PI;
+  const ang = readAng(Math.atan2(u.y, u.x));
   const cm = Math.round(w.thickness * 1000) / 10, txt = String(cm).replace('.', ',');
   ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(ang);
   ctx.font = `600 ${Math.round(clamp(px * 0.72, 8, 12))}px Inter, system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -7298,7 +7300,7 @@ function drawDormSel(f, D, color) {   // Umriss und änderbare Maße
   const win = D.t === 'win', P = (c, v) => g.G(A.at(c, v)), dl = (a, b, want, px, txt, look, key) => { const u = { x: b.x - a.x, y: b.y - a.y }, s = -u.y * want.x + u.x * want.y > 0 ? 1 : -1; dimLine(a, b, s * px, txt, { force: true, ...dimLook(look), act: { type: 'dorm', id: D.id, key } }); }, dir = (c, v) => { const a = P(0, 0), b = P(c, v); return { x: b.x - a.x, y: b.y - a.y }; };
   const v = win ? A.v1 : A.v0 + DT.f, w = dir(0, 1), st = k => D.fx ? D.fx.k === k ? 'fix' : 'dep' : 'free'; if (A.lo != null && A.a0 - A.lo > 0.005) dl(P(A.lo, v), P(A.a0, v), w, 16, fmt(A.a0 - A.lo), st('l'), 'l'); if (A.hi != null && A.hi - A.a1 > 0.005) dl(P(A.a1, v), P(A.hi, v), w, 16, fmt(A.hi - A.a1), st('r'), 'r'); dl(P(A.a0, v), P(A.a1, v), w, 16, fmt(D.w), 'wide', 'w');
   if (win && !A.flat) {   // Unterkante: Höhe über Boden als Zahl an der unteren Fensterkante
-    const p = w2s(P(A.a0, A.v0)), q = w2s(P(A.a1, A.v0)), o = dir(0, -1), L = dist(p, q) || 1, l = dimLook(D.fu ? 'fix' : 'free'), t = `UK ${fmt(D.u)}`; let ang = Math.atan2(q.y - p.y, q.x - p.x); if (ang > Math.PI / 2 + 1e-3 || ang < -Math.PI / 2 - 1e-3) ang += Math.PI; const cx = (p.x + q.x) / 2 + o.x * 11, cy = (p.y + q.y) / 2 + o.y * 11;
+    const p = w2s(P(A.a0, A.v0)), q = w2s(P(A.a1, A.v0)), o = dir(0, -1), L = dist(p, q) || 1, l = dimLook(D.fu ? 'fix' : 'free'), t = `UK ${fmt(D.u)}`; const ang = readAng(Math.atan2(q.y - p.y, q.x - p.x)), cx = (p.x + q.x) / 2 + o.x * 11, cy = (p.y + q.y) / 2 + o.y * 11;
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang); ctx.font = l.font || '500 11.5px Inter, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const tw = ctx.measureText(t).width; ctx.fillStyle = 'rgba(251,251,248,.88)'; ctx.fillRect(-tw / 2 - 2, -7, tw + 4, 14); ctx.fillStyle = ctx.strokeStyle = l.color; ctx.fillText(t, 0, 0);
     if (!viewOnly()) { ctx.globalAlpha = 0.45; ctx.lineWidth = 1; ctx.setLineDash([2, 2]); ctx.beginPath(); ctx.moveTo(-tw / 2, 6); ctx.lineTo(tw / 2, 6); ctx.stroke(); dimHits.push({ cx, cy, ang, w: tw + 4, h: 13, act: { type: 'dorm', id: D.id, key: 'u' } }); } ctx.restore();
   } else if (!win && A.v0 > 0.02) dl(P(A.a0, 0), P(A.a0, A.v0), dir(-1, 0), 14, fmt(A.v0), D.fu ? 'fix' : 'free', 'd');
