@@ -334,6 +334,7 @@ Gefälle: `fallOf(f, p)` rechnet die Höhe entlang der Leitung ab dem tiefen End
 ## Verankern und Wandanschluss (Technik)
 
 `it.hold` hält je Richtung eine Seite an einer Wand, `it.anc` weitere Seiten (`h-1`, `h1`, `v-1`, `v1`) an Wandfläche, Wandende, Öffnung, Objekt oder Raumrand (`ancPos`). `fixItem` rechnet Lage und Größe daraus, `syncChimneys` ruft es nach jeder Änderung auf, mehrfach, weil Objekte aneinander hängen können. `leansOn` verhindert Kreise. `snapLines`/`bestLine` sind der Fang, `setSides` merkt sich die Treffer nach dem Ziehen.
+`dropStubs` entfernt Wandreste, die ganz im Mauerwerk einer anderen Wand stecken (unsichtbar, teilen aber die Wand), beim Öffnen und nach jeder Änderung.
 `joinEnds` führt Wandenden, die im Mauerwerk oder höchstens 2 cm vor einer anderen Wand enden, bis zu deren Achse und verbindet sie. Knoten mit `cut` bleiben getrennt.
 Vorschaubilder der Objekte entstehen beim Aufklappen aus den 3D-Modellen (`thumbShot`) und werden nicht gespeichert.
 
@@ -349,13 +350,13 @@ Vorschaubilder der Objekte entstehen beim Aufklappen aus den 3D-Modellen (`thumb
 - Gespeichert wird nur, was sich nicht ablesen lässt: `f.chk` / `r.chk` = `{ Punkt: 1 }` (Wert bestätigt oder „nicht nötig“) und `o.chk` bei Fenstern und Türen. `chkSet` setzt und löscht. `dupFloor` nimmt `f.chk` nicht mit.
 - Eine Zahl gilt als offen, solange sie noch der Vorgabe entspricht (Rohbauhöhe 2,40/2,50/2,60 m, Decke 25 cm, Fenster und Türen in `CHK_STD`). `setRoh` und das Feld „Deckenstärke“ setzen den Haken auch dann, wenn genau die Vorgabe eingetragen wird.
 - Neuer Punkt je Raum: Eintrag in `CHK_ROOM` und `room('…')` in `chkItems`.
-- Im Bauablaufplan: `bauSendChk` schickt `grundriss-check`, `bau-check` öffnet die Liste.
+- Im Bauablaufplan: `bauSendChk` schickt `grundriss-check` mit allen Punkten je Stockwerk (`items: [{ k, t, ok, sub }]`) oder `{ none }`, `bau-check { fid, k }` öffnet die Liste bei diesem Punkt. Kommt der Sprung vor dem Start an, wartet er in `chkWait`, `enterProject` holt ihn mit `chkGo` nach.
 
 ## Meterriss (Technik)
 
 Der Meterriss liegt 1,00 m über dem fertigen Boden. `f.mr = { n, up, x, y }` = Fixpunkt (Name, Höhe des Meterrisses darüber, Lage im Plan), `r.mp = [{ v, x?, y? }]` = Messpunkte in mm vom Meterriss bis zum Rohboden, ohne `x`/`y` an der Standardstelle (`mpSpots`).
 
-Mit dem Reiter *Boden* im Bauablaufplan verbunden (1.2.51): `bau-level` schaltet ein, `grundriss-level` schickt `lvlData()` (Räume, Punkte, fertige Rechnung und Texte), `bau-level-set` bringt Eingaben zurück (`bauLvlSet`: `mp`, `fix`, `opt`, `cov`, `apply`, `take`). Gerechnet wird nur hier. `settings.mrPlan` = Wahl für den Vorschlag (Rohboden, Ausgleich, Dämmrolle, Estrich), `r.mpCov` = Belag, solange noch kein Aufbau im Raum steht.
+Seite „Boden“ (seit 1.2.53): Werkzeug `level` in der Leiste links, am Handy über die Karte (`levelCard`) oder das Menü ⋮. `renderLevel` zeichnet Fixpunkt, Aufbau und je Raum Punkte, Schichten und Bedarf, `lvlRoom` rechnet, `levelTap` = Antippen im Plan, `levelApply` übernimmt den Aufbau. `oldGot`/`oldBox`: Werte aus dem früheren Reiter „Boden“ im Bauablaufplan (`bau-altwerte`, Antwort `grundriss-altwerte`). `settings.mrPlan` = Wahl für den Vorschlag (Rohboden, Ausgleich, Dämmrolle, Estrich), `r.mpCov` = Belag, solange noch kein Aufbau im Raum steht.
 `mpCalc` liefert höchste, tiefste und mittlere Stelle (nach Abstand gewichtet). Die Schicht mit `auto: 1` (`lam`, `gsch`, `schutt`) gleicht aus: `mpLev` rechnet ihre Dicke, `syncLev` schreibt die mittlere Dicke nach `l.d`. `planFor`/`planDlg` = Vorschlag.
 Beim Duplizieren eines Stockwerks bleiben Messpunkte und Fixpunkt beim Original.
 

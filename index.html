@@ -91,6 +91,9 @@ main{display:grid;grid-template-columns:76px 1fr 340px;min-height:0}
 #tools button.active{background:var(--accent-weak);color:var(--accent-ink)}
 #tools button svg{width:22px;height:22px}
 #tools hr{border:none;border-top:1px solid var(--line);width:70%;margin:3px auto}
+@media (min-width:761px) and (max-height:1010px){#tools{gap:1px;padding-top:5px} #tools button{padding:4px 2px;gap:1px;font-size:10px;flex:none} #tools button svg{width:19px;height:19px} #tools hr{margin:2px auto;flex:none}}
+@media (min-width:761px) and (max-height:760px){#tools button{padding:2px;line-height:1.15} #tools button svg{width:17px;height:17px} #tools hr{margin:1px auto}}
+#tools.mehr{-webkit-mask-image:linear-gradient(#000 calc(100% - 46px),transparent);mask-image:linear-gradient(#000 calc(100% - 46px),transparent)}
 
 #stage{position:relative;display:flex;min-width:0;min-height:0}
 #wrap2d,#wrap3d{position:relative;flex:1;min-width:0;overflow:hidden}
@@ -190,6 +193,9 @@ body.view.elev.full3d #elev{right:var(--safe-r)}
 .hsvg.mp{padding:6px} .hsvg.mp svg{max-width:320px;max-height:210px} .hsvg.mp text{font-size:11px;font-weight:700;fill:#fff} .hsvg.mp text.leer{fill:#e11d48} .hsvg.mp g[data-i]{cursor:pointer}
 .chkcard{display:block;width:100%;text-align:left;white-space:normal;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0 10px} .chkcard .t,.chki>button{display:flex;align-items:center;gap:10px} .chkcard .t b{flex:1} .chkcard .t span{color:var(--muted);font-size:12.5px}
 .chkbar{height:7px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:8px} .chkbar i{display:block;height:100%;border-radius:9px;background:#12935a}
+#panel .field{margin-bottom:10px} #panel .field label{display:block;margin-bottom:4px;font-size:12.5px;color:var(--muted)} .lvp{margin:0 0 8px;font-size:13px;line-height:1.5;color:var(--muted)} .lvst{margin:4px 0 8px;padding-left:20px;font-size:12.5px;line-height:1.55;color:var(--muted)}
+.lvr{display:flex;gap:10px;align-items:baseline;padding:4px 0;font-size:13px} .lvr span{flex:1;min-width:0} .lvr small{display:block;color:var(--muted);font-size:12px} .lvr b{font-weight:600;text-align:right}
+.lvsum{border:1.5px solid var(--accent);border-radius:12px;padding:12px;margin:14px 0 4px;background:var(--surface-2)} .lvsum>b{display:block;font-size:14px;margin-bottom:4px} .lvsum .hint{margin:8px 0} .lvsum .btns button{width:100%;justify-content:center}
 .chkf{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 10px} .chkf button.on{background:var(--accent-weak);border-color:var(--accent)} .chkf small{color:var(--muted)} .chkf .ok small{color:#12935a;font-weight:700}
 .chki{border:1px solid var(--line);border-radius:12px;margin-bottom:7px;background:var(--surface-2);overflow:hidden} .chki>button{width:100%;text-align:left;background:none;border:0;border-radius:0;padding:10px 12px;white-space:normal}
 .chki .o{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--muted);display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff} .chki.ok .o{background:#12935a;border-color:#12935a} .chki .n{flex:1;min-width:0} .chki .n small{display:block;color:var(--muted);font-size:12.5px} .chki .n b{font-weight:600}
@@ -499,6 +505,7 @@ body.view.nopanel main{grid-template-columns:1fr}
         <hr>
         <button data-act="phone" class="phone-only"><span data-icon="edit"></span><span id="phoneLbl">Am Handy bearbeiten</span></button>
         <button data-act="chk"><span data-icon="info"></span>Was fehlt noch?</button>
+        <button data-act="level"><span data-icon="level"></span>Boden: Höhen und Ausgleich</button>
         <button data-act="mat"><span data-icon="build"></span>Materialliste</button>
         <button data-act="png"><span data-icon="image"></span>Grundriss als Bild (.png)</button>
         <button data-act="glb"><span data-icon="cube"></span>3D-Modell exportieren (.glb)</button>
@@ -623,8 +630,10 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Version ---------- */
-const APP_VERSION = '1.2.52';
+const APP_VERSION = '1.2.53';
 const CHANGELOG = [
+  { v: '1.2.53', items: ['Neu links in der Leiste: „Boden“ mit Fixpunkt, Höhen ab Meterriss, Ausgleich und Bedarf je Stockwerk. Am Handy steht „Boden“ oben in der Karte unter dem Plan und im Menü ⋮',
+    '„Was fehlt noch?“ öffnet sich vom Bauablaufplan aus jetzt zuverlässig und springt gleich zum angetippten Punkt', 'Durchgänge, Türen und Fenster springen nicht mehr an Stellen, an denen ein unsichtbarer Rest einer gelöschten Wand im Mauerwerk steckt. Solche Reste verschwinden beim Öffnen von selbst', 'Die Leiste links passt sich niedrigen Bildschirmen an, damit alle Werkzeuge zu sehen sind', 'Der Plan lädt schneller'] },
   { v: '1.2.52', items: ['Neu: „Was fehlt noch?“ zeigt je Stockwerk als Checkliste, welche Maße und Angaben noch offen sind, und hakt sich selbst ab. Zu finden oben in der Leiste und im Menü ⋮'] },
   { v: '1.2.51', items: ['Ausgleich mit EPS-Granulat: als Fertigmischung (ab 15 mm) oder zum Selbstmischen mit Zement (ab 30 mm). Säcke und Zement stehen in der Materialliste',
     'Höhen ab Meterriss sind mit dem Reiter „Boden“ im Bauablaufplan verbunden: einmal eintragen, an beiden Stellen da'] },
@@ -812,6 +821,7 @@ const ICONS = {
   copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
   edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   cut: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.6 7.6 20 17M8.6 16.4 20 7"/>',
+  level: '<path d="M3 5h18" stroke-dasharray="3.2 2.4"/><path d="M12 7.5v7M9.3 12l2.7 2.8 2.7-2.8"/><path d="M3 18.2h18M3 21.3h18"/>',
   build: '<path d="M3 6.5h18M3 11h18M3 15.5h18M3 20h18"/><path d="M7 6.5 9 11M15 6.5l2 4.5M6 15.5l1.5 4.5M14 15.5l1.5 4.5"/><path d="M3 3h18"/>',
   pipe: '<path d="M3 7h9a4 4 0 0 1 4 4v10M3 12h7a1.5 1.5 0 0 1 1.5 1.5V21"/><path d="M3 5v9M9.5 21h8.5"/>',
   riser: '<path d="M9 3v18M15 3v18M7 3h10M7 21h10M15 10h6M15 14h6"/>',
@@ -1186,7 +1196,7 @@ currentFloorId = sortedFloors()[0].id;
 let undoStack = [], redoStack = [];
 let lastState = JSON.stringify(project);
 let saveTimer = null;
-function persist() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 500); bauSendMat(); bauSendLvl(); bauSendChk(); }
+function persist() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 500); bauSendMat(); bauSendChk(); }
 function projectStats(p) {
   let area = 0, rooms = 0;
   for (const f of p.floors) for (const r of f.rooms) { rooms++; area += roomArea(f, r); }
@@ -1217,7 +1227,7 @@ function undo() { if (!undoStack.length) return; redoStack.push(lastState); rest
 function redo() { if (!redoStack.length) return; undoStack.push(lastState); restore(redoStack.pop()); updateUndoBtns(); }
 function updateUndoBtns() { $('#undoBtn').disabled = !undoStack.length; $('#redoBtn').disabled = !redoStack.length; }
 function changed(rerender = true) {
-  syncHeights(); healWalls(F()); joinEnds(F()); tidyFixes(F()); syncChimneys(); project.floors.forEach(syncDocks); syncDorms(); syncPipes(); syncOpenings(); if (project.floors.some(f => f.items.some(it => it.anc))) { syncChimneys(); project.floors.forEach(syncDocks); syncPipes(); } if (project.floors.map(syncLb).some(Boolean)) syncPipes(); autoRooms(F()); refreshRooms(F()); if (project.floors.some(hasVor)) for (let i = 0; i < 3 && project.floors.map(syncVor).some(Boolean); i++) { syncChimneys(); project.floors.forEach(syncDocks); syncPipes(); } project.floors.forEach(syncDown); commit(); if (toolsRoof !== hasRoof()) renderTools(); if (zgShown !== zgKey()) renderTabs(); requestDraw(); dirty3d = true; if (rerender) renderPanel();
+  syncHeights(); dropStubs(F()); healWalls(F()); joinEnds(F()); tidyFixes(F()); syncChimneys(); project.floors.forEach(syncDocks); syncDorms(); syncPipes(); syncOpenings(); if (project.floors.some(f => f.items.some(it => it.anc))) { syncChimneys(); project.floors.forEach(syncDocks); syncPipes(); } if (project.floors.map(syncLb).some(Boolean)) syncPipes(); autoRooms(F()); refreshRooms(F()); if (project.floors.some(hasVor)) for (let i = 0; i < 3 && project.floors.map(syncVor).some(Boolean); i++) { syncChimneys(); project.floors.forEach(syncDocks); syncPipes(); } project.floors.forEach(syncDown); commit(); if (toolsRoof !== hasRoof()) renderTools(); if (zgShown !== zgKey()) renderTabs(); requestDraw(); dirty3d = true; if (rerender) renderPanel();
   bauSendRooms(); if (chkDraw) chkDraw(); if (zAsk) askSills();
 }
 
@@ -1457,6 +1467,19 @@ function healWalls(f) {
    Endet eine Wand im Mauerwerk einer anderen oder direkt an deren Oberfläche, sieht sie angeschlossen aus, trennt aber keinen Raum ab.
    Sie wird in ihrer Richtung bis zur Achse der anderen Wand geführt und dort verbunden. Mit Absicht getrennte Enden (cut) bleiben. */
 const JOIN_GAP = 0.02;
+/* Wandreste: ein kurzes Stück, das an einer Naht hängt und ganz im Mauerwerk der anderen Wand steckt (z. B. nach dem Löschen einer Querwand).
+   Man sieht es nicht, es teilt aber die Wand, Öffnungen springen darüber und Maße hängen daran. healWalls fügt die Wand danach zusammen. */
+function dropStubs(f) {   // liefert die Zahl der entfernten Reste
+  let n = 0;
+  for (let g = 0; g < 200; g++) {
+    const deg = degreeMap(f), w = f.walls.find(w => {
+      const [e, i] = deg.get(w.a) === 1 ? [w.a, w.b] : [w.b, w.a], E = N(f, e), I = N(f, i); if (deg.get(e) !== 1 || deg.get(i) < 3 || hasExtras(w) || f.openings.some(o => o.wallId === w.id)) return false;
+      const L = dist(E, I); return f.walls.some(x => { if (x === w || (x.a !== i && x.b !== i) || L > x.thickness * 1.5) return false; const { A, u, n: m } = wallFrame(f, x); return Math.abs((E.x - I.x) * m.x + (E.y - I.y) * m.y) > L * 0.3 && Math.abs((E.x - A.x) * m.x + (E.y - A.y) * m.y) <= x.thickness / 2 + JOIN_GAP; });
+    });
+    if (!w) break; const end = deg.get(w.a) === 1 ? w.a : w.b; removeWall(f, w.id); for (const r of f.rooms) if (r.auto) r.auto.nodes = r.auto.nodes.filter(id => id !== end); if (selection && selection.kind === 'wall' && selection.id === w.id) selection = null; n++;
+  }
+  if (n) { cleanupNodes(f); healWalls(f); } return n;
+}
 function looseEnds(f, deg = degreeMap(f)) { return f.nodes.filter(n => deg.get(n.id) === 1 && !n.cut); }
 function joinTarget(f, nd, deg) {
   const w = deg.at.get(nd.id)[0], I = N(f, w.a === nd.id ? w.b : w.a), L = dist(I, nd); if (L < 0.05) return null;
@@ -1482,7 +1505,8 @@ function joinEnds(f) {   // liefert die Zahl der neu verbundenen Enden
   return n;
 }
 function joinAll() {   // beim Öffnen: Pläne aus früheren Versionen
-  const neu = []; let n = 0;
+  const neu = []; let n = 0, d = 0; for (const f of project.floors) d += dropStubs(f);
+  if (d) { changed(); setTimeout(() => toast(`${d === 1 ? 'Ein versteckter Wandrest ist' : d + ' versteckte Wandreste sind'} entfernt, die Wand ist dort wieder ein Stück. Rückgängig mit ↶.`, 8000), 900); }
   for (const f of project.floors) { const had = new Set(f.rooms.map(r => r.id)), k = joinEnds(f); if (!k) continue; n += k; autoRooms(f); refreshRooms(f); neu.push(...f.rooms.filter(r => !had.has(r.id)).map(r => `„${r.name}“`)); }
   if (!n) return; changed(); setTimeout(() => toast(`${n === 1 ? 'Ein loses Wandende ist' : n + ' lose Wandenden sind'} jetzt angeschlossen.${neu.length ? ` Neu als eigener Raum: ${neu.join(', ')}.` : ''} Rückgängig mit ↶.`, 8000), 900);
 }
@@ -5169,6 +5193,8 @@ function toolDown(p, e) {
     selection = { kind: 'item', id: it.id }; setTool('select'); changed(); openSheet(); toast(`Schacht gesetzt${project.floors.length > 1 ? ', in allen Stockwerken' : ''}. ${isMobile() ? 'Unten' : 'Rechts'} festlegen, welche Leitungen hineinkommen.`, 4500);
   } else if (tool === 'build' && ausb.tab === 'wand') {
     vorClick(f, p);
+  } else if (tool === 'level') {
+    levelTap(f, p);
   } else if (tool === 'build') {
     const r = roomAt(f, p); if (!r) { toast('Hier ist kein Raum. Erst mit „Raum“ in den umschlossenen Bereich tippen.'); return; }
     selection = { kind: 'room', id: r.id }; renderPanel(); openSheet(); showRoom(r); requestDraw();
@@ -5430,6 +5456,7 @@ const TOOLS = [
   { id: 'stair', label: 'Treppe', key: 's', hint: 'Form und Bauart oben wählen, dann in den Raum klicken: sie sitzt fest in der nächsten Ecke (oder Wand/frei wählen) · Q/E = drehen', mhint: 'In den Raum tippen' },
   { id: 'chimney', label: 'Schornstein', key: 'k', hint: 'Bauart oben wählen, Ecke, Wand oder frei, dann in den Plan klicken · Q/E = drehen · steht in allen Stockwerken', mhint: 'In den Plan tippen' },
   { id: 'item', label: 'Objekt', key: 'o', hint: 'Objekt wählen, dazu Ecke, Wand oder frei, dann in den Raum klicken · Q/E = drehen', mhint: 'Objekt unten wählen, dann in den Plan tippen' },
+  { id: 'level', label: 'Boden', key: 'n', hint: 'Raum anklicken und die Höhen ab Meterriss eintragen · rechts stehen Fixpunkt, Ausgleich und Bedarf', mhint: 'Raum antippen und messen' },
   { id: 'build', label: 'Ausbau', key: 'b', hint: 'Boden oder Decke wählen, dann einen Raum anklicken: Schichten, Heizrohre, Profile und Platten planen', mhint: 'Raum antippen' },
   { id: 'riss', label: 'Meterriss', key: 'h', hint: 'An die Wand klicken: Höhenmarke 1,00 m über dem Fertigfußboden (OKFFB)', mhint: 'In den Raum nahe einer Wand tippen' },
   { id: 'pipe', label: 'Leitung', key: 'p', hint: 'Anfang anklicken, Ecken setzen, am Objekt oder an einer anderen Leitung aufhören · Zahl tippen + Enter = genaue Länge · Doppelklick/Esc = Ende', mhint: 'Anfang antippen, dann die Ecken' },
@@ -5442,27 +5469,30 @@ const TOOLS = [
 const hasRoof = () => project.floors.some(f => f.roof);
 let toolsRoof = null;   // Dachfenster gibt es nur, wenn ein Dach da ist
 function renderTools() {
-  const el = $('#tools'); el.innerHTML = ''; toolsRoof = hasRoof();
+  const el = $('#tools'), top = el.scrollTop, left = el.scrollLeft; el.innerHTML = ''; toolsRoof = hasRoof();
   TOOLS.forEach((t, i) => {
     if (t.id === 'dorm' && !toolsRoof) return;
-    if (['door', 'item', 'build', 'pipe', 'link'].includes(t.id)) el.append(h('hr'));
+    if (['door', 'item', 'level', 'pipe', 'link'].includes(t.id)) el.append(h('hr'));
     const b = h('button', { class: tool === t.id ? 'active' : '', title: `${t.label} (${t.key.toUpperCase()})`, onclick: () => setTool(t.id) });
     b.innerHTML = svg(t.id) + `<span>${t.label}</span>`;
     el.append(b);
   });
+  el.scrollTop = top; el.scrollLeft = left; toolsMore();
 }
+function toolsMore() { const el = $('#tools'); el.classList.toggle('mehr', !isMobile() && el.scrollHeight - el.scrollTop - el.clientHeight > 6); }   // unten ausblenden = die Leiste geht noch weiter
+$('#tools').addEventListener('scroll', toolsMore, { passive: true }); new ResizeObserver(() => toolsMore()).observe($('#tools'));
 function setTool(id) {
-  if (viewOnly() && !/^(select|measure)$/.test(id)) { toast('Am Handy wird nur angesehen. Einschalten: Menü ⋮ → „Am Handy bearbeiten“.', 4000); return; }
+  if (viewOnly() && !/^(select|measure|level)$/.test(id)) { toast('Am Handy wird nur angesehen. Einschalten: Menü ⋮ → „Am Handy bearbeiten“.', 4000); return; }
   if (id === 'dorm' && !roofGeo(F())) {
     const r = project.floors.find(q => roofGeo(q)); if (!r) { toast('Dafür braucht das Haus erst ein Dach: oben auf + und „Dachgeschoss mit Dach“.', 4500); return; }
     currentFloorId = r.id; selection = null; renderTabs(); dirty3d = true;
   }
-  viewDim = null; if (/^(item|build)$/.test(id)) showPanel(true);
+  viewDim = null; if (/^(item|build|level)$/.test(id)) showPanel(true);
   if (!(tool === 'link' && id === 'link')) draft = null;
   if (elev.on && id !== 'select') closeElev();
   if (tool !== id) toolRot = 0; if ([tool, id].some(t => /^(build|pipe|shaft|riser)$/.test(t))) dirty3d = true;
   zgPart = false; tool = id; hover = null; document.body.classList.toggle('build', id === 'build'); renderTools(); renderToolOpts(); renderPanel(); status(); requestDraw();
-  if (id === 'item') openSheet(); if (/^(pipe|shaft|riser|riss)$/.test(id)) closeSheetOnMobile();
+  if (id === 'item' || id === 'level') openSheet(); if (/^(pipe|shaft|riser|riss)$/.test(id)) closeSheetOnMobile();
 }
 function renderToolOpts() {
   const el = $('#toolopts'); el.innerHTML = '';
@@ -5470,6 +5500,7 @@ function renderToolOpts() {
   const hint = txt => el.append(h('span', { class: 'muted', style: 'font-size:12.5px' }, txt));
   const btn = (label, fn, cls = 'chip') => { const b = h('button', { class: cls, onclick: fn }); b.innerHTML = label; return b; };
   if (viewOnly()) {
+    if (tool === 'level') { hint(viewMode === '3d' ? '📏 Boden' : '📏 Raum oder Messpunkt antippen'); el.append(btn('Fertig', () => { setTool('select'); closeSheetOnMobile(); }, 'chip active')); return; }
     if (tool !== 'measure') return; const L = viewDim && dist(viewDim.a, viewDim.b), dx = viewDim && Math.abs(viewDim.b.x - viewDim.a.x), dy = viewDim && Math.abs(viewDim.b.y - viewDim.a.y);
     if (viewDim) el.append(h('b', { style: 'font-size:16px' }, fmt(L) + ' m')); hint(viewDim ? (Math.min(dx, dy) > 0.01 ? `${fmt(dx)} waagerecht · ${fmt(dy)} senkrecht` : 'Neu messen: nächsten Punkt antippen') : draft && draft.a ? '2. Punkt antippen' : '1. Punkt antippen'); el.append(btn('Fertig', () => setTool('select'), 'chip active')); return;
   }
@@ -5904,7 +5935,7 @@ const Sync = {
         if (M.known[rec.id]) await this.removeLocal(rec.id);   // auf einem anderen Gerät gelöscht
         else await this.upload(rec);                            // neu auf diesem Gerät
       }
-      this.set('ok');
+      this.set('ok'); if (BAU && !bauSeen && !projectOpen) openLast();   // neues Gerät: Plan ist gerade erst angekommen
     } catch (e) {
       console.warn('Abgleich', e);
       const m = String(e && e.message || e);
@@ -5966,7 +5997,7 @@ function applyRemote(p) {
   project = p; lastState = JSON.stringify(project); undoStack = []; redoStack = []; updateUndoBtns();
   currentFloorId = project.floors.some(f => f.id === fl) ? fl : sortedFloors()[0].id;
   selection = sel && findEl(sel.kind, sel.id) ? sel : null; draft = null;
-  dirty3d = true; refreshAll(); bauSendRooms(true); bauSendMat(); bauSendLvl(); bauSendChk();
+  dirty3d = true; refreshAll(); bauSendRooms(true); bauSendMat(); bauSendChk();
 }
 
 /* ---------- Planvorlage (Foto/PDF des echten Grundrisses zum Nachzeichnen) ----------
@@ -6096,13 +6127,14 @@ function setSheetTitle(txt) { $('#sheetTitle').textContent = txt; }
 let panelKey = '';
 function renderPanel() {
   const p = $('#panelBody'), top = p.scrollTop; p.innerHTML = ''; fillPanel(p);
-  const ctx = tool === 'item' ? 'lib' : tool === 'build' ? 'bau' : selection ? selection.kind : tool === 'pipe' ? 'rohr' : 'ov', key = ctx + (selection ? selection.id : '');
+  const ctx = tool === 'item' ? 'lib' : tool === 'build' ? 'bau' : tool === 'level' ? 'boden' : selection ? selection.kind : tool === 'pipe' ? 'rohr' : 'ov', key = ctx + (tool === 'level' ? F().id : selection ? selection.id : '');
   foldSections(p, ctx); p.scrollTop = key === panelKey ? top : 0; panelKey = key; applyView(); if (elev.on && viewOnly()) elevHint();
 }
 function fillPanel(p) {
   const f = F();
   if (tool === 'item') { renderLibrary(p); return; }
   if (tool === 'build') { renderBuild(p, f); return; }
+  if (tool === 'level') { renderLevel(p, f); return; }
   if (tool === 'pipe' && !(selection && selection.kind === 'pipe' && findEl('pipe', selection.id, f))) { renderPipes(p, f); return; }
   if (selection && !findEl(selection.kind, selection.id, f)) selection = null;
   if (!selection) { renderOverview(p, f); return; }
@@ -6371,7 +6403,7 @@ function renderOverview(p, f) {
     h('div', {}, h('b', {}, fmt(floorArea, 1) + ' m²'), h('span', {}, (Z || f).name)),
     h('div', {}, h('b', {}, fmt(totalArea, 1) + ' m²'), h('span', {}, 'ganzes Haus')),
     h('div', {}, h('b', {}, String(project.floors.reduce((s, fl) => s + fl.rooms.length, 0))), h('span', {}, 'Räume'))));
-  if (project.floors.some(q => q.walls.length || q.rooms.length)) p.append(chkCard(f));
+  if (project.floors.some(q => q.walls.length || q.rooms.length)) p.append(chkCard(f)); if (f.rooms.some(r => r.points.length > 2)) p.append(levelCard(f));
   if (Z) p.append(h('div', { class: 'hint' }, `„${Z.name}“ liegt ${lvText(Z.lv)} als „${f.name}“.`, viewOnly() ? '' : h('div', { class: 'btns' }, h('button', { onclick: () => lvlDlg(f, RL[0] || Z.rooms[0], Z) }, '↕ Höhe ändern'), h('button', { onclick: () => pickFloor(f) }, `Ganzes „${f.name}“ zeigen`))));
   if (!f.walls.length && !f.rooms.length) p.append(h('div', { class: 'hint' }, h('b', {}, 'So geht’s: '),
     '1. Wände zeichnen. 2. Mit „Raum“ in einen geschlossenen Bereich tippen/klicken. 3. Türen, Fenster und Objekte setzen. 4. Mit „Verknüpfen“ z. B. Schalter und Lampe verbinden.'));
@@ -6449,12 +6481,12 @@ function renderOverview(p, f) {
   roofSection(p, f);
   if (viewOnly()) {
     const ro = (l, v) => h('div', { class: 'row ro' }, h('label', {}, l), h('div', {}, v)), mt = f.pipes.length || hasVor(f) || f.rooms.some(r => r.fb || r.dk) || f.items.some(it => it.type === 'schacht' || isRiser(it) || GANGS.has(it.type));
-    heightBox(p, f); rissBox(p, f); p.append(h('h3', {}, 'Stockwerk'), ro('Höhenlage', fmt(f.elevation) + ' m'), ro('Deckenstärke', cmText(f.slab)),
+    heightBox(p, f); p.append(h('h3', {}, 'Stockwerk'), ro('Höhenlage', fmt(f.elevation) + ' m'), ro('Deckenstärke', cmText(f.slab)),
       h('div', { class: 'btns', 'data-nofold': 1 }, mt ? h('button', { onclick: () => matDlg('floor') }, '📋 Materialliste') : null),
       h('p', { class: 'muted', style: 'font-size:12px;margin-top:12px' }, 'Am Handy siehst du dir alles an, trägst nachgemessene Raummaße und Rohbauhöhen ein und änderst Maße von Fenstern, Türen und Objekten. Gezeichnet wird am Rechner. ', h('span', { class: 'sync-info' }, syncText()), ` · Version ${APP_VERSION}`));
     return;
   }
-  heightBox(p, f); rissBox(p, f); p.append(h('h3', {}, 'Stockwerk'));
+  heightBox(p, f); p.append(h('h3', {}, 'Stockwerk'));
   p.append(textRow('Name', () => f.name, v => { f.name = v; renderTabs(); }));
   p.append(numRow('Höhenlage', () => f.elevation, v => { f.elevation = v; renderTabs(); }, { step: 0.05 }));
   p.append(numRow('Deckenstärke', () => f.slab, v => { f.slab = v; chkSet(f, 'slab'); }, { min: 0 }));
@@ -8088,10 +8120,10 @@ function chkItems(f) {   // [{ k, t, ok, sub, conf: von Hand bestätigt, miss, s
   if (R.length) { const need = R.some(r => !chkOn(r, 'riss')); if (need || f.mr) add('fix', 'Fixpunkt für den Meterriss', f.mr, ok => f.mr ? mrText(f) : ok ? 'nicht nötig' : 'noch nicht festgelegt'); }
   room('riss'); room('boden'); if (hasCeil(f)) room('decke'); room('heiz'); room('strom'); return I;
 }
-let chkC = { s: null, v: null }, chkDraw = null, chkWait = false;
+let chkC = { s: null, v: null }, chkDraw = null, chkWait = null;   // chkWait = { t, fid, k }: Sprung aus dem Bauablaufplan, wartet, bis der Plan offen ist
 function chkStat() {   // Stand je Stockwerk, von oben nach unten
   if (chkC.v && chkC.s === lastState) return chkC.v;
-  const v = sortedFloors().reverse().map(f => { const I = chkItems(f); return { id: f.id, name: f.name, done: I.filter(e => e.ok).length, all: I.length }; }); chkC = { s: lastState, v }; return v;
+  const v = sortedFloors().reverse().map(f => { const I = chkItems(f); return { id: f.id, name: f.name, done: I.filter(e => e.ok).length, all: I.length, items: I.map(e => ({ k: e.k, t: e.t, ok: e.ok ? 1 : 0, sub: e.sub })) }; }); chkC = { s: lastState, v }; return v;
 }
 const chkSum = L => L.reduce((s, f) => ({ done: s.done + f.done, all: s.all + f.all }), { done: 0, all: 0 }), chkBar = (d, a) => h('div', { class: 'chkbar' }, h('i', { style: `width:${a ? Math.round(100 * d / a) : 0}%` }));
 function chkCard(f) { const s = chkSum(chkStat()); return h('button', { class: 'chkcard', onclick: () => chkDlg(f.id) }, h('div', { class: 't' }, h('b', {}, s.done === s.all ? '✅ Alles eingetragen' : '☑️ Was fehlt noch?'), h('span', {}, `${s.done} von ${s.all} erledigt ›`)), chkBar(s.done, s.all)); }
@@ -8099,8 +8131,8 @@ function setSlab(f, v) {   // rohe Deckenstärke: Stockwerke darüber oder darun
   const t = r3(v + okffb(f)), d = r3(t - f.slab), B = floorsBelow(f), dn = f.elevation < 0.011, L = !B.length ? [] : dn ? B : [f, ...floorsAbove(f)]; chkSet(f, 'slab');
   if (Math.abs(d) > 5e-4) { f.slab = t; moveFloors(() => { for (const o of L) o.elevation = r3(o.elevation + (dn ? -d : d)); }); renderTabs(); } changed();
 }
-async function chkDlg(fid = currentFloorId) {
-  if (chkDraw) return; let id = fid, open = null, shut = null; const box = h('div', {});
+async function chkDlg(fid = currentFloorId, k0) {   // k0 = Punkt, der gleich aufgeklappt ist
+  if (chkDraw) { chkDraw.show(fid, k0); return; } let id = fid, open = k0 ? { k: k0, ok: true } : null, shut = null; const box = h('div', {});
   const B = (t, fn, c = '') => h('button', { class: c, onclick: fn }, t), go = fn => { shut(null); fn(); }, onPC = t => toast(viewOnly() ? 'Eingezeichnet wird am PC.' : t, 4500);
   const show = (f, kind, el, fold) => go(() => { leaveFloorViews(); if (tool !== 'select') setTool('select'); if (fold) openFold(fold); selectRef({ floorId: f.id, kind, id: el.id }); showPanel(true); openSheet(); });
   const act = (f, k, r) => {   // Raum in der Liste angetippt
@@ -8116,7 +8148,7 @@ async function chkDlg(fid = currentFloorId) {
   const body = (f, e) => {
     const D = CHK_ROOM[e.k], ok = (t = 'Stimmt so') => e.ok ? null : B(t, () => { chkSet(f, e.k); changed(); }), back = () => e.conf || (e.skip && e.skip.length) ? B('↺ Wieder öffnen', () => { chkSet(f, e.k, false); for (const r of e.skip || []) chkSet(r, e.k, false); changed(); }, 'ghost') : null, btns = (...b) => h('div', { class: 'btns' }, ...b, back()), P = t => h('p', {}, t);
     if (D) return [P(e.k === 'boden' && viewOnly() ? 'Raum antippen und die Höhe eintragen. Die Schichten einzeln planen geht am PC.' : D.info), e.miss.length ? h('div', { class: 'list' }, e.miss.map(r => h('div', { class: 'it', onclick: () => act(f, e.k, r) }, h('span', { class: 'swatch', style: `background:${r.color}` }), h('span', { class: 'grow' }, r.name || 'Raum ohne Namen', h('small', { class: 'muted', style: 'display:block' }, typeof D.no === 'function' ? D.no(r) : D.no)), h('button', { onclick: q => { q.stopPropagation(); chkSet(r, e.k); changed(); } }, D.skip)))) : null,
-      e.skip.length ? P(`„${D.skip}“: ${e.skip.map(r => r.name || 'Raum ohne Namen').join(', ')}`) : null, btns(e.miss.length && (e.k === 'boden' || e.k === 'decke') ? B(e.miss.length > 1 ? 'Eine Höhe für alle' : 'Nur Höhe eintragen', () => all(f, e), 'primary') : null, e.k === 'boden' && f.rooms.some(r => mpCalc(r)) ? B('💡 Aufbau vorschlagen', () => planDlg(f)) : null, e.miss.length > 1 ? B(`Alle: ${D.skip}`, () => { for (const r of e.miss) chkSet(r, e.k); changed(); }) : null)];
+      e.skip.length ? P(`„${D.skip}“: ${e.skip.map(r => r.name || 'Raum ohne Namen').join(', ')}`) : null, btns(e.miss.length && (e.k === 'boden' || e.k === 'decke') ? B(e.miss.length > 1 ? 'Eine Höhe für alle' : 'Nur Höhe eintragen', () => all(f, e), 'primary') : null, e.k === 'boden' && f.rooms.some(r => mpCalc(r)) ? B('💡 Aufbau vorschlagen', () => planDlg(f)) : null, e.k === 'riss' ? B('📏 Zur Seite „Boden“', () => go(() => openLevel(f)), 'primary') : null, e.miss.length > 1 ? B(`Alle: ${D.skip}`, () => { for (const r of e.miss) chkSet(r, e.k); changed(); }) : null)];
     if (e.k === 'fen') return [P(e.od.length ? 'Antippen und Breite, Höhe und Brüstung eintragen. Passt das Vorgabemaß, tippe auf „stimmt so“.' : f.openings.length ? 'Alle Maße sind eingetragen.' : 'Fenster und Türen werden am PC eingezeichnet.'), h('div', { class: 'list' }, e.od.map(o => h('div', { class: 'it', onclick: () => show(f, 'opening', o) }, h('span', { class: 'grow' }, elName(f, 'opening', o), h('small', { class: 'muted', style: 'display:block' }, `${fmt(o.width)} × ${fmt(o.height)} m`)), h('button', { onclick: q => { q.stopPropagation(); o.chk = 1; changed(); } }, 'stimmt so')))),
       btns(e.od.length > 1 ? B('Alle: stimmt so', () => { e.od.forEach(o => { o.chk = 1; }); changed(); }) : null, f.openings.length ? null : ok('Nicht nötig'))];
     if (e.k === 'roh') return [P('Gemessen vom Rohboden bis zur Rohdecke.'), btns(B(e.ok ? 'Ändern' : 'Eintragen', async () => { const v = await promptDlg('Rohbauhöhe', 'Vom Rohboden bis zur Rohdecke (m)', fmt(rawH(f))); if (v == null) return; const x = parseM(v); if (x) setRoh(f, x); else toast('Bitte eine Zahl eingeben.'); }, 'primary'), ok())];
@@ -8133,9 +8165,13 @@ async function chkDlg(fid = currentFloorId) {
       S.length > 1 ? h('div', { class: 'chkf' }, S.map(q => h('button', { class: (q.id === id ? 'on' : '') + (q.done === q.all ? ' ok' : ''), 'aria-pressed': String(q.id === id), onclick: () => { id = q.id; open = null; draw(); } }, q.name, h('small', {}, q.done === q.all ? '✓' : `${q.done}/${q.all}`)))) : '',
       h('div', { class: 'chkh' }, no.length ? `Offen (${no.length})` : `In „${f.name}“ fehlt nichts mehr.`), ...no.map(e => rowOf(f, e)), yes.length ? h('div', { class: 'chkh' }, `Erledigt (${yes.length})`) : '', ...yes.map(e => rowOf(f, e))); if (m) m.scrollTop = y;
   };
+  draw.show = (i, k) => { if (floorById(i)) id = i; open = k ? { k, ok: true } : null; draw(); }; setTimeout(() => { const d = box.querySelector('.d'); if (d) d.parentNode.scrollIntoView({ block: 'nearest' }); }, 60);
   draw(); chkDraw = draw; try { await modal({ title: 'Was fehlt noch?', focus: false, body: done => { shut = done; return box; }, actions: [{ label: 'Schließen', value: null }] }); } finally { chkDraw = null; }
 }
-function chkGo() { chkWait = false; if (projectOpen && !document.querySelector('.modal-bg')) chkDlg(); }
+function chkGo() {
+  const w = chkWait; if (!w || !projectOpen) return; if (Date.now() - w.t > 120000) { chkWait = null; return; } if (!chkDraw && document.querySelector('.modal-bg')) { setTimeout(chkGo, 300); return; }   // erst die offene Frage beantworten
+  chkWait = null; chkDlg(floorById(w.fid) ? w.fid : undefined, w.k);
+}
 
 /* ---------- Höhen ab Meterriss: eingeben, Vorschlag, Fixpunkt ---------- */
 const mrText = f => f.mr ? `Meterriss ${fmt(f.mr.up ?? 1)} m über „${f.mr.n || 'Fixpunkt'}“` : 'Noch kein Fixpunkt festgelegt';
@@ -8194,12 +8230,72 @@ function mpBox(p, f, r) {
     p.append(e, h('div', { class: 'stat' }, [[mm0(M.lo), 'höchste Stelle'], [mm0(M.hi), 'tiefste Stelle'], [mm0(M.hi - M.lo), 'Unterschied']].map(([v, t]) => h('div', {}, h('b', {}, v), h('span', {}, t))))); }
   p.append(mpHint(f, r, M), mrRow(f), foldEnd());
 }
-function rissBox(p, f) {   // im Stockwerk: Fixpunkt und alle Räume auf einen Blick
-  const R = f.rooms.filter(r => r.points.length > 2); if (!R.length) return; const C = R.map(r => [r, mpCalc(r), mpLev(r)]), n = C.filter(q => q[1]).length;
-  p.append(h('h3', { 'data-sub': n ? `${n} von ${R.length} Räumen` : 'messen' }, 'Höhen ab Meterriss'), mrRow(f), h('div', { class: 'muted', style: 'font-size:12px;margin:6px 0 4px' }, 'Vom Meterriss nach unten bis zum Rohboden, höchste und tiefste Stelle:'),
-    h('div', { class: 'list' }, C.map(([r, M]) => h('div', { class: 'it', onclick: () => mpDlg(f, r) }, h('span', { class: 'swatch', style: `background:${r.color}` }), h('span', { class: 'grow' }, r.name || 'Raum'), h('span', { class: 'sub' }, M ? span2(M.lo, M.hi) + (M.n < MP_MIN ? ` (${M.n} ${M.n > 1 ? 'Punkte' : 'Punkt'})` : '') : 'messen')))));
-  const K = {}; for (const [r, , q] of C) if (q && LEV_L[q.l.k]) K[q.l.k] = (K[q.l.k] || 0) + levLit(f, r, q); const S = Object.entries(K).map(([k, v]) => `${FL[k].n}: ${levNeed(k, v)}`);
-  if (S.length) p.append(h('div', { class: 'hint' }, 'Bedarf für alle Räume. ' + S.join('. ') + '.')); if (n) p.append(h('div', { class: 'btns' }, h('button', { class: S.length ? '' : 'primary', onclick: () => planDlg(f) }, '💡 Aufbau vorschlagen'))); p.append(foldEnd());
+/* ---------- Seite „Boden“ (Werkzeug level): Fixpunkt, Messpunkte, Ausgleich und Bedarf eines Stockwerks ---------- */
+const layKey = L => JSON.stringify((L || []).map(l => [l.k, l.auto ? '*' : l.d || 0])), roomNm = r => r.name || 'Raum ohne Namen';
+function lvlRoom(f, r, o) {   // Messung und Vorschlag eines Raums: st = was schon im Plan steht ('none' | 'same' | 'other')
+  const M = mpCalc(r), cov = planCov(r), e = { r, cov, M, st: r.fb && r.fb.layers.length ? 'other' : 'none' }; if (!M) return e;
+  const B = planFor(r, o, cov), q = B.q; if (B.miss > 0) { e.miss = Math.ceil(B.miss); return e; } if (e.st === 'other' && layKey(r.fb.layers) === layKey(B.layers)) e.st = 'same';
+  return Object.assign(e, { q, lit: levLit(f, r, q), lay: [...B.layers].reverse().map(l => [flName(l), l.auto ? span2(Math.max(0, q.lo), Math.max(0, q.hi)) : l.d ? mm0(l.d) : '']).filter(l => l[1]) });
+}
+function openLevel(f, r) { leaveFloorViews(); if (viewMode === '3d' && viewOnly()) setViewMode('2d'); if (f !== F()) pickFloor(f); selection = null; if (r) openFold('boden:' + r.id); setTool('level'); }
+function levelTap(f, p) {   // im Plan: Messpunkt antippen = Wert, Raum antippen = aufklappen
+  const q = mpHit(f, p); if (q) { mpOpen(f, q); return; } const r = roomAt(f, p); if (!r) { closeSheetOnMobile(); return; }
+  openFold('boden:' + r.id); renderPanel(); openSheet(); requestDraw(); const t = document.querySelector(`#panelBody h3[data-key="boden:${r.id}"]`); if (t) t.scrollIntoView({ block: 'nearest' });
+}
+function levelCard(f) {
+  const R = f.rooms.filter(r => r.points.length > 2), n = R.filter(r => mpCalc(r)).length;
+  return h('button', { class: 'chkcard', onclick: () => openLevel(f) }, h('div', { class: 't' }, h('b', {}, '📏 Boden'), h('span', {}, `${n} von ${R.length} ${R.length > 1 ? 'Räumen' : 'Raum'} gemessen ›`)));
+}
+function levelSvg(o, cov) {   // Schnitt, nicht maßstäblich
+  const L = [[cov, '', 8, '#c9a477'], ['Estrich mit Rohr', PLAN_S[o.scr], 26, '#b9bec8'], ['Dämmrolle', o.tack, 18, '#a9c7f5'], ['Styropor', '', 20, '#dfe6f1'], ['Ausgleich', '', 24, '#f0b35a']]; let y = 92, g = '';
+  for (const [n, v, d, c] of L) { g += `<rect x="96" y="${y}" width="119" height="${d}" fill="${c}" stroke="#64748b" stroke-width=".6"/><text x="222" y="${y + d / 2 + 4}">${n}${v ? ' ' + v : ''}</text>`; y += d; }
+  return `<svg viewBox="0 0 340 208" role="img" aria-label="Schnitt: vom Fixpunkt zum Meterriss, von dort nach unten bis zum Rohboden"><line x1="10" y1="24" x2="330" y2="24" stroke="#e11d48" stroke-width="2" stroke-dasharray="7 4"/><text class="b" x="222" y="17">Meterriss</text>
+    <rect x="10" y="100" width="52" height="8" fill="currentColor"/><text x="10" y="123">Fixpunkt</text><path d="M36 98V28M32 34L36 26L40 34M205 26V90M201 84L205 91L209 84" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="222" y="62">bis Boden: 1.000</text>
+    ${g}<path d="M96 ${y - 2}L135 ${y - 12}L175 ${y + 2}L215 ${y - 10}V${y + 14}H96Z" fill="#64748b" opacity=".6"/><path d="M84 26V${y - 5}M80 ${y - 12}L84 ${y - 4}L88 ${y - 12}" fill="none" stroke="#e11d48" stroke-width="1.8"/><text class="b" x="100" y="50">← messen</text></svg>`;
+}
+function renderLevel(p, f) {
+  const R = f.rooms.filter(r => r.points.length > 2), o = planOpt(), D = R.map(r => lvlRoom(f, r, o)), P = t => h('p', { class: 'lvp' }, t), B = (t, fn, c = '') => h('button', { class: c, onclick: fn }, t), add = (...k) => p.append(...k.filter(Boolean));
+  const xb = h('button', { class: 'icon-btn', title: 'Boden schließen', onclick: () => setTool('select') }); xb.innerHTML = svg('x'); setSheetTitle('📏 Boden · ' + f.name);
+  add(h('h2', {}, h('span', { style: 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, '📏 Boden · ' + f.name), xb));
+  if (!R.length) { add(h('div', { class: 'hint' }, `In „${f.name}“ gibt es noch keinen Raum. ${viewOnly() ? 'Gezeichnet wird am PC. Oben kannst du ein anderes Stockwerk wählen.' : 'Mit „Raum“ links in die umschlossenen Bereiche klicken.'}`)); return; }
+  const n = D.filter(e => e.M).length; add(P(`${n} von ${R.length} ${R.length > 1 ? 'Räumen' : 'Raum'} gemessen. Raum antippen und die Höhen vom Meterriss bis zum Rohboden eintragen.`)); oldBox(p, f);
+  const pic = h('div', { class: 'hsvg' }), c0 = (D.find(e => e.lay) || D[0]).cov; pic.innerHTML = levelSvg(o, FL[c0].n.replace(/ \(.*/, ''));
+  add(h('h3', { 'data-name': 'fix', 'data-sub': f.mr ? '✓ steht' : 'festlegen' }, 'Fixpunkt und Meterriss'), P('Der Fixpunkt bleibt beim Umbau, wie er ist, zum Beispiel die Schwelle der Wohnungstür. Von dort überträgst du den Meterriss mit dem Laser in alle Räume. Er liegt 1,00 m über dem fertigen Boden.'), pic, mrRow(f), f.mr ? P(mrNote(f.mr.up ?? 1)) : null,
+    h('ol', { class: 'lvst' }, ['Fixpunkt mit einem Strich markieren und fotografieren.', 'Laser aufstellen, den Meterriss über dem Fixpunkt anzeichnen und das Maß oben eintragen.', 'Die Laserlinie in jedem Raum an die Wand übertragen. Nach dem Umstellen wieder an einem vorhandenen Strich ausrichten.', 'Je Raum 4 bis 8 Punkte senkrecht nach unten bis auf den Rohboden messen, Beulen und Träger als eigenen Punkt.', 'Zum Schluss am Fixpunkt nachmessen. Mehr als 2 mm Abweichung heißt: Eine Übertragung stimmt nicht.'].map(t => h('li', {}, t))));
+  const sel = (l, L, k) => { const e = smallSel(L, o[k], v => { project.settings.mrPlan = { ...planOpt(), [k]: k === 'tack' ? +v : v }; changed(); }, l); e.style.width = '100%'; return field(l, e); };
+  add(h('h3', { 'data-name': 'aufbau', 'data-sub': PLAN_O.lev.find(q => q[0] === o.lev)[1].split(/,| \(/)[0] }, 'Aufbau und Ausgleich'), sel('Ausgleich', PLAN_O.lev, 'lev'), sel('Rohboden', PLAN_O.base, 'base'), sel('Dämmrolle', planOpts().tack, 'tack'), sel('Estrich', PLAN_O.scr, 'scr'), P('Das Styropor wird so dick, wie es an der höchsten Stelle passt. Den Rest füllt der Ausgleich, der Estrich bleibt überall gleich dick.'), foldEnd(), vorHead('Räume'));
+  for (const e of D) {
+    const { r, M } = e, k = mpN(r), T = Array.from({ length: k }, (_, i) => (r.mp && r.mp[i] && r.mp[i].v) || null), m = h('div', { class: 'hsvg mp' }), row2 = (a, b, sm) => h('div', { class: 'lvr' }, h('span', {}, a, sm ? h('small', {}, sm) : null), h('b', {}, b));
+    m.innerHTML = mpSvg(f, r, k, T); m.querySelectorAll('g[data-i]').forEach(g => { g.onclick = () => mpDlg(f, r, +g.dataset.i); });
+    add(h('h3', { 'data-name': r.id, 'data-sub': `${fmt(roomArea(f, r), 1)} m², ${M ? span2(M.lo, M.hi) : 'noch messen'}` }, roomNm(r)), m, h('div', { class: 'btns', style: 'margin:0 0 10px' }, B(M ? '✏️ Höhen ändern' : '📏 Höhen messen', () => mpDlg(f, r), M ? '' : 'primary')));
+    if (M) add(M.n < MP_MIN ? P(`Erst ${M.n} von mindestens ${MP_MIN} Punkten gemessen, die Menge ist noch grob.`) : null, e.miss ? h('div', { class: 'hint warn' }, `Der Aufbau passt nicht: An Messpunkt ${M.at} fehlen ${mm0(e.miss)}. Nimm eine dünnere Dämmrolle, einen dünneren Ausgleich oder leg den Meterriss höher.`) : null,
+      M.lo === M.hi ? null : row2('Unterschied', mm0(M.hi - M.lo), `höchste Stelle bei Punkt ${M.at}`), ...(e.lay || []).map(l => row2(l[0], l[1])), e.q ? row2('Ausgleich abziehen auf', mm0(e.q.top), 'ab Meterriss nach unten') : null, e.q ? row2('Bedarf Ausgleich', `${fmt(e.lit, 0)} l`, levText(f, r, e.q)) : null,
+      e.q && LEV_Z.has(o.lev) && o.base !== 'holz' && e.q.lo < 30 ? P('Unter 30 mm muss der Ausgleich fest am Rohboden haften: sauber und vorbehandelt nach Datenblatt.') : null);
+    const cv = smallSel([...COVER].map(q => [q, FL[q].n]), e.cov, v => { r.mpCov = v; changed(); }, 'Bodenbelag'); cv.style.width = '100%'; add(field('Bodenbelag', cv), e.st === 'same' ? P('✓ Dieser Aufbau steht im Plan.') : e.st === 'other' ? P('Im Plan steht noch ein anderer Aufbau.') : null);
+  }
+  const ok = D.filter(e => e.lay), neu = ok.filter(e => e.st !== 'same'), bad = D.filter(e => e.miss), lit = ok.reduce((q, e) => q + e.lit, 0), res = project.settings.reserve || 0, box = h('div', { class: 'lvsum' }, h('b', {}, 'Bedarf zusammen')); add(foldEnd(), box);
+  box.append(...[P(ok.length ? `${levNeed(o.lev, lit)}${res ? `, mit ${fmt(res, 0)} % Reserve` : ''}.` : 'Sobald ein Raum gemessen ist, steht hier die Menge.'), ok.length && o.base !== 'fest' ? h('div', { class: 'hint warn' }, '⚠️ ' + planNote(ok.map(e => e.r), o, planCov)) : null, bad.length ? P(`Passt noch nicht: ${bad.map(e => roomNm(e.r)).join(', ')}.`) : null, n < R.length ? P(`Noch nicht gemessen: ${D.filter(e => !e.M).map(e => roomNm(e.r)).join(', ')}.`) : null,
+    neu.length ? h('div', { class: 'btns' }, B(`Aufbau für ${neu.length} ${neu.length > 1 ? 'Räume' : 'Raum'} in den Plan übernehmen`, () => levelApply(f, neu), 'primary')) : ok.length ? P('✓ Der Aufbau steht im Plan, die Mengen stehen in der Materialliste.') : null, ok.length && !neu.length ? h('div', { class: 'btns' }, B('📋 Materialliste', () => matDlg('floor'))) : null].filter(Boolean));
+}
+async function levelApply(f, L) {
+  const alt = L.filter(e => e.st === 'other'); if (alt.length && !await confirmDlg('Aufbau ersetzen?', `Hier steht schon ein anderer Aufbau: ${alt.map(e => roomNm(e.r)).join(', ')}. Er wird durch den Vorschlag ersetzt.`, 'Ersetzen')) return;
+  const n = planApply(f, L.map(e => [e.r, e.cov]), planOpt()); changed(); toast(`Fußbodenaufbau für ${n} ${n > 1 ? 'Räume' : 'Raum'} eingetragen. Rückgängig mit ↶.`, 4500);
+}
+/* Werte aus dem früheren Reiter „Boden“ im Bauablaufplan: kommen als bau-altwerte { rooms: [{ id, n, v: [mm], rid }], fix } und stehen hier, bis der Raum im Plan gemessen ist. */
+let bauOld = null; const oldLeft = () => bauOld ? bauOld.rooms.filter(e => !project.floors.some(q => q.rooms.some(r => (r.id === e.rid || bauKey(r.name) === bauKey(e.n)) && mpCalc(r)))) : [];
+function oldBox(p, f) {
+  const L = oldLeft(); if (!L.length) return; const free = f.rooms.filter(r => r.points.length > 2 && !mpCalc(r)), S = new Map(), box = h('div', { class: 'lvsum', style: 'margin:0 0 14px' }, h('b', {}, 'Deine bisherigen Werte'), h('p', { class: 'lvp' }, 'Diese Maße stehen noch nicht im Plan. Wähl je Zeile den Raum, dann übernehme ich sie.'));
+  for (const e of L) { const hit = free.find(r => bauKey(r.name) === bauKey(e.n)), q = smallSel([['', 'noch nicht übernehmen'], ...free.map(r => [r.id, `${roomNm(r)}, ${fmt(roomArea(f, r), 1)} m²`])], hit ? hit.id : '', () => { }, e.n); q.style.width = '100%'; S.set(e, q); box.append(field(`${e.n || 'Raum'}: ${e.v.filter(Boolean).map(v => fmt(v, 0)).join(', ')} mm`, q)); }
+  const done = (E, id) => bauPost({ type: 'grundriss-altwerte', map: Object.fromEntries(E.map(e => [e.id, id(e)])) });
+  box.append(h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: () => {
+    const X = L.map(e => [e, free.find(r => r.id === S.get(e).value)]).filter(x => x[1]); if (!X.length) { toast('Wähl zuerst bei mindestens einem Raum aus, wo er im Plan liegt.', 3500); return; } if (new Set(X.map(x => x[1])).size < X.length) { toast('Zwei Zeilen zeigen auf denselben Raum. Bitte prüfen.', 3500); return; }
+    for (const [e, r] of X) { r.mp = Array.from({ length: Math.max(MP_STD, e.v.length) }, (_, i) => e.v[i] ? { v: e.v[i] } : {}); e.rid = r.id; if (e.n && /^(Raum( \d+)?)?$/.test((r.name || '').trim())) r.name = e.n; }
+    if (bauOld.fix && !f.mr) f.mr = { ...bauOld.fix }; done(X.map(x => x[0]), e => e.rid); changed(); toast(`Werte für ${X.length} ${X.length > 1 ? 'Räume' : 'Raum'} übernommen. Rückgängig mit ↶.`, 4000);
+  } }, 'In den Plan übernehmen'), h('button', { class: 'ghost', onclick: async () => { if (!await confirmDlg('Alte Werte ausblenden?', 'Im Plan ändert sich dadurch nichts.', 'Ausblenden')) return; done(L, () => 'weg'); bauOld.rooms = bauOld.rooms.filter(e => !L.includes(e)); renderPanel(); } }, 'Nicht übernehmen, ausblenden'))); p.append(box);
+}
+function oldGot(d) {
+  const mm = v => { v = Math.round(+v); return v >= 300 && v <= 5000 ? v : null; }, str = v => String(v || '').trim().slice(0, 80), up = d.fix && +d.fix.up > 0 && +d.fix.up <= 3 ? r3(+d.fix.up) : 1;
+  bauOld = { rooms: (Array.isArray(d.rooms) ? d.rooms : []).slice(0, 60).map(e => ({ id: String(e.id), n: str(e.n), rid: e.rid, v: (Array.isArray(e.v) ? e.v : []).slice(0, MP_MAX).map(mm) })).filter(e => e.v.some(Boolean)), fix: d.fix ? { n: str(d.fix.n), up } : null }; if (projectOpen && tool === 'level') renderPanel();
 }
 /* Vorschlag: In allen Räumen liegt oben dasselbe Paket (Dämmrolle, Heizrohr, Estrich, Belag). Darunter kommt so viel Styropor, wie an der höchsten Stelle passt,
    der Rest ist Ausgleich. So bleibt der Estrich überall gleich dick und der teure Ausgleich dünn. */
@@ -8234,8 +8330,8 @@ async function planDlg(f, r0) {
 }
 // Messpunkte und Fixpunkt im Plan: antippen = Wert eingeben, am Rechner auch ziehen
 function mpRooms(f) {
-  if (elev.on || walk.active) return []; if (tool === 'build') return ausb.tab === 'boden' ? f.rooms.filter(r => r.mp && r.points.length > 2) : []; if (tool !== 'select') return [];
-  if (!selection) return folds['ov:Höhen ab Meterriss'] ? f.rooms.filter(r => r.mp && r.points.length > 2) : []; const r = selection.kind === 'room' && findEl('room', selection.id, f); return r && r.points.length > 2 && (r.mp || folds['room:Höhen ab Meterriss']) ? [r] : [];
+  if (elev.on || walk.active) return []; if (tool === 'level') return f.rooms.filter(r => r.points.length > 2 && (r.mp || folds['boden:' + r.id])); if (tool === 'build') return ausb.tab === 'boden' ? f.rooms.filter(r => r.mp && r.points.length > 2) : []; if (tool !== 'select') return [];
+  if (!selection) return []; const r = selection.kind === 'room' && findEl('room', selection.id, f); return r && r.points.length > 2 && (r.mp || folds['room:Höhen ab Meterriss']) ? [r] : [];
 }
 function drawMp(f) {
   for (const r of mpRooms(f)) for (let i = 0; i < mpN(r); i++) { const c = w2s(mpAt(r, i)), v = r.mp && r.mp[i] && r.mp[i].v, big = view.s > 22; ctx.beginPath(); ctx.arc(c.x, c.y, big ? 10 : 5, 0, 7); ctx.fillStyle = v ? '#e11d48' : '#fff'; ctx.fill(); ctx.strokeStyle = '#e11d48'; ctx.lineWidth = 1.6; ctx.stroke(); if (!big) continue;
@@ -8247,7 +8343,7 @@ function drawFix(m) {   // Vermessungszeichen: Kreis mit zwei gefüllten Viertel
   for (const a of [0, Math.PI]) { ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.arc(c.x, c.y, k, a, a + Math.PI / 2); ctx.closePath(); ctx.fill(); } ctx.restore(); if (view.s > 30) canvasLabel(c.x, c.y + 19, 'Fixpunkt', { bg: 'rgba(255,255,255,.92)', color: '#e11d48', h: 15, font: '700 10.5px Inter, system-ui' });
 }
 function mpHit(f, p) {   // { r, i } = Messpunkt, { fix } = Fixpunkt
-  if (!/^(select|build)$/.test(tool) || elev.on || walk.active) return null; let bd = (lastPtrType === 'touch' ? 20 : 12) / view.s, best = null;
+  if (!/^(select|build|level)$/.test(tool) || elev.on || walk.active) return null; let bd = (lastPtrType === 'touch' ? 20 : 12) / view.s, best = null;
   for (const r of mpRooms(f)) for (let i = 0; i < mpN(r); i++) { const d = dist(mpAt(r, i), p); if (d < bd) { bd = d; best = { r, i }; } }
   if (!best && f.mr && f.mr.x != null && !fltOff('t:meterriss') && dist(f.mr, p) < bd) best = { fix: true }; return best;
 }
@@ -10520,6 +10616,7 @@ function setViewMode(m) {
   const show2d = viewMode === '3d' && m !== '3d' && projectOpen;
   viewMode = m; $('#stage').className = 'm' + m;
   document.querySelectorAll('#viewSeg button').forEach(b => b.classList.toggle('active', b.dataset.v === m));
+  if (projectOpen && tool === 'level') renderToolOpts();
   requestAnimationFrame(() => { resize2D(); resize3D(); dirty3d = true; if (show2d) zoomFit(); });
 }
 function zoomFit() {
@@ -10594,7 +10691,7 @@ async function enterProject(p) {
   if (!viewOnly()) joinAll();
   document.title = project.name + ' – Grundrissplaner';
   requestAnimationFrame(() => { resize2D(); resize3D(); zoomFit(); });
-  bauSendRooms(true); bauSendMat(); bauSendLvl(); bauSendChk(); if (chkWait) chkGo();
+  bauSeen = true; bauSendRooms(true); bauSendMat(); bauSendChk(true); if (chkWait) chkGo();
 }
 async function openLast() {   // zuletzt benutztes Projekt
   if (projectOpen) return true; const last = localStorage.getItem('grundrissplaner.last'), recs = await Store.all('projects');
@@ -10632,7 +10729,7 @@ async function renderHome() {
   if (typeof full3d !== 'undefined' && full3d) setFull3d(false);
   const recs = (await Store.all('projects')).sort((a, b) => b.updated - a.updated);
   $('#projCount').textContent = recs.length || '';
-  const g = $('#projGrid'); g.innerHTML = ''; if (!projectOpen) { bauSendMat(); bauSendLvl(); }
+  const g = $('#projGrid'); g.innerHTML = ''; if (!projectOpen) { bauSendMat(); if (!recs.length) bauPost({ type: 'grundriss-check', none: true }); }
   if (!recs.length) g.append(h('div', { class: 'empty' }, viewOnly() ? 'Noch kein Projekt auf diesem Gerät. Zeichne deinen Grundriss am Rechner, nach dem Abgleich steht er hier.' : 'Noch keine Projekte. Starte oben mit „Haus nach Maß“ – oder schau dir das Beispielhaus an.'));
   for (const r of recs) {
     const more = h('button', { class: 'icon-btn', title: 'Optionen', onclick: e => { e.stopPropagation(); projectMenu(r); } }); more.innerHTML = svg('more');
@@ -10761,6 +10858,7 @@ $('#fileMenu').addEventListener('click', e => {
   if (a === 'import') $('#fileInput').click();
   if (a === 'mat') matDlg('floor');
   if (a === 'chk') chkDlg();
+  if (a === 'level') openLevel(F());
   if (a === 'png') { draw(); cv.toBlob(bl => download(safeName() + '_' + F().name.replace(/\s+/g, '_') + '.png', bl)); }
   if (a === 'glb') {
     build3D();
@@ -10989,7 +11087,7 @@ function foldSections(p, ctx) {
     h3.classList.add('fold'); h3.tabIndex = 0; h3.setAttribute('role', 'button'); set(open);
     h3.foldZu = () => set(false);
     const flip = () => {
-      const o = box.hidden, y0 = h3.getBoundingClientRect().top; if (o) { p.querySelectorAll('h3.fold:not(.zu)').forEach(e => e.foldZu()); openFold(key); } else delete folds[key]; set(o); if (/Meterriss/.test(key)) requestDraw(); if (!o) return;
+      const o = box.hidden, y0 = h3.getBoundingClientRect().top; if (o) { p.querySelectorAll('h3.fold:not(.zu)').forEach(e => e.foldZu()); openFold(key); } else delete folds[key]; set(o); if (/Meterriss|^boden:/.test(key)) requestDraw(); if (!o) return;
       p.scrollTop += h3.getBoundingClientRect().top - y0; const P = p.getBoundingClientRect(), over = box.getBoundingClientRect().bottom - P.bottom + 8, up = h3.getBoundingClientRect().top - P.top - 4;   // Überschrift bleibt unter dem Finger, der Inhalt rückt ins Bild
       if (over > 0 && up > 0) p.scrollTop += Math.min(over, up); if (ctx === 'lib') fillThumbs();
     };
@@ -11032,6 +11130,7 @@ function viewDimTap(act, p) {   // Maßzahl angetippt; im kleinen Raum verdeckt 
   if (r && !(selection && (selection.kind === 'wall' || selection.id === r.id)) && Math.min(side('x'), side('y')) < 70) viewTap({ kind: 'room', id: r.id }, p); else editDim(act);
 }
 function viewTap(hh, p) {   // Antippen im Plan: auswählen, Karte zeigen, Stelle sichtbar halten
+  if (tool === 'level') { levelTap(F(), p); return; }
   const k = hh && ({ roomVertex: 'room', dimEnd: 'dim', itemCorner: 'item', pipePt: 'pipe', node: null }[hh.kind] ?? hh.kind);
   selection = k ? { kind: k, id: hh.id } : null; if (k === 'wall') secAt = { id: hh.id, p: { x: p.x, y: p.y } }; renderPanel(); dirty3d = true; if (!selection) { closeSheetOnMobile(); return; }
   showPanel(true); openSheet(); viewLift(p.y * view.s + view.oy);
@@ -11174,11 +11273,10 @@ function renderView(p, f, kind, el) {
    ← bau-material { on }                                         Reiter „Einkauf“ offen: Material fürs ganze Haus schicken, bei jeder Änderung neu
    → grundriss-material { pid, name, reserve, secs } | { none }  siehe matHouse; none = noch kein Projekt da
    → grundriss-einkauf                                           Knopf in der Materialliste → Reiter „Einkauf“ zeigen
-   → grundriss-check { pid, name, done, all, floors }            Stand der Checkliste „Was fehlt noch?“, nach jeder Änderung
-   ← bau-check                                                   Checkliste öffnen
-   ← bau-level { on }                                            Reiter „Boden“ offen: Höhen ab Meterriss schicken, bei jeder Änderung neu
-   → grundriss-level { pid, name, opt, opts, covs, floors } | { none }  siehe lvlData
-   ← bau-level-set { op, fid, rid, … }                           Eingabe im Reiter „Boden“, siehe bauLvlSet
+   → grundriss-check { pid, name, done, all, floors } | { none }  Stand der Checkliste „Was fehlt noch?“, nach jeder Änderung (floors siehe chkStat)
+   ← bau-check { fid, k }                                        Checkliste öffnen, bei Stockwerk fid und Punkt k (beides freiwillig)
+   ← bau-altwerte { rooms, fix }                                 Werte aus dem früheren Reiter „Boden“, siehe oldGot
+   → grundriss-altwerte { map: { id: Raum im Plan | 'weg' } }    übernommen oder ausgeblendet
    ← bau-open                                                    Reiter „Grundriss“ angetippt → zuletzt benutztes Projekt öffnen
    Nachrichten werden nur vom bzw. an das Elternfenster angenommen. */
 const BAU = new URLSearchParams(location.search).get('embed') === 'bau' && window.parent !== window;
@@ -11201,10 +11299,11 @@ function bauSendRooms(now) {
     bauPost({ type: 'grundriss-rooms', rooms: names });
   }, now ? 0 : 400);
 }
-let bauChkTimer = null, bauChkLast = '';
-function bauSendChk() {   // Stand der Checkliste für die Karte auf der Startseite
-  if (!BAU) return; clearTimeout(bauChkTimer); bauChkTimer = setTimeout(() => { if (!projectOpen) return; let m; try { const L = chkStat(); m = { pid: project.id, name: project.name || '', ...chkSum(L), floors: L.map(f => ({ name: f.name, done: f.done, all: f.all })) }; } catch (e) { console.error(e); return; }
-    const s = JSON.stringify(m); if (s === bauChkLast) return; bauChkLast = s; bauPost({ type: 'grundriss-check', ...m }); }, 600);
+let bauChkTimer = null, bauChkLast = '', bauSeen = false;   // bauSeen = in dieser Sitzung war schon ein Projekt offen
+function bauSendChk(now) {   // Stand der Checkliste für die Karte auf der Startseite
+  if (!BAU) return; clearTimeout(bauChkTimer);
+  const run = () => { if (!projectOpen) return; let m; try { const L = chkStat(); m = { pid: project.id, name: project.name || '', ...chkSum(L), floors: L }; } catch (e) { console.error(e); return; } const s = JSON.stringify(m); if (s === bauChkLast) return; bauChkLast = s; bauPost({ type: 'grundriss-check', ...m }); };
+  if (now) run(); else bauChkTimer = setTimeout(run, 600);   // sofort, weil Browser Zeitgeber im versteckten Rahmen bremsen
 }
 let bauMat = false, bauMatTimer = null, bauMatLast = '';
 function bauSendMat(now) {
@@ -11216,44 +11315,6 @@ function bauSendMat(now) {
     if (p) try { m = matHouse(p); } catch (e) { console.error(e); m = { err: true }; }
     const s = JSON.stringify(m); if (s === bauMatLast && !now) return; bauMatLast = s; bauPost({ type: 'grundriss-material', ...m });
   }, now ? 60 : 700);
-}
-/* Reiter „Boden“ im Bauablaufplan: zeigt und ändert dieselben Messpunkte (r.mp), denselben Fixpunkt (f.mr) und Vorschlag (settings.mrPlan).
-   Gerechnet wird nur hier, der Reiter zeigt fertige Texte und Zahlen. */
-let bauLvl = false, bauLvlTimer = null, bauLvlLast = '';
-const layKey = L => JSON.stringify((L || []).map(l => [l.k, l.auto ? '*' : l.d || 0]));
-function lvlRoom(f, r, o) {
-  const P = r.points, x0 = Math.min(...P.map(p => p.x)), y0 = Math.min(...P.map(p => p.y)), at = q => [r3(q.x - x0), r3(q.y - y0)], n = mpN(r), M = mpCalc(r), cov = planCov(r);
-  const e = { id: r.id, name: r.name || '', a: r3(roomArea(f, r)), pts: P.map(at), at: Array.from({ length: MP_MAX }, (_, i) => at(i < n ? mpAt(r, i) : mpSpots(r)[i])), v: r.mp ? r.mp.map(q => q.v || null) : [], cov, st: r.fb && r.fb.layers.length ? 'other' : 'none' }; if (!M) return e;
-  const B = planFor(r, o, cov), q = B.q; Object.assign(e, { lo: M.lo, hi: M.hi, mid: Math.round(M.mid), cnt: M.n, pt: M.at });
-  if (B.miss > 0) { e.miss = Math.ceil(B.miss); return e; } if (e.st === 'other' && layKey(r.fb.layers) === layKey(B.layers)) e.st = 'same';
-  return Object.assign(e, { eps: B.eps, top: Math.round(q.top), thk: levThk(q), need: levText(f, r, q), lit: r3(levLit(f, r, q)), lay: [...B.layers].reverse().map(l => [flName(l), l.auto ? span2(Math.max(0, q.lo), Math.max(0, q.hi)) : l.d ? mm0(l.d) : '']), warn: LEV_Z.has(o.lev) && o.base !== 'holz' && q.lo < 30 ? 1 : 0 });
-}
-function lvlData() {
-  const o = planOpt(), floors = sortedFloors().map(f => { const R = f.rooms.filter(r => r.points.length > 2), D = R.map(r => lvlRoom(f, r, o)), G = R.filter((r, i) => D[i].lay), lit = D.reduce((s, e) => s + (e.lit || 0), 0);
-    return { id: f.id, name: f.name, fix: f.mr ? { n: f.mr.n || '', up: f.mr.up ?? 1 } : null, rooms: D, need: lit ? levNeed(o.lev, lit) : '', note: G.length ? planNote(G, o, planCov) : '' }; }).filter(f => f.rooms.length);
-  return { pid: project.id, name: project.name || '', opt: o, opts: planOpts(), covs: [...COVER].map(k => [k, FL[k].n]), reserve: project.settings.reserve || 0, scr: PLAN_S[o.scr], ask: !!document.querySelector('.modal-bg'), floors };
-}
-function bauSendLvl(now) {
-  if (!BAU || !bauLvl) return; clearTimeout(bauLvlTimer);
-  const run = async () => {
-    if (!projectOpen) { if (!route.started) return; if (!await openLast()) bauPost({ type: 'grundriss-level', none: true }); return; }   // enterProject meldet sich
-    let m; try { m = lvlData(); } catch (e) { console.error(e); m = { err: true }; }
-    const s = JSON.stringify(m); if (s === bauLvlLast && !now) return; bauLvlLast = s; bauPost({ type: 'grundriss-level', ...m });
-  }; if (now) run(); else bauLvlTimer = setTimeout(run, 200);   // sofort, weil Browser Zeitgeber im versteckten Rahmen bremsen
-}
-function bauLvlSet(d) {
-  if (!projectOpen || !d) return; const f = floorById(d.fid), r = f && f.rooms.find(q => q.id === d.rid), mm = v => { v = Math.round(+v); return v >= 300 && v <= 5000 ? v : null; };
-  if (d.op === 'mp' && r && d.i >= 0 && d.i < MP_MAX) { const v = d.v == null ? null : mm(d.v); if (d.v != null && !v) return; const L = Array.from({ length: Math.max(mpN(r), d.i + 1) }, (_, j) => ({ ...(r.mp && r.mp[j]) })); if (v) L[d.i].v = v; else delete L[d.i].v; if (L.some(q => q.v)) r.mp = L; else delete r.mp; }
-  else if (d.op === 'fix' && f) { const up = +d.up > 0 && +d.up <= 3 ? r3(+d.up) : (f.mr && f.mr.up) ?? 1, n = String(d.n || '').trim().slice(0, 80); if (!n && !f.mr && up === 1) return; f.mr = { ...f.mr, n, up }; }
-  else if (d.op === 'opt' && PLAN[d.k] !== undefined) { const e = planOpts()[d.k].find(q => String(q[0]) === String(d.v)); if (!e) return; project.settings.mrPlan = { ...planOpt(), [d.k]: e[0] }; }
-  else if (d.op === 'cov' && r && COVER.has(d.k)) r.mpCov = d.k;
-  else if (d.op === 'apply' && f) planApply(f, f.rooms.filter(q => q.points.length > 2 && mpCalc(q) && (!Array.isArray(d.rids) || d.rids.includes(q.id))).map(q => [q, planCov(q)]), planOpt());
-  else if (d.op === 'take' && f) {   // bisherige Werte aus dem Reiter „Boden“, nur in Räume ohne eigene Messpunkte
-    for (const e of Array.isArray(d.items) ? d.items : []) { const q = f.rooms.find(x => x.id === e.rid); if (!q || mpCalc(q)) continue; const V = (Array.isArray(e.v) ? e.v : []).slice(0, MP_MAX).map(mm); if (!V.some(Boolean)) continue;
-      q.mp = Array.from({ length: Math.max(MP_STD, V.length) }, (_, i) => V[i] ? { v: V[i] } : {}); if (e.name && /^(Raum( \d+)?)?$/.test((q.name || '').trim())) q.name = String(e.name).trim().slice(0, 60); }
-    if (d.fix && !f.mr) { const up = +d.fix.up > 0 && +d.fix.up <= 3 ? r3(+d.fix.up) : 1; f.mr = { n: String(d.fix.n || '').trim().slice(0, 80), up }; }
-  } else return;
-  changed();
 }
 function bauRoomBox(el) {
   const b = bauFor(el) || { open: 0, done: 0, total: 0 };
@@ -11270,10 +11331,9 @@ if (BAU) {
   window.addEventListener('message', e => {
     if (e.source !== window.parent || !e.data) return;
     if (e.data.type === 'bau-open') { openLast(); return; }
-    if (e.data.type === 'bau-check') { if (projectOpen) chkGo(); else { chkWait = true; openLast().then(ok => { if (!ok) chkWait = false; }); } return; }
+    if (e.data.type === 'bau-check') { chkWait = { t: Date.now(), fid: e.data.fid, k: e.data.k }; if (projectOpen) chkGo(); else if (route.started) openLast(); return; }   // vor dem Start wartet der Sprung auf enterProject
+    if (e.data.type === 'bau-altwerte') { oldGot(e.data); return; }
     if (e.data.type === 'bau-material') { bauMat = !!e.data.on; bauSendMat(true); return; }
-    if (e.data.type === 'bau-level') { bauLvl = !!e.data.on; bauSendLvl(true); return; }
-    if (e.data.type === 'bau-level-set') { bauLvlSet(e.data); bauSendLvl(true); return; }
     if (e.data.type !== 'bau-progress') return;
     bauProgress = e.data.rooms || {};
     requestDraw(); if (selection && selection.kind === 'room') renderPanelSoon();
